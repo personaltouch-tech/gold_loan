@@ -1,0 +1,31 @@
+import API from "../service/api";
+
+export const getDashboardDataApi = async () => {
+    const response = await API.get("/customers/");
+    return response.data;
+};
+
+export const createCustomerApi = async (data) => {
+    const response = await API.post("/customers/", data);
+    return response.data;
+};
+
+export const addItemToCustomerApi = async (customerId, itemData) => {
+    const response = await API.post(`/customers/${customerId}/items`, itemData);
+    return response.data;
+};
+
+export const updateGoldItemApi = async (itemId, data) => {
+    const response = await API.put(`/customers/items/${itemId}`, data);
+    return response.data;
+};
+
+export const deleteGoldItemApi = async (itemId) => {
+    const response = await API.delete(`/customers/items/${itemId}`);
+    return response.data;
+};
+
+export const deleteCustomerApi = async (customerId) => {
+    const response = await API.delete(`/customers/${customerId}`);
+    return response.data;
+};

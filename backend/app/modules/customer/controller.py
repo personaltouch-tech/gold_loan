@@ -1,0 +1,197 @@
+from datetime import date
+from sqlalchemy.orm import Session
+from fastapi import HTTPException, status
+from app.modules.customer import schema, models
+from app.modules.auth.models import GoldRate
+from app.calculations.gold_calc import calculate_gold_loan
+
+
+def create_customer_with_item(db: Session, payload: schema.CustomerCreate):
+    # 1. Check if customer already exists by mobile number
+    customer = db.query(models.Customer).filter(models.Customer.mobile == payload.mobile.strip()).first()
+
+    # 2. If customer does NOT exist, create new customer profile
+    if not customer:
+        customer = models.Customer(
+            name=payload.name.strip(),
+            mobile=payload.mobile.strip(),
+            address=payload.address.strip()
+        )
+        db.add(customer)
+        db.commit()
+        db.refresh(customer)
+
+    # 3. Attach the Gold Item to the customer ID (works for new AND existing customers)
+    item = payload.gold_item
+    item_pledge_date = item.pledge_date if item.pledge_date else date.today()
+    item_months = item.months if item.months is not None else 12
+
+    gold_record = models.GoldItem(
+        customer_id=customer.id,
+        item_name=item.item_name or "Gold Item",
+        gross_weight=item.gross_weight,
+        stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
+        purity_percentage=item.purity_percentage,
+        security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
+        monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
+        pledge_date=item_pledge_date,
+        months=item_months,
+        actual_loan_amount=item.actual_loan_amount,
+        locker=item.locker or "Locker A"
+    )
+    db.add(gold_record)
+    db.commit()
+
+    return {"message": "Item successfully saved for customer", "customer_id": customer.id}
+
+
+def add_item_to_existing_customer(db: Session, customer_id: int, item: schema.GoldItemCreate):
+    customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+
+    item_pledge_date = item.pledge_date if item.pledge_date else date.today()
+    item_months = item.months if item.months is not None else 12
+
+    gold_record = models.GoldItem(
+        customer_id=customer.id,
+        item_name=item.item_name or "Gold Item",
+        gross_weight=item.gross_weight,
+        stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
+        purity_percentage=item.purity_percentage,
+        security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
+        monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
+        pledge_date=item_pledge_date,
+        months=item_months,
+        actual_loan_amount=item.actual_loan_amount,
+        locker=item.locker or "Locker A"
+    )
+    db.add(gold_record)
+    db.commit()
+
+    return {"message": "Additional gold item added successfully"}
+
+
+def update_customer_item(db: Session, item_id: int, payload: schema.GoldItemCreate):
+    item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+
+    item.item_name = payload.item_name
+    item.gross_weight = payload.gross_weight
+    item.stone_weight = payload.stone_weight
+    item.purity_percentage = payload.purity_percentage
+    item.security_percentage = payload.security_percentage
+    item.monthly_interest_rate = payload.monthly_interest_rate
+    if payload.pledge_date:
+        item.pledge_date = payload.pledge_date
+    item.months = payload.months
+    item.actual_loan_amount = payload.actual_loan_amount
+    item.locker = payload.locker
+
+    db.commit()
+    return {"message": "Gold item updated successfully"}
+
+
+def delete_single_item(db: Session, item_id: int):
+    item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+
+    db.delete(item)
+    db.commit()
+    return {"message": "Gold item deleted successfully"}
+
+
+def delete_customer_and_items(db: Session, customer_id: int):
+    customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+
+    db.query(models.GoldItem).filter(models.GoldItem.customer_id == customer_id).delete()
+    db.delete(customer)
+    db.commit()
+    return {"message": "Customer and associated items deleted successfully"}
+
+
+def fetch_dashboard_summary(db: Session):
+    today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+    rate_24k = today_rate_record.rate_24k if today_rate_record else 145000.0
+
+    customers = db.query(models.Customer).all()
+    customer_list = []
+
+    total_active_loans = 0
+    total_loan_amount = 0.0
+    total_current_gold_value = 0.0
+    total_recoverable_amount = 0.0
+
+    for c in customers:
+        items_data = []
+        cust_total_loan = 0.0
+        cust_total_gold_value = 0.0
+        cust_total_recoverable = 0.0
+
+        for g in c.gold_items:
+            total_active_loans += 1
+            calc = calculate_gold_loan(
+                today_rate_24k=rate_24k,
+                gross_weight=g.gross_weight,
+                stone_weight=g.stone_weight,
+                purity_percentage=g.purity_percentage,
+                security_percentage=g.security_percentage,
+                monthly_interest_rate=g.monthly_interest_rate,
+                pledge_date=g.pledge_date,
+                actual_loan_amount=g.actual_loan_amount
+            )
+
+            total_loan_amount += calc["loan_amount"]
+            total_current_gold_value += calc["current_gold_value"]
+            total_recoverable_amount += calc["recoverable_amount"]
+
+            cust_total_loan += calc["loan_amount"]
+            cust_total_gold_value += calc["current_gold_value"]
+            cust_total_recoverable += calc["recoverable_amount"]
+
+            formatted_pledge_date = g.pledge_date.strftime("%Y-%m-%d") if g.pledge_date else date.today().strftime("%Y-%m-%d")
+
+            items_data.append({
+                "id": g.id,
+                "item_name": g.item_name,
+                "gross_weight": g.gross_weight,
+                "stone_weight": g.stone_weight,
+                "purity_percentage": g.purity_percentage,
+                "security_percentage": g.security_percentage,
+                "monthly_interest_rate": g.monthly_interest_rate,
+                "pledge_date": formatted_pledge_date,
+                "months": g.months,
+                "actual_loan_amount": g.actual_loan_amount,
+                "locker": g.locker,
+                "calculations": calc
+            })
+
+        customer_list.append({
+            "id": c.id,
+            "name": c.name,
+            "mobile": c.mobile,
+            "address": c.address,
+            "items": items_data,
+            "totals": {
+                "total_loan": round(cust_total_loan, 2),
+                "total_gold_value": round(cust_total_gold_value, 2),
+                "total_recoverable": round(cust_total_recoverable, 2),
+                "final_difference": round(cust_total_gold_value - cust_total_recoverable, 2)
+            }
+        })
+
+    return {
+        "summary": {
+            "today_gold_rate": rate_24k,
+            "total_customers": len(customers),
+            "total_active_loans": total_active_loans,
+            "total_loan_amount": round(total_loan_amount, 2),
+            "total_current_gold_value": round(total_current_gold_value, 2),
+            "total_recoverable_amount": round(total_recoverable_amount, 2)
+        },
+        "customers": customer_list
+    }

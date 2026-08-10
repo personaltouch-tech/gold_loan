@@ -1,0 +1,208 @@
+/* Premium Rolex Emerald & Metallic Gold Showroom Theme - Add Customer Styling */
+
+.add-customer-container {
+  background-color: var(--emerald-panel, #0d1715);
+  padding: 2.5rem;
+  border-radius: 4px;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--text-white, #f3f6f5);
+  font-family: 'Inter', sans-serif;
+}
+
+.add-customer-container .form-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.8rem;
+  font-weight: 500;
+  color: var(--text-white, #f3f6f5);
+  border-bottom: 1px solid var(--emerald-border, rgba(212, 175, 55, 0.15));
+  padding-bottom: 0.75rem;
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  letter-spacing: -0.5px;
+}
+
+.add-customer-container .form-section-title {
+  font-family: 'Cinzel', serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--gold-light, #e6c666);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+  padding-top: 0.75rem;
+  padding-bottom: 0.5rem;
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+}
+
+/* Grids and Layout */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.form-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.form-group-full {
+  margin-bottom: 1rem;
+}
+
+/* Responsive Grids */
+@media (max-width: 768px) {
+
+  .form-grid-2,
+  .form-grid-3,
+  .form-grid-4 {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+/* Elegant Form Controls */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted, #7ca196);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 14px;
+  background-color: var(--emerald-deep, #080f0d);
+  border: 1px solid var(--emerald-border, rgba(212, 175, 55, 0.15));
+  border-radius: 4px;
+  font-size: 0.95rem;
+  color: var(--text-white, #f3f6f5);
+  box-sizing: border-box;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.form-input:focus {
+  border-color: var(--gold-primary, #c5a028);
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.15);
+  background-color: var(--emerald-light, #182d29);
+}
+
+/* Highlighting the main dynamic input */
+.form-input-highlight {
+  border: 1px solid var(--gold-primary, #c5a028) !important;
+  background-color: rgba(197, 160, 40, 0.04) !important;
+  color: var(--gold-light, #e6c666) !important;
+  font-weight: 600;
+  font-size: 1.05rem !important;
+}
+
+.form-input-highlight::placeholder {
+  color: rgba(230, 198, 102, 0.4);
+}
+
+.form-input-highlight:focus {
+  background-color: rgba(197, 160, 40, 0.08) !important;
+  box-shadow: 0 0 12px rgba(197, 160, 40, 0.25) !important;
+}
+
+/* Live Calculations Box - Luxury Glassmorphic Preview */
+.calc-preview-box {
+  background: linear-gradient(135deg, rgba(20, 36, 32, 0.8), rgba(8, 15, 13, 0.9));
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 6px;
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+  box-shadow: inset 0 0 15px rgba(212, 175, 55, 0.03);
+}
+
+.calc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed rgba(212, 175, 55, 0.08);
+}
+
+.calc-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-top: 0.25rem;
+}
+
+.calc-label {
+  color: var(--text-muted, #7ca196);
+  font-weight: 500;
+}
+
+.calc-val {
+  color: var(--text-white, #f3f6f5);
+  font-weight: 600;
+}
+
+/* Specific highlight states inside calculation preview */
+.calc-gold-value {
+  color: var(--text-gold, #d4af37) !important;
+}
+
+.calc-security-value {
+  color: var(--danger, #ff6b6b) !important;
+}
+
+.calc-suggested-value {
+  color: #52c41a !important;
+  /* Premium Emerald/Green success color */
+  font-size: 1.05rem;
+  font-weight: 700 !important;
+  text-shadow: 0 0 10px rgba(82, 196, 26, 0.15);
+}
+
+/* CTA submit button styling */
+.btn-submit-gold {
+  width: 100%;
+  background: linear-gradient(135deg, var(--gold-light, #e6c666), var(--gold-primary, #c5a028));
+  color: #050807;
+  /* Super dark color for contract contrast */
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(197, 160, 40, 0.2);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  margin-top: 1.5rem;
+}
+
+.btn-submit-gold:hover {
+  background: linear-gradient(135deg, #f5d77f, #d6b23b);
+  box-shadow: 0 8px 25px rgba(197, 160, 40, 0.4);
+  transform: translateY(-2px);
+}
+
+.btn-submit-gold:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 10px rgba(197, 160, 40, 0.2);
+}

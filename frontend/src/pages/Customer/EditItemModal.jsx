@@ -1,0 +1,201 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { updateGoldItemApi } from "../../service/customerService";
+import "./addcustomer/AddCustomer.css";
+
+export default function EditItemModal({ item, onClose, onSuccess }) {
+    const { todayGoldRate } = useAuth();
+
+    const [form, setForm] = useState({
+        item_name: item.item_name || "",
+        gross_weight: item.gross_weight || "0.0",
+        stone_weight: item.stone_weight || "0.0",
+        purity_percentage: item.purity_percentage || "75.0",
+        security_percentage: item.security_percentage || "20.0",
+        monthly_interest_rate: item.monthly_interest_rate || "2.0",
+        months: item.months || "12",
+        actual_loan_amount: item.actual_loan_amount || "",
+        locker: item.locker || "Locker A"
+    });
+
+    const [calc, setCalc] = useState({
+        goldValue: 0,
+        securityAmount: 0,
+        suggestedMaxLoan: 0
+    });
+
+    useEffect(() => {
+        const rate = parseFloat(todayGoldRate) || 145000;
+        const pricePerGram = rate / 10;
+        const netWeight = Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0));
+        const pureGoldWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
+        const goldValue = pureGoldWeight * pricePerGram;
+        const securityAmount = goldValue * ((parseFloat(form.security_percentage) || 0) / 100);
+        const maxLoan = goldValue - securityAmount;
+
+        setCalc({
+            goldValue: goldValue.toFixed(2),
+            securityAmount: securityAmount.toFixed(2),
+            suggestedMaxLoan: maxLoan.toFixed(2)
+        });
+
+        // Auto-update the actual loan given if the user changes parameters (gross wt, stone wt, purity, security margin)
+        const hasChanged = 
+            parseFloat(form.gross_weight) !== parseFloat(item.gross_weight) ||
+            parseFloat(form.stone_weight) !== parseFloat(item.stone_weight) ||
+            parseFloat(form.purity_percentage) !== parseFloat(item.purity_percentage) ||
+            parseFloat(form.security_percentage) !== parseFloat(item.security_percentage);
+
+        if (hasChanged) {
+            setForm(prev => ({
+                ...prev,
+                actual_loan_amount: maxLoan.toFixed(2)
+            }));
+        }
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, todayGoldRate]);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        try {
+            const grossWeight = parseFloat(form.gross_weight) || 0.0;
+            const stoneWeight = parseFloat(form.stone_weight) || 0.0;
+            const purityPct = parseFloat(form.purity_percentage) || 0.0;
+            const securityPct = parseFloat(form.security_percentage) || 20.0;
+            const interestRate = parseFloat(form.monthly_interest_rate) || 2.0;
+            const monthsTenure = parseInt(form.months) || 12;
+
+            const suggestedLoan = parseFloat(calc.suggestedMaxLoan) || 0.0;
+            const finalLoan = form.actual_loan_amount !== "" ? (parseFloat(form.actual_loan_amount) || suggestedLoan) : suggestedLoan;
+
+            await updateGoldItemApi(item.id, {
+                item_name: form.item_name || "Gold Item",
+                gross_weight: grossWeight,
+                stone_weight: stoneWeight,
+                purity_percentage: purityPct,
+                security_percentage: securityPct,
+                monthly_interest_rate: interestRate,
+                months: monthsTenure,
+                actual_loan_amount: finalLoan,
+                locker: form.locker || "Locker A"
+            });
+
+            onSuccess();
+        } catch (err) {
+            alert("Error updating item values. Please verify inputs.");
+        }
+    };
+
+    return (
+        <div className="add-customer-container" style={{ padding: "1.5rem" }}>
+            <h3 className="form-title">Edit Item Values</h3>
+            <form onSubmit={handleSubmit}>
+                <div className="form-group form-group-full">
+                    <label className="form-label">Item Name</label>
+                    <input type="text" required className="form-input"
+                        value={form.item_name} onChange={e => setForm({ ...form, item_name: e.target.value })} />
+                </div>
+
+                <div className="form-grid-3">
+                    <div className="form-group">
+                        <label className="form-label">Gross Wt (g)</label>
+                        <input type="number" step="0.01" required className="form-input" value={form.gross_weight}
+                            onChange={e => setForm({ ...form, gross_weight: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Stone Wt (g)</label>
+                        <input type="number" step="0.01" className="form-input" value={form.stone_weight}
+                            onChange={e => setForm({ ...form, stone_weight: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Purity (%)</label>
+                        <input type="number" step="0.1" required className="form-input" value={form.purity_percentage}
+                            onChange={e => setForm({ ...form, purity_percentage: e.target.value })} />
+                    </div>
+                </div>
+
+                <div className="form-grid-3">
+                    <div className="form-group">
+                        <label className="form-label">Security Margin (%)</label>
+                        <input type="number" required className="form-input" value={form.security_percentage}
+                            onChange={e => setForm({ ...form, security_percentage: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Monthly Interest (%)</label>
+                        <input type="number" step="0.1" required className="form-input" value={form.monthly_interest_rate}
+                            onChange={e => setForm({ ...form, monthly_interest_rate: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Tenure (Months)</label>
+                        <input type="number" required className="form-input" value={form.months}
+                            onChange={e => setForm({ ...form, months: e.target.value })} />
+                    </div>
+                </div>
+
+                {/* Live Suggestions Preview Box */}
+                <div className="calc-preview-box" style={{ margin: "1rem 0" }}>
+                    <div className="calc-row">
+                        <span className="calc-label">Net Gold Weight:</span>
+                        <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(2)} g</span>
+                    </div>
+                    <div className="calc-row">
+                        <span className="calc-label">Today's Gold Value:</span>
+                        <span className="calc-val calc-gold-value">₹{calc.goldValue}</span>
+                    </div>
+                    <div className="calc-row">
+                        <span className="calc-label">Security Amount ({form.security_percentage}%):</span>
+                        <span className="calc-val calc-security-value">-₹{calc.securityAmount}</span>
+                    </div>
+                    <div className="calc-row">
+                        <span className="calc-label">Suggested Max Loan:</span>
+                        <span className="calc-val calc-suggested-value">₹{calc.suggestedMaxLoan}</span>
+                    </div>
+                </div>
+
+                <div className="form-grid-2">
+                    <div className="form-group">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem" }}>
+                            <label className="form-label" style={{ marginBottom: 0 }}>Actual Loan Given (₹)</label>
+                            <button
+                                type="button"
+                                onClick={() => setForm(prev => ({ ...prev, actual_loan_amount: calc.suggestedMaxLoan }))}
+                                style={{
+                                    background: "none",
+                                    border: "none",
+                                    color: "#eab308",
+                                    cursor: "pointer",
+                                    fontSize: "0.75rem",
+                                    padding: 0,
+                                    textDecoration: "underline",
+                                    fontWeight: "600"
+                                }}
+                            >
+                                Apply Suggested
+                            </button>
+                        </div>
+                        <input
+                            type="number"
+                            placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
+                            className="form-input form-input-highlight"
+                            value={form.actual_loan_amount}
+                            onChange={e => setForm({ ...form, actual_loan_amount: e.target.value })}
+                        />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Locker Location</label>
+                        <input
+                            type="text"
+                            className="form-input"
+                            value={form.locker}
+                            onChange={e => setForm({ ...form, locker: e.target.value })}
+                        />
+                    </div>
+                </div>
+
+                <div className="flex space-x-2 pt-4">
+                    <button type="submit" className="btn-submit-gold" style={{ flex: 1, marginTop: 0 }}>Update Item</button>
+                    <button type="button" onClick={onClose} className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold" style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}>Cancel</button>
+                </div>
+            </form>
+        </div>
+    );
+}
