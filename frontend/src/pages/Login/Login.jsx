@@ -4,11 +4,20 @@ import { loginApi } from "../../service/api";
 import { useAuth } from "../../context/AuthContext";
 import "./Login.css";
 
+const getTodayString = () => {
+    const d = new Date();
+    const month = '' + (d.getMonth() + 1);
+    const day = '' + d.getDate();
+    const year = d.getFullYear();
+    return [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-');
+};
+
 export default function Login() {
     const [formData, setFormData] = useState({
         username: "",
         password: "",
         today_gold_rate: 145000,
+        simulation_date: getTodayString()
     });
     const [error, setError] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -29,6 +38,7 @@ export default function Login() {
                 today_gold_rate: parseFloat(formData.today_gold_rate),
             };
             const res = await loginApi(payload);
+            res.simulation_date = formData.simulation_date;
             login(res);
             navigate("/dashboard");
         } catch (err) {
@@ -150,6 +160,37 @@ export default function Login() {
                                     value={formData.today_gold_rate}
                                     onChange={handleChange}
                                     className="gold-rate-input"
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        {/* Simulation / Today's Date Card */}
+                        <div className="gold-rate-card" style={{ marginTop: "1rem" }}>
+                            <div className="gold-rate-header">
+                                <h3 className="gold-rate-title">
+                                    <svg viewBox="0 0 24 24" style={{ fill: "#eab308", marginRight: "8px", width: "20px", height: "20px" }}>
+                                        <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5H7v2h5v-2z" />
+                                    </svg>
+                                    Simulation / Today's Date
+                                </h3>
+                            </div>
+                            <div className="gold-rate-input-group" style={{ paddingLeft: "8px" }}>
+                                <input
+                                    type="date"
+                                    name="simulation_date"
+                                    id="simulation_date"
+                                    value={formData.simulation_date}
+                                    onChange={handleChange}
+                                    style={{
+                                        background: "transparent",
+                                        border: "none",
+                                        color: "#fff",
+                                        width: "100%",
+                                        fontSize: "1.1rem",
+                                        outline: "none",
+                                        padding: "8px 0"
+                                    }}
                                     required
                                 />
                             </div>

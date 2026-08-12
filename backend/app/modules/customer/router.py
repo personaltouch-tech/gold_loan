@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from app.config.database import get_db
 from app.modules.customer import schema, controller
+from datetime import date
+from typing import Optional
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
@@ -34,5 +36,5 @@ def delete_customer(customer_id: int, db: Session = Depends(get_db)):
 
 @router.get("", status_code=status.HTTP_200_OK)
 @router.get("/", status_code=status.HTTP_200_OK)
-def get_dashboard_data(db: Session = Depends(get_db)):
-    return controller.fetch_dashboard_summary(db=db)
+def get_dashboard_data(today_date: Optional[date] = None, db: Session = Depends(get_db)):
+    return controller.fetch_dashboard_summary(db=db, today_date=today_date)

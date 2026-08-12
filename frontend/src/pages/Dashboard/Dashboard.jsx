@@ -8,7 +8,7 @@ import EditItemModal from "../Customer/EditItemModal";
 import "./Dashboard.css";
 
 export default function Dashboard() {
-    const { user, todayGoldRate, logout } = useAuth();
+    const { user, todayGoldRate, simulationDate, logout } = useAuth();
     const navigate = useNavigate();
 
     const [data, setData] = useState(null);
@@ -23,7 +23,7 @@ export default function Dashboard() {
 
     const fetchDashboardData = async () => {
         try {
-            const res = await getDashboardDataApi();
+            const res = await getDashboardDataApi(simulationDate);
             setData(res);
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
@@ -37,7 +37,7 @@ export default function Dashboard() {
     const handleDelete = async () => {
         if (!deleteTarget) return;
 
-        if (confirmInput.trim().toUpperCase() !== "DELETE") {
+        if (confirmInput.trim().toUpperCase() !== "MAHAKALI") {
             alert("Please type 'DELETE' to confirm deletion.");
             return;
         }
@@ -70,7 +70,14 @@ export default function Dashboard() {
             <header className="dashboard-header">
                 <div className="header-info">
                     <h1 className="dashboard-title">Gold Loan Risk Management</h1>
-                    <p className="user-profile">Logged in as: <strong className="username">{user}</strong></p>
+                    <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", marginTop: "0.25rem" }}>
+                        <p className="user-profile" style={{ margin: 0 }}>Logged in as: <strong className="username">{user}</strong></p>
+                        {simulationDate && (
+                            <p className="user-profile" style={{ margin: 0, color: "#eab308", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                Simulation Date: <strong style={{ color: "#fef08a" }}>{simulationDate}</strong>
+                            </p>
+                        )}
+                    </div>
                 </div>
                 <div className="header-actions">
                     <button onClick={() => setShowAddModal(true)} className="btn btn-add">
@@ -139,7 +146,7 @@ export default function Dashboard() {
                                         className="btn-sub btn-delete-cust"
                                         style={{ backgroundColor: '#dc2626', color: '#fff', marginLeft: '8px' }}
                                     >
-                                        🗑️ Delete Customer
+                                        Delete Customer
                                     </button>
                                     {isRisk && (
                                         <span className="status-alert-badge">
@@ -156,11 +163,12 @@ export default function Dashboard() {
                                         <tr>
                                             <th>Item Name</th>
                                             <th>Weight / Purity</th>
-                                            <th>Today's Value</th>
+                                            <th>Pledge Value</th>
                                             <th>Loan Amount</th>
                                             <th>Pledge Date / Duration</th>
                                             <th>Accumulated Interest</th>
                                             <th>Recoverable</th>
+                                            <th>Today's Value</th>
                                             <th>Locker</th>
                                             <th>Actions</th>
                                         </tr>
@@ -170,17 +178,23 @@ export default function Dashboard() {
                                             <tr key={item.id} className="table-row">
                                                 <td className="item-name-cell">{item.item_name}</td>
                                                 <td className="weight-purity-cell">
-                                                     {item.gross_weight}g
-                                                     {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
-                                                     {` (${item.purity_percentage}%)`}
-                                                 </td>
-                                                <td className="gold-value-cell">₹{item.calculations.current_gold_value.toLocaleString("en-IN")}</td>
+                                                    {item.gross_weight}g
+                                                    {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
+                                                    {` (${item.purity_percentage}%)`}
+                                                </td>
+                                                <td className="gold-value-cell">
+                                                    ₹{item.calculations.pledge_gold_value.toLocaleString("en-IN")}
+                                                    <br />
+                                                    <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                        (@ ₹{Number(item.buy_gold_rate || (item.calculations.buy_price_per_gram * 10)).toLocaleString("en-IN")}/10g)
+                                                    </span>
+                                                </td>
                                                 <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
                                                 <td className="pledge-date-cell">
                                                     {item.pledge_date || "N/A"}
                                                     <br />
                                                     <span className="duration-tag font-bold text-blue-600">
-                                                        Month {item.calculations?.elapsed_months || 1} Complete
+                                                        Month {item.calculations?.elapsed_months || 1} continue
                                                     </span>
                                                 </td>
                                                 <td className="interest-cell">
@@ -191,20 +205,26 @@ export default function Dashboard() {
                                                     </span>
                                                 </td>
                                                 <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
+                                                <td className="gold-value-cell" style={{ color: "#eab308" }}>
+                                                    ₹{item.calculations.current_gold_value.toLocaleString("en-IN")}
+                                                    <br />
+                                                    <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                        (@ ₹{Number(todayGoldRate || summary.today_gold_rate).toLocaleString("en-IN")}/10g)
+                                                    </span>
+                                                </td>
                                                 <td className="locker-cell">{item.locker}</td>
                                                 <td className="action-cell">
                                                     <button
                                                         onClick={() => setSelectedItemForEdit(item)}
                                                         className="btn-action btn-edit-item"
                                                     >
-                                                        ✏️ Edit
+                                                        Edit
                                                     </button>
                                                     <button
                                                         onClick={() => setDeleteTarget({ type: 'item', id: item.id, name: item.item_name })}
                                                         className="btn-action btn-delete-item"
-                                                        style={{ backgroundColor: '#ef4444', color: '#fff', marginLeft: '4px' }}
                                                     >
-                                                        🗑️ Delete
+                                                        Delete
                                                     </button>
                                                 </td>
                                             </tr>
@@ -216,8 +236,12 @@ export default function Dashboard() {
                             {/* Combined Summary Footer */}
                             <div className="combined-summary-footer">
                                 <div className="summary-metric-group">
-                                    <span className="summary-metric-label">Combined Gold Value:</span>
-                                    <strong className="summary-metric-value">₹{cust.totals.total_gold_value.toLocaleString("en-IN")}</strong>
+                                    <span className="summary-metric-label">Combined Pledge Value:</span>
+                                    <strong className="summary-metric-value">₹{cust.totals.total_pledge_gold_value.toLocaleString("en-IN")}</strong>
+                                </div>
+                                <div className="summary-metric-group">
+                                    <span className="summary-metric-label">Combined Today's Value:</span>
+                                    <strong className="summary-metric-value" style={{ color: "#eab308" }}>₹{cust.totals.total_gold_value.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <div className="summary-metric-group">
                                     <span className="summary-metric-label">Total Loans Given:</span>

@@ -13,6 +13,7 @@ class GoldItemCreate(BaseModel):
     months: int = 12
     actual_loan_amount: float
     locker: str = "Locker A"
+    buy_gold_rate: Optional[float] = None
 
 class CustomerCreate(BaseModel):
     name: str

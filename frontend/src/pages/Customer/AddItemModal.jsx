@@ -15,8 +15,15 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
         monthly_interest_rate: "2.0",
         months: "12",
         actual_loan_amount: "",
-        locker: "Locker B"
+        locker: "Locker B",
+        buy_gold_rate: ""
     });
+
+    useEffect(() => {
+        if (todayGoldRate && !item.buy_gold_rate) {
+            setItem(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
+        }
+    }, [todayGoldRate]);
 
     const [calc, setCalc] = useState({
         goldValue: 0,
@@ -25,7 +32,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
     });
 
     useEffect(() => {
-        const rate = parseFloat(todayGoldRate) || 145000;
+        const rate = parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000;
         const pricePerGram = rate / 10;
         const netWeight = Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0));
         const pureGoldWeight = netWeight * ((parseFloat(item.purity_percentage) || 0) / 100);
@@ -38,7 +45,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
             securityAmount: securityAmount.toFixed(2),
             suggestedMaxLoan: maxLoan.toFixed(2)
         });
-    }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, todayGoldRate]);
+    }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, item.buy_gold_rate, todayGoldRate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -62,7 +69,8 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                 monthly_interest_rate: interestRate,
                 months: monthsTenure,
                 actual_loan_amount: finalLoan,
-                locker: item.locker || "Locker B"
+                locker: item.locker || "Locker B",
+                buy_gold_rate: parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000
             });
 
             onSuccess();
@@ -81,7 +89,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                         value={item.item_name} onChange={e => setItem({ ...item, item_name: e.target.value })} />
                 </div>
 
-                <div className="form-grid-3">
+                <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Gross Wt (g)</label>
                         <input type="number" step="0.01" required className="form-input" value={item.gross_weight}
@@ -96,6 +104,11 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                         <label className="form-label">Purity (%)</label>
                         <input type="number" step="0.1" required className="form-input" value={item.purity_percentage}
                             onChange={e => setItem({ ...item, purity_percentage: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Buy Gold Rate (₹/10g)</label>
+                        <input type="number" required className="form-input" value={item.buy_gold_rate}
+                            onChange={e => setItem({ ...item, buy_gold_rate: e.target.value })} />
                     </div>
                 </div>
 
@@ -124,7 +137,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                         <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0)).toFixed(2)} g</span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Today's Gold Value:</span>
+                        <span className="calc-label">Pledge Gold Value (Buy Price):</span>
                         <span className="calc-val calc-gold-value">₹{calc.goldValue}</span>
                     </div>
                     <div className="calc-row">

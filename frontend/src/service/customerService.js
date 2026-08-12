@@ -1,7 +1,8 @@
 import API from "../service/api";
 
-export const getDashboardDataApi = async () => {
-    const response = await API.get("/customers/");
+export const getDashboardDataApi = async (todayDate) => {
+    const url = todayDate ? `/customers/?today_date=${todayDate}` : "/customers/";
+    const response = await API.get(url);
     return response.data;
 };
 
