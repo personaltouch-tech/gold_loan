@@ -15,8 +15,15 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
         monthly_interest_rate: item.monthly_interest_rate || "2.0",
         months: item.months || "12",
         actual_loan_amount: item.actual_loan_amount || "",
-        locker: item.locker || "Locker A"
+        locker: item.locker || "Locker A",
+        buy_gold_rate: item.buy_gold_rate || ""
     });
+
+    useEffect(() => {
+        if (todayGoldRate && !form.buy_gold_rate) {
+            setForm(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
+        }
+    }, [todayGoldRate]);
 
     const [calc, setCalc] = useState({
         goldValue: 0,
@@ -25,7 +32,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
     });
 
     useEffect(() => {
-        const rate = parseFloat(todayGoldRate) || 145000;
+        const rate = parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000;
         const pricePerGram = rate / 10;
         const netWeight = Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0));
         const pureGoldWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
@@ -39,12 +46,13 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
             suggestedMaxLoan: maxLoan.toFixed(2)
         });
 
-        // Auto-update the actual loan given if the user changes parameters (gross wt, stone wt, purity, security margin)
+        // Auto-update the actual loan given if the user changes parameters (gross wt, stone wt, purity, security margin, buy gold rate)
         const hasChanged = 
             parseFloat(form.gross_weight) !== parseFloat(item.gross_weight) ||
             parseFloat(form.stone_weight) !== parseFloat(item.stone_weight) ||
             parseFloat(form.purity_percentage) !== parseFloat(item.purity_percentage) ||
-            parseFloat(form.security_percentage) !== parseFloat(item.security_percentage);
+            parseFloat(form.security_percentage) !== parseFloat(item.security_percentage) ||
+            parseFloat(form.buy_gold_rate) !== parseFloat(item.buy_gold_rate);
 
         if (hasChanged) {
             setForm(prev => ({
@@ -52,7 +60,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                 actual_loan_amount: maxLoan.toFixed(2)
             }));
         }
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, todayGoldRate]);
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, todayGoldRate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -76,7 +84,8 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                 monthly_interest_rate: interestRate,
                 months: monthsTenure,
                 actual_loan_amount: finalLoan,
-                locker: form.locker || "Locker A"
+                locker: form.locker || "Locker A",
+                buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000
             });
 
             onSuccess();
@@ -95,7 +104,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                         value={form.item_name} onChange={e => setForm({ ...form, item_name: e.target.value })} />
                 </div>
 
-                <div className="form-grid-3">
+                <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Gross Wt (g)</label>
                         <input type="number" step="0.01" required className="form-input" value={form.gross_weight}
@@ -110,6 +119,11 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                         <label className="form-label">Purity (%)</label>
                         <input type="number" step="0.1" required className="form-input" value={form.purity_percentage}
                             onChange={e => setForm({ ...form, purity_percentage: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Buy Gold Rate (₹/10g)</label>
+                        <input type="number" required className="form-input" value={form.buy_gold_rate}
+                            onChange={e => setForm({ ...form, buy_gold_rate: e.target.value })} />
                     </div>
                 </div>
 
@@ -138,7 +152,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                         <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(2)} g</span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Today's Gold Value:</span>
+                        <span className="calc-label">Pledge Gold Value (Buy Price):</span>
                         <span className="calc-val calc-gold-value">₹{calc.goldValue}</span>
                     </div>
                     <div className="calc-row">

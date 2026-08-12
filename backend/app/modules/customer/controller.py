@@ -25,6 +25,10 @@ def create_customer_with_item(db: Session, payload: schema.CustomerCreate):
     item = payload.gold_item
     item_pledge_date = item.pledge_date if item.pledge_date else date.today()
     item_months = item.months if item.months is not None else 12
+    item_buy_gold_rate = item.buy_gold_rate
+    if item_buy_gold_rate is None:
+        today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+        item_buy_gold_rate = today_rate_record.rate_24k if today_rate_record else 145000.0
 
     gold_record = models.GoldItem(
         customer_id=customer.id,
@@ -37,7 +41,8 @@ def create_customer_with_item(db: Session, payload: schema.CustomerCreate):
         pledge_date=item_pledge_date,
         months=item_months,
         actual_loan_amount=item.actual_loan_amount,
-        locker=item.locker or "Locker A"
+        locker=item.locker or "Locker A",
+        buy_gold_rate=item_buy_gold_rate
     )
     db.add(gold_record)
     db.commit()
@@ -52,6 +57,10 @@ def add_item_to_existing_customer(db: Session, customer_id: int, item: schema.Go
 
     item_pledge_date = item.pledge_date if item.pledge_date else date.today()
     item_months = item.months if item.months is not None else 12
+    item_buy_gold_rate = item.buy_gold_rate
+    if item_buy_gold_rate is None:
+        today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+        item_buy_gold_rate = today_rate_record.rate_24k if today_rate_record else 145000.0
 
     gold_record = models.GoldItem(
         customer_id=customer.id,
@@ -64,7 +73,8 @@ def add_item_to_existing_customer(db: Session, customer_id: int, item: schema.Go
         pledge_date=item_pledge_date,
         months=item_months,
         actual_loan_amount=item.actual_loan_amount,
-        locker=item.locker or "Locker A"
+        locker=item.locker or "Locker A",
+        buy_gold_rate=item_buy_gold_rate
     )
     db.add(gold_record)
     db.commit()
@@ -88,6 +98,8 @@ def update_customer_item(db: Session, item_id: int, payload: schema.GoldItemCrea
     item.months = payload.months
     item.actual_loan_amount = payload.actual_loan_amount
     item.locker = payload.locker
+    if payload.buy_gold_rate is not None:
+        item.buy_gold_rate = payload.buy_gold_rate
 
     db.commit()
     return {"message": "Gold item updated successfully"}
@@ -114,8 +126,15 @@ def delete_customer_and_items(db: Session, customer_id: int):
     return {"message": "Customer and associated items deleted successfully"}
 
 
-def fetch_dashboard_summary(db: Session):
-    today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+def fetch_dashboard_summary(db: Session, today_date: date = None):
+    if today_date is None:
+        today_date = date.today()
+
+    today_rate_record = db.query(GoldRate).filter(GoldRate.date == today_date).first()
+    if not today_rate_record:
+        # Fallback to the latest record in database so simulation doesn't fail on future dates
+        today_rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
+
     rate_24k = today_rate_record.rate_24k if today_rate_record else 145000.0
 
     customers = db.query(models.Customer).all()
@@ -124,33 +143,39 @@ def fetch_dashboard_summary(db: Session):
     total_active_loans = 0
     total_loan_amount = 0.0
     total_current_gold_value = 0.0
+    total_pledge_gold_value = 0.0
     total_recoverable_amount = 0.0
 
     for c in customers:
         items_data = []
         cust_total_loan = 0.0
         cust_total_gold_value = 0.0
+        cust_total_pledge_gold_value = 0.0
         cust_total_recoverable = 0.0
 
         for g in c.gold_items:
             total_active_loans += 1
             calc = calculate_gold_loan(
                 today_rate_24k=rate_24k,
+                buy_gold_rate=g.buy_gold_rate,
                 gross_weight=g.gross_weight,
                 stone_weight=g.stone_weight,
                 purity_percentage=g.purity_percentage,
                 security_percentage=g.security_percentage,
                 monthly_interest_rate=g.monthly_interest_rate,
                 pledge_date=g.pledge_date,
-                actual_loan_amount=g.actual_loan_amount
+                actual_loan_amount=g.actual_loan_amount,
+                today_date=today_date
             )
 
             total_loan_amount += calc["loan_amount"]
             total_current_gold_value += calc["current_gold_value"]
+            total_pledge_gold_value += calc["pledge_gold_value"]
             total_recoverable_amount += calc["recoverable_amount"]
 
             cust_total_loan += calc["loan_amount"]
             cust_total_gold_value += calc["current_gold_value"]
+            cust_total_pledge_gold_value += calc["pledge_gold_value"]
             cust_total_recoverable += calc["recoverable_amount"]
 
             formatted_pledge_date = g.pledge_date.strftime("%Y-%m-%d") if g.pledge_date else date.today().strftime("%Y-%m-%d")
@@ -167,6 +192,7 @@ def fetch_dashboard_summary(db: Session):
                 "months": g.months,
                 "actual_loan_amount": g.actual_loan_amount,
                 "locker": g.locker,
+                "buy_gold_rate": g.buy_gold_rate,
                 "calculations": calc
             })
 
@@ -179,6 +205,7 @@ def fetch_dashboard_summary(db: Session):
             "totals": {
                 "total_loan": round(cust_total_loan, 2),
                 "total_gold_value": round(cust_total_gold_value, 2),
+                "total_pledge_gold_value": round(cust_total_pledge_gold_value, 2),
                 "total_recoverable": round(cust_total_recoverable, 2),
                 "final_difference": round(cust_total_gold_value - cust_total_recoverable, 2)
             }
@@ -191,6 +218,7 @@ def fetch_dashboard_summary(db: Session):
             "total_active_loans": total_active_loans,
             "total_loan_amount": round(total_loan_amount, 2),
             "total_current_gold_value": round(total_current_gold_value, 2),
+            "total_pledge_gold_value": round(total_pledge_gold_value, 2),
             "total_recoverable_amount": round(total_recoverable_amount, 2)
         },
         "customers": customer_list

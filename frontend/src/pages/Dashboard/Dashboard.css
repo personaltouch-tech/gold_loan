@@ -774,3 +774,59 @@
     justify-content: center;
   }
 }
+
+/* Table Action Buttons */
+.action-cell {
+  white-space: nowrap;
+}
+
+.btn-action {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-family: 'Inter', sans-serif;
+  border: 1px solid transparent;
+}
+
+.btn-edit-item {
+  background-color: transparent;
+  border: 1px solid var(--emerald-border);
+  color: var(--text-gold);
+}
+
+.btn-edit-item:hover {
+  background-color: rgba(212, 175, 55, 0.08);
+  border-color: var(--gold-primary);
+  color: var(--gold-light);
+  transform: translateY(-1px);
+}
+
+.btn-edit-item:active {
+  transform: translateY(0);
+}
+
+.btn-delete-item {
+  background-color: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #ef4444;
+  margin-left: 6px;
+}
+
+.btn-delete-item:hover {
+  background-color: rgba(239, 68, 68, 0.08);
+  border-color: #ef4444;
+  color: #fca5a5;
+  transform: translateY(-1px);
+}
+
+.btn-delete-item:active {
+  transform: translateY(0);
+}

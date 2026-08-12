@@ -28,5 +28,6 @@ class GoldItem(Base):
     months = Column(Integer, nullable=False)
     actual_loan_amount = Column(Float, nullable=False)
     locker = Column(String, default="Locker A")
+    buy_gold_rate = Column(Float, nullable=False, default=145000.0)
 
     customer = relationship("Customer", back_populates="gold_items")

@@ -5,15 +5,18 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [todayGoldRate, setTodayGoldRate] = useState(null);
+  const [simulationDate, setSimulationDate] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // sessionStorage automatically wipes when the browser/tab is closed
     const savedUser = sessionStorage.getItem("username");
     const savedRate = sessionStorage.getItem("today_gold_rate");
+    const savedDate = sessionStorage.getItem("simulation_date");
     if (savedUser && savedRate) {
       setUser(savedUser);
       setTodayGoldRate(savedRate);
+      setSimulationDate(savedDate || "");
     }
     setLoading(false);
   }, []);
@@ -21,20 +24,23 @@ export const AuthProvider = ({ children }) => {
   const login = (data) => {
     setUser(data.username);
     setTodayGoldRate(data.today_gold_rate);
+    setSimulationDate(data.simulation_date || "");
 
     // Store in sessionStorage instead of localStorage
     sessionStorage.setItem("username", data.username);
     sessionStorage.setItem("today_gold_rate", data.today_gold_rate);
+    sessionStorage.setItem("simulation_date", data.simulation_date || "");
   };
 
   const logout = () => {
     setUser(null);
     setTodayGoldRate(null);
+    setSimulationDate(null);
     sessionStorage.clear();
   };
 
   return (
-    <AuthContext.Provider value={{ user, todayGoldRate, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, todayGoldRate, simulationDate, login, logout, loading }}>
       {!loading && children}
     </AuthContext.Provider>
   );

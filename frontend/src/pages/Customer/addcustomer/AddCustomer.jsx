@@ -19,8 +19,15 @@ export default function AddCustomer({ onComplete }) {
         monthly_interest_rate: "3.0",
         months: "12",
         actual_loan_amount: "",
-        locker: "Locker A"
+        locker: "Locker A",
+        buy_gold_rate: ""
     });
+
+    useEffect(() => {
+        if (todayGoldRate && !form.buy_gold_rate) {
+            setForm(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
+        }
+    }, [todayGoldRate]);
 
     const [calc, setCalc] = useState({
         goldValue: 0,
@@ -29,7 +36,7 @@ export default function AddCustomer({ onComplete }) {
     });
 
     useEffect(() => {
-        const rate = parseFloat(todayGoldRate) || 145000;
+        const rate = parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000;
         const pricePerGram = rate / 10;
         const netWeight = Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0));
         const pureGoldWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
@@ -42,7 +49,7 @@ export default function AddCustomer({ onComplete }) {
             securityAmount: securityAmount.toFixed(2),
             suggestedMaxLoan: maxLoan.toFixed(2)
         });
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, todayGoldRate]);
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, todayGoldRate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -70,7 +77,8 @@ export default function AddCustomer({ onComplete }) {
                     monthly_interest_rate: interestRate,
                     months: monthsTenure,
                     actual_loan_amount: finalLoan,
-                    locker: form.locker || "Locker A"
+                    locker: form.locker || "Locker A",
+                    buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000
                 }
             });
 
@@ -116,8 +124,8 @@ export default function AddCustomer({ onComplete }) {
 
                 <h3 className="form-section-title">Gold Details & Live Calculations</h3>
 
-                {/* Weights & Purity */}
-                <div className="form-grid-3">
+                {/* Weights, Purity & Customer Buy Price */}
+                <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Item Name</label>
                         <input type="text" required className="form-input"
@@ -132,6 +140,11 @@ export default function AddCustomer({ onComplete }) {
                         <label className="form-label">Stone Weight (g)</label>
                         <input type="number" step="0.01" className="form-input"
                             value={form.stone_weight} onChange={e => setForm({ ...form, stone_weight: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Buy Gold Rate (₹/10g)</label>
+                        <input type="number" required className="form-input"
+                            value={form.buy_gold_rate} onChange={e => setForm({ ...form, buy_gold_rate: e.target.value })} />
                     </div>
                 </div>
 
@@ -166,7 +179,7 @@ export default function AddCustomer({ onComplete }) {
                         <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(2)} g</span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Today's Gold Value:</span>
+                        <span className="calc-label">Pledge Gold Value (Buy Price):</span>
                         <span className="calc-val calc-gold-value">₹{calc.goldValue}</span>
                     </div>
                     <div className="calc-row">
