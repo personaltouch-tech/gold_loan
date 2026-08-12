@@ -171,7 +171,7 @@ export default function Dashboard() {
                                             const isSilver = item.item_type === "silver";
                                             const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
                                             const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
-                                            const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 10) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
+                                            const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
                                             const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
                                             return (
                                             <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
@@ -188,7 +188,7 @@ export default function Dashboard() {
                                                     ₹{pledgeValue.toLocaleString("en-IN")}
                                                     <br />
                                                     <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                        (@ ₹{Number(buyRate).toLocaleString("en-IN")}/10g)
+                                                        (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
                                                     </span>
                                                 </td>
                                                 <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>

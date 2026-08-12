@@ -15,12 +15,12 @@ def create_customer(payload: schema.CustomerCreate, db: Session = Depends(get_db
 
 
 @router.post("/{customer_id}/items", status_code=status.HTTP_201_CREATED)
-def add_item_to_customer(customer_id: int, item: schema.GoldItemCreate, db: Session = Depends(get_db)):
+def add_item_to_customer(customer_id: int, item: schema.ItemCreate, db: Session = Depends(get_db)):
     return controller.add_item_to_existing_customer(db=db, customer_id=customer_id, item=item)
 
 
 @router.put("/items/{item_id}", status_code=status.HTTP_200_OK)
-def update_gold_item(item_id: int, payload: schema.GoldItemCreate, db: Session = Depends(get_db)):
+def update_gold_item(item_id: int, payload: schema.ItemCreate, db: Session = Depends(get_db)):
     return controller.update_customer_item(db=db, item_id=item_id, payload=payload)
 
 

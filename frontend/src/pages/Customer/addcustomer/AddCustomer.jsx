@@ -22,7 +22,7 @@ export default function AddCustomer({ onComplete }) {
         actual_loan_amount: "",
         locker: "Locker A",
         buy_gold_rate: "",
-        buy_silver_rate: "2330"
+        buy_silver_rate: "233000"
     });
 
     useEffect(() => {
@@ -30,7 +30,7 @@ export default function AddCustomer({ onComplete }) {
             setForm(prev => ({
                 ...prev,
                 buy_gold_rate: todayGoldRate.toString(),
-                buy_silver_rate: (Math.round(parseFloat(todayGoldRate) * 0.016)).toString()
+                buy_silver_rate: (Math.round(parseFloat(todayGoldRate) * 1.6)).toString()
             }));
         }
     }, [todayGoldRate]);
@@ -43,10 +43,9 @@ export default function AddCustomer({ onComplete }) {
 
     useEffect(() => {
         const isSilver = assetType === "silver";
-        const rate = isSilver
-            ? (parseFloat(form.buy_silver_rate) || (parseFloat(todayGoldRate) ? parseFloat(todayGoldRate) * 0.016 : 2330))
-            : (parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000);
-        const pricePerGram = rate / 10;
+        const pricePerGram = isSilver
+            ? ((parseFloat(form.buy_silver_rate) || 233000) / 1000.0)
+            : ((parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000) / 10.0);
         const netWeight = Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0));
         const pureWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
         const assetValue = pureWeight * pricePerGram;
@@ -78,6 +77,7 @@ export default function AddCustomer({ onComplete }) {
                 mobile: form.mobile.trim(),
                 address: form.address.trim(),
                 gold_item: {
+                    asset_type: assetType,
                     item_name: form.item_name || (assetType === "silver" ? "Silver Item" : "Gold Item"),
                     gross_weight: grossWeight,
                     stone_weight: stoneWeight,
@@ -87,7 +87,8 @@ export default function AddCustomer({ onComplete }) {
                     months: monthsTenure,
                     actual_loan_amount: finalLoan,
                     locker: form.locker || "Locker A",
-                    buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000
+                    buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
+                    buy_silver_rate: parseFloat(form.buy_silver_rate) || 233000
                 }
             });
 
@@ -181,7 +182,7 @@ export default function AddCustomer({ onComplete }) {
                     </div>
                     <div className="form-group">
                         <label className="form-label">
-                            {assetType === "silver" ? "Buy Silver Rate (₹/10g)" : "Buy Gold Rate (₹/10g)"}
+                            {assetType === "silver" ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
                         </label>
                         <input type="number" required className="form-input"
                             value={assetType === "silver" ? form.buy_silver_rate : form.buy_gold_rate}
