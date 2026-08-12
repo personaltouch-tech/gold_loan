@@ -1,0 +1,48 @@
+import React from "react";
+import { useAuth } from "../../context/AuthContext";
+import { useNavigate, NavLink } from "react-router-dom";
+import "./Navbar.css";
+
+export default function Navbar({ onAddNewCustomer, navLinks }) {
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+
+    // Default nav links if not provided. Automatically adjusts when new items are added to links array.
+    const defaultNavLinks = [
+        { label: "Dashboard", path: "/dashboard" }
+    ];
+
+    const linksToRender = navLinks || defaultNavLinks;
+
+    return (
+        <header className="dashboard-header nav-component">
+            <div className="header-info">
+                <h1 className="dashboard-title">Gold Loan Risk Management</h1>
+                <nav className="nav-navigation-links">
+                    {linksToRender.map((link, idx) => (
+                        <NavLink
+                            key={idx}
+                            to={link.path}
+                            className={({ isActive }) =>
+                                `nav-link ${isActive ? "nav-link-active" : ""}`
+                            }
+                        >
+                            {link.label}
+                        </NavLink>
+                    ))}
+                </nav>
+                <p className="user-profile">Logged in as: <strong className="username">{user}</strong></p>
+            </div>
+            <div className="header-actions">
+                {onAddNewCustomer && (
+                    <button onClick={onAddNewCustomer} className="btn btn-add">
+                        <span className="btn-icon">+</span> Add New Customer
+                    </button>
+                )}
+                <button onClick={() => { logout(); navigate("/"); }} className="btn btn-logout">
+                    Logout
+                </button>
+            </div>
+        </header>
+    );
+}

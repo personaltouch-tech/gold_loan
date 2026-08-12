@@ -5,6 +5,8 @@ import { getDashboardDataApi, deleteGoldItemApi, deleteCustomerApi } from "../..
 import AddCustomer from "../Customer/addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
+import Navbar from "../../components/Navbar/Navbar";
+import Footer from "../../components/Footer/Footer";
 import "./Dashboard.css";
 
 export default function Dashboard() {
@@ -66,21 +68,8 @@ export default function Dashboard() {
 
     return (
         <div className="dashboard-container">
-            {/* Header */}
-            <header className="dashboard-header">
-                <div className="header-info">
-                    <h1 className="dashboard-title">Gold Loan Risk Management</h1>
-                    <p className="user-profile">Logged in as: <strong className="username">{user}</strong></p>
-                </div>
-                <div className="header-actions">
-                    <button onClick={() => setShowAddModal(true)} className="btn btn-add">
-                        <span className="btn-icon">+</span> Add New Customer
-                    </button>
-                    <button onClick={() => { logout(); navigate("/"); }} className="btn btn-logout">
-                        Logout
-                    </button>
-                </div>
-            </header>
+            {/* Modular Navbar Component */}
+            <Navbar onAddNewCustomer={() => setShowAddModal(true)} />
 
             {/* Summary Cards */}
             <section className="metric-grid">
@@ -304,6 +293,9 @@ export default function Dashboard() {
                     </div>
                 </div>
             )}
+
+            {/* Modular Footer Component */}
+            <Footer />
         </div>
     );
 }

@@ -1,0 +1,41 @@
+/* Navbar Styling */
+.nav-component {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--emerald-border);
+  padding: 0 0 1.75rem 0;
+  margin-bottom: 3.5rem;
+  animation: fadeIn 0.8s ease-out;
+}
+
+.nav-navigation-links {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.nav-link {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+  transition: all 0.25s ease;
+  border-bottom: 2px solid transparent;
+}
+
+.nav-link:hover {
+  color: var(--text-gold);
+  background-color: rgba(212, 175, 55, 0.05);
+}
+
+.nav-link-active {
+  color: var(--text-gold);
+  border-bottom-color: var(--gold-primary);
+  background-color: rgba(212, 175, 55, 0.08);
+}

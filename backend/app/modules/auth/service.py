@@ -7,7 +7,7 @@ from app.modules.auth.schema import LoginRequest
 
 def login_user(db: Session, data: LoginRequest):
     user = db.query(User).filter(User.username == data.username).first()
-    
+    print(user.password)
     if not user or user.password != data.password:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

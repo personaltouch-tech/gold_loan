@@ -72,7 +72,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
     };
 
     return (
-        <div className="add-customer-container" style={{ padding: "1.5rem" }}>
+        <div className="add-customer-container" style={{ padding: "1.5rem", maxHeight: "85vh", overflowY: "auto" }}>
             <h3 className="form-title">Add Another Gold Item</h3>
             <form onSubmit={handleSubmit}>
                 <div className="form-group form-group-full">

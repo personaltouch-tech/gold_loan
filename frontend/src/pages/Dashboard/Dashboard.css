@@ -690,11 +690,12 @@
   position: relative;
   width: 100%;
   max-width: 850px;
+  max-height: 90vh;
+  overflow-y: auto;
   background-color: var(--emerald-deep);
   border: 1px solid var(--gold-primary);
   border-radius: 0;
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8);
-  overflow: hidden;
   animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

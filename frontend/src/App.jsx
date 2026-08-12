@@ -3,8 +3,8 @@ import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
 // Update these import paths to include /Login and /Dashboard
-import Login from "./pages/login/Login";
-import Dashboard from "./pages/Dashboard/Dashboard";
+import Login from "./pages/Login/Login.jsx";
+import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 
 export default function App() {
     return (
