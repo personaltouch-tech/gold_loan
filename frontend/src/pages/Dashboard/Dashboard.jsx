@@ -79,6 +79,10 @@ export default function Dashboard() {
                     <p className="metric-label">Today's Gold Rate (24K)</p>
                     <p className="metric-value text-gold">₹{Number(todayGoldRate || summary.today_gold_rate).toLocaleString("en-IN")}</p>
                 </div>
+                <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
+                    <p className="metric-label">Today's Silver Rate (24K/10g)</p>
+                    <p className="metric-value" style={{ color: "#d1d5db" }}>₹{Number(summary.today_silver_rate || 2330).toLocaleString("en-IN")}</p>
+                </div>
                 <div className="metric-card blue-border">
                     <p className="metric-label">Total Active Loans</p>
                     <p className="metric-value">{summary.total_active_loans || 0}</p>
@@ -90,6 +94,10 @@ export default function Dashboard() {
                 <div className="metric-card green-border">
                     <p className="metric-label">Current Gold Value</p>
                     <p className="metric-value">₹{Number(summary.total_current_gold_value || 0).toLocaleString("en-IN")}</p>
+                </div>
+                <div className="metric-card gray-border" style={{ borderColor: "#9ca3af" }}>
+                    <p className="metric-label">Current Silver Value</p>
+                    <p className="metric-value" style={{ color: "#e5e7eb" }}>₹{Number(summary.total_current_silver_value || 0).toLocaleString("en-IN")}</p>
                 </div>
             </section>
 
@@ -108,6 +116,7 @@ export default function Dashboard() {
             <div className="customer-list-wrapper">
                 {filteredCustomers.map((cust) => {
                     const isRisk = cust.totals?.final_difference < 0;
+                    const allItems = [...(cust.items || []), ...(cust.silver_items || [])];
                     return (
                         <div key={cust.id} className={`customer-card ${isRisk ? "has-risk" : ""}`}>
                             <div className="customer-card-header">
@@ -134,7 +143,7 @@ export default function Dashboard() {
                                     </button>
                                     {isRisk && (
                                         <span className="status-alert-badge">
-                                            ⚠️ RISK ALERT: Recoverable &gt; Gold Value
+                                            ⚠️ RISK ALERT: Recoverable &gt; Total Value
                                         </span>
                                     )}
                                 </div>
@@ -158,19 +167,28 @@ export default function Dashboard() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {cust.items.map((item) => (
-                                            <tr key={item.id} className="table-row">
-                                                <td className="item-name-cell">{item.item_name}</td>
+                                        {allItems.map((item) => {
+                                            const isSilver = item.item_type === "silver";
+                                            const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
+                                            const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
+                                            const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 10) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
+                                            const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
+                                            return (
+                                            <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
+                                                <td className="item-name-cell">
+                                                    {item.item_name}
+                                                    {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
+                                                </td>
                                                 <td className="weight-purity-cell">
                                                     {item.gross_weight}g
                                                     {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
                                                     {` (${item.purity_percentage}%)`}
                                                 </td>
                                                 <td className="gold-value-cell">
-                                                    ₹{item.calculations.pledge_gold_value.toLocaleString("en-IN")}
+                                                    ₹{pledgeValue.toLocaleString("en-IN")}
                                                     <br />
                                                     <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                        (@ ₹{Number(item.buy_gold_rate || (item.calculations.buy_price_per_gram * 10)).toLocaleString("en-IN")}/10g)
+                                                        (@ ₹{Number(buyRate).toLocaleString("en-IN")}/10g)
                                                     </span>
                                                 </td>
                                                 <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
@@ -189,11 +207,11 @@ export default function Dashboard() {
                                                     </span>
                                                 </td>
                                                 <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
-                                                <td className="gold-value-cell" style={{ color: "#eab308" }}>
-                                                    ₹{item.calculations.current_gold_value.toLocaleString("en-IN")}
+                                                <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
+                                                    ₹{currentValue.toLocaleString("en-IN")}
                                                     <br />
                                                     <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                        (@ ₹{Number(todayGoldRate || summary.today_gold_rate).toLocaleString("en-IN")}/10g)
+                                                        (@ ₹{Number(todayRate).toLocaleString("en-IN")}/10g)
                                                     </span>
                                                 </td>
                                                 <td className="locker-cell">{item.locker}</td>
@@ -212,7 +230,8 @@ export default function Dashboard() {
                                                     </button>
                                                 </td>
                                             </tr>
-                                        ))}
+                                        );
+                                        })}
                                     </tbody>
                                 </table>
                             </div>
@@ -220,12 +239,18 @@ export default function Dashboard() {
                             {/* Combined Summary Footer */}
                             <div className="combined-summary-footer">
                                 <div className="summary-metric-group">
-                                    <span className="summary-metric-label">Combined Pledge Value:</span>
-                                    <strong className="summary-metric-value">₹{cust.totals.total_pledge_gold_value.toLocaleString("en-IN")}</strong>
-                                </div>
-                                <div className="summary-metric-group">
-                                    <span className="summary-metric-label">Combined Today's Value:</span>
+                                    <span className="summary-metric-label">Gold Value:</span>
                                     <strong className="summary-metric-value" style={{ color: "#eab308" }}>₹{cust.totals.total_gold_value.toLocaleString("en-IN")}</strong>
+                                </div>
+                                {cust.totals.total_silver_value > 0 && (
+                                    <div className="summary-metric-group">
+                                        <span className="summary-metric-label">Silver Value:</span>
+                                        <strong className="summary-metric-value" style={{ color: "#cbd5e1" }}>₹{cust.totals.total_silver_value.toLocaleString("en-IN")}</strong>
+                                    </div>
+                                )}
+                                <div className="summary-metric-group">
+                                    <span className="summary-metric-label">Total Asset Value:</span>
+                                    <strong className="summary-metric-value" style={{ color: "#38bdf8" }}>₹{(cust.totals.total_asset_value || cust.totals.total_gold_value).toLocaleString("en-IN")}</strong>
                                 </div>
                                 <div className="summary-metric-group">
                                     <span className="summary-metric-label">Total Loans Given:</span>

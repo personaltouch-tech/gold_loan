@@ -7,6 +7,7 @@ import "./AddCustomer.css";
 export default function AddCustomer({ onComplete }) {
     const { todayGoldRate } = useAuth();
 
+    const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
     const [form, setForm] = useState({
         name: "",
         mobile: "",
@@ -20,36 +21,44 @@ export default function AddCustomer({ onComplete }) {
         months: "12",
         actual_loan_amount: "",
         locker: "Locker A",
-        buy_gold_rate: ""
+        buy_gold_rate: "",
+        buy_silver_rate: "2330"
     });
 
     useEffect(() => {
         if (todayGoldRate && !form.buy_gold_rate) {
-            setForm(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
+            setForm(prev => ({
+                ...prev,
+                buy_gold_rate: todayGoldRate.toString(),
+                buy_silver_rate: (Math.round(parseFloat(todayGoldRate) * 0.016)).toString()
+            }));
         }
     }, [todayGoldRate]);
 
     const [calc, setCalc] = useState({
-        goldValue: 0,
+        assetValue: 0,
         securityAmount: 0,
         suggestedMaxLoan: 0
     });
 
     useEffect(() => {
-        const rate = parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000;
+        const isSilver = assetType === "silver";
+        const rate = isSilver
+            ? (parseFloat(form.buy_silver_rate) || (parseFloat(todayGoldRate) ? parseFloat(todayGoldRate) * 0.016 : 2330))
+            : (parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000);
         const pricePerGram = rate / 10;
         const netWeight = Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0));
-        const pureGoldWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
-        const goldValue = pureGoldWeight * pricePerGram;
-        const securityAmount = goldValue * ((parseFloat(form.security_percentage) || 0) / 100);
-        const maxLoan = goldValue - securityAmount;
+        const pureWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
+        const assetValue = pureWeight * pricePerGram;
+        const securityAmount = assetValue * ((parseFloat(form.security_percentage) || 0) / 100);
+        const maxLoan = assetValue - securityAmount;
 
         setCalc({
-            goldValue: goldValue.toFixed(2),
+            assetValue: assetValue.toFixed(2),
             securityAmount: securityAmount.toFixed(2),
             suggestedMaxLoan: maxLoan.toFixed(2)
         });
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, todayGoldRate]);
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -69,7 +78,7 @@ export default function AddCustomer({ onComplete }) {
                 mobile: form.mobile.trim(),
                 address: form.address.trim(),
                 gold_item: {
-                    item_name: form.item_name || "Gold Item",
+                    item_name: form.item_name || (assetType === "silver" ? "Silver Item" : "Gold Item"),
                     gross_weight: grossWeight,
                     stone_weight: stoneWeight,
                     purity_percentage: purityPct,
@@ -99,7 +108,7 @@ export default function AddCustomer({ onComplete }) {
 
     return (
         <div className="add-customer-container">
-            <h2 className="form-title">Add Customer & Gold Loan</h2>
+            <h2 className="form-title">Add Customer & Loan</h2>
             <form onSubmit={handleSubmit}>
 
                 {/* Customer Basic Details */}
@@ -122,7 +131,36 @@ export default function AddCustomer({ onComplete }) {
                         value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} />
                 </div>
 
-                <h3 className="form-section-title">Gold Details & Live Calculations</h3>
+                {/* Asset Type Selector */}
+                <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
+                    <label className="form-label">Asset Type</label>
+                    <div style={{ display: "flex", gap: "1rem" }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "gold" ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="assetType"
+                                value="gold"
+                                checked={assetType === "gold"}
+                                onChange={() => setAssetType("gold")}
+                            />
+                            Gold Loan
+                        </label>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "silver" ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="assetType"
+                                value="silver"
+                                checked={assetType === "silver"}
+                                onChange={() => setAssetType("silver")}
+                            />
+                            Silver Loan
+                        </label>
+                    </div>
+                </div>
+
+                <h3 className="form-section-title">
+                    {assetType === "silver" ? "Silver" : "Gold"} Details & Live Calculations
+                </h3>
 
                 {/* Weights, Purity & Customer Buy Price */}
                 <div className="form-grid-4">
@@ -142,9 +180,12 @@ export default function AddCustomer({ onComplete }) {
                             value={form.stone_weight} onChange={e => setForm({ ...form, stone_weight: e.target.value })} />
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Buy Gold Rate (₹/10g)</label>
+                        <label className="form-label">
+                            {assetType === "silver" ? "Buy Silver Rate (₹/10g)" : "Buy Gold Rate (₹/10g)"}
+                        </label>
                         <input type="number" required className="form-input"
-                            value={form.buy_gold_rate} onChange={e => setForm({ ...form, buy_gold_rate: e.target.value })} />
+                            value={assetType === "silver" ? form.buy_silver_rate : form.buy_gold_rate}
+                            onChange={e => setForm({ ...form, [assetType === "silver" ? "buy_silver_rate" : "buy_gold_rate"]: e.target.value })} />
                     </div>
                 </div>
 
@@ -175,12 +216,12 @@ export default function AddCustomer({ onComplete }) {
                 {/* Live Suggestions Preview Box */}
                 <div className="calc-preview-box">
                     <div className="calc-row">
-                        <span className="calc-label">Net Gold Weight:</span>
+                        <span className="calc-label">Net Weight:</span>
                         <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(2)} g</span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Pledge Gold Value (Buy Price):</span>
-                        <span className="calc-val calc-gold-value">₹{calc.goldValue}</span>
+                        <span className="calc-label">Pledge {assetType === "silver" ? "Silver" : "Gold"} Value:</span>
+                        <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>₹{calc.assetValue}</span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Security Amount ({form.security_percentage}%):</span>
