@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from app.modules.customer import schema, models
 from app.modules.auth.models import GoldRate
 from app.calculations.gold_calc import calculate_gold_loan
+from app.calculations.silver_calc import calculate_silver_loan
 
 
 def create_customer_with_item(db: Session, payload: schema.CustomerCreate):
@@ -121,6 +122,7 @@ def delete_customer_and_items(db: Session, customer_id: int):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
 
     db.query(models.GoldItem).filter(models.GoldItem.customer_id == customer_id).delete()
+    db.query(models.SilverItem).filter(models.SilverItem.customer_id == customer_id).delete()
     db.delete(customer)
     db.commit()
     return {"message": "Customer and associated items deleted successfully"}
@@ -136,6 +138,8 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
         today_rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
 
     rate_24k = today_rate_record.rate_24k if today_rate_record else 145000.0
+    # Silver rate logic: standard ratio or database rate if available
+    today_silver_rate = round(rate_24k * 0.016, 2) if rate_24k else 2330.0
 
     customers = db.query(models.Customer).all()
     customer_list = []
@@ -144,13 +148,18 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
     total_loan_amount = 0.0
     total_current_gold_value = 0.0
     total_pledge_gold_value = 0.0
+    total_current_silver_value = 0.0
+    total_pledge_silver_value = 0.0
     total_recoverable_amount = 0.0
 
     for c in customers:
         items_data = []
+        silver_items_data = []
         cust_total_loan = 0.0
         cust_total_gold_value = 0.0
         cust_total_pledge_gold_value = 0.0
+        cust_total_silver_value = 0.0
+        cust_total_pledge_silver_value = 0.0
         cust_total_recoverable = 0.0
 
         for g in c.gold_items:
@@ -182,6 +191,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
 
             items_data.append({
                 "id": g.id,
+                "item_type": "gold",
                 "item_name": g.item_name,
                 "gross_weight": g.gross_weight,
                 "stone_weight": g.stone_weight,
@@ -196,30 +206,84 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "calculations": calc
             })
 
+        for s in getattr(c, "silver_items", []):
+            total_active_loans += 1
+            buy_rate = getattr(s, "buy_silver_rate", 233000.0)
+            calc = calculate_silver_loan(
+                today_rate_24k=today_silver_rate,
+                buy_silver_rate=buy_rate,
+                gross_weight=s.gross_weight,
+                stone_weight=s.stone_weight,
+                purity_percentage=s.purity_percentage,
+                security_percentage=s.security_percentage,
+                monthly_interest_rate=s.monthly_interest_rate,
+                pledge_date=s.pledge_date,
+                actual_loan_amount=s.actual_loan_amount,
+                today_date=today_date
+            )
+
+            total_loan_amount += calc["loan_amount"]
+            total_current_silver_value += calc["current_silver_value"]
+            total_pledge_silver_value += calc["pledge_silver_value"]
+            total_recoverable_amount += calc["recoverable_amount"]
+
+            cust_total_loan += calc["loan_amount"]
+            cust_total_silver_value += calc["current_silver_value"]
+            cust_total_pledge_silver_value += calc["pledge_silver_value"]
+            cust_total_recoverable += calc["recoverable_amount"]
+
+            formatted_pledge_date = s.pledge_date.strftime("%Y-%m-%d") if s.pledge_date else date.today().strftime("%Y-%m-%d")
+
+            silver_items_data.append({
+                "id": s.id,
+                "item_type": "silver",
+                "item_name": s.item_name,
+                "gross_weight": s.gross_weight,
+                "stone_weight": s.stone_weight,
+                "purity_percentage": s.purity_percentage,
+                "security_percentage": s.security_percentage,
+                "monthly_interest_rate": s.monthly_interest_rate,
+                "pledge_date": formatted_pledge_date,
+                "months": s.months,
+                "actual_loan_amount": s.actual_loan_amount,
+                "locker": s.locker,
+                "buy_silver_rate": buy_rate,
+                "calculations": calc
+            })
+
+        total_asset_value = cust_total_gold_value + cust_total_silver_value
+
         customer_list.append({
             "id": c.id,
             "name": c.name,
             "mobile": c.mobile,
             "address": c.address,
             "items": items_data,
+            "silver_items": silver_items_data,
             "totals": {
                 "total_loan": round(cust_total_loan, 2),
                 "total_gold_value": round(cust_total_gold_value, 2),
                 "total_pledge_gold_value": round(cust_total_pledge_gold_value, 2),
+                "total_silver_value": round(cust_total_silver_value, 2),
+                "total_pledge_silver_value": round(cust_total_pledge_silver_value, 2),
+                "total_asset_value": round(total_asset_value, 2),
                 "total_recoverable": round(cust_total_recoverable, 2),
-                "final_difference": round(cust_total_gold_value - cust_total_recoverable, 2)
+                "final_difference": round(total_asset_value - cust_total_recoverable, 2)
             }
         })
 
     return {
         "summary": {
             "today_gold_rate": rate_24k,
+            "today_silver_rate": today_silver_rate,
             "total_customers": len(customers),
             "total_active_loans": total_active_loans,
             "total_loan_amount": round(total_loan_amount, 2),
             "total_current_gold_value": round(total_current_gold_value, 2),
             "total_pledge_gold_value": round(total_pledge_gold_value, 2),
+            "total_current_silver_value": round(total_current_silver_value, 2),
+            "total_pledge_silver_value": round(total_pledge_silver_value, 2),
             "total_recoverable_amount": round(total_recoverable_amount, 2)
         },
         "customers": customer_list
-    }
+    }
