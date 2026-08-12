@@ -11,6 +11,7 @@ class Customer(Base):
     address = Column(String, nullable=False)
 
     gold_items = relationship("GoldItem", back_populates="customer")
+    silver_items = relationship("SilverItem", back_populates="customer")
 
 
 class GoldItem(Base):
@@ -31,3 +32,22 @@ class GoldItem(Base):
     buy_gold_rate = Column(Float, nullable=False, default=145000.0)
 
     customer = relationship("Customer", back_populates="gold_items")
+
+class SilverItem(Base):
+    __tablename__ = "silver_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
+    item_name = Column(String, nullable=False)
+    gross_weight = Column(Float, nullable=False)
+    stone_weight = Column(Float, default=0.0)
+    purity_percentage = Column(Float, nullable=False)
+    security_percentage = Column(Float, default=20.0)
+    monthly_interest_rate = Column(Float, default=2.0)
+    pledge_date = Column(Date, default=date.today) 
+    months = Column(Integer, nullable=False)
+    actual_loan_amount = Column(Float, nullable=False)
+    locker = Column(String, default="Locker A")
+    buy_silver_rate = Column(Float, nullable=False, default=233000.0)
+
+    customer = relationship("Customer", back_populates="silver_items")
