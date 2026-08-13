@@ -22,69 +22,125 @@ def create_customer_with_item(db: Session, payload: schema.CustomerCreate):
         db.commit()
         db.refresh(customer)
 
-    # 3. Attach the Gold Item to the customer ID (works for new AND existing customers)
+    # 3. Attach the Gold or Silver Item to the customer ID
     item = payload.gold_item
     item_pledge_date = item.pledge_date if item.pledge_date else date.today()
     item_months = item.months if item.months is not None else 12
-    item_buy_gold_rate = item.buy_gold_rate
-    if item_buy_gold_rate is None:
-        today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
-        item_buy_gold_rate = today_rate_record.rate_24k if today_rate_record else 145000.0
 
-    gold_record = models.GoldItem(
-        customer_id=customer.id,
-        item_name=item.item_name or "Gold Item",
-        gross_weight=item.gross_weight,
-        stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
-        purity_percentage=item.purity_percentage,
-        security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
-        monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
-        pledge_date=item_pledge_date,
-        months=item_months,
-        actual_loan_amount=item.actual_loan_amount,
-        locker=item.locker or "Locker A",
-        buy_gold_rate=item_buy_gold_rate
-    )
-    db.add(gold_record)
+    if item.asset_type == "silver":
+        item_buy_silver_rate = item.buy_silver_rate
+        if item_buy_silver_rate is None:
+            today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+            rate_24k = today_rate_record.rate_24k if today_rate_record else 145000.0
+            item_buy_silver_rate = round(rate_24k * 0.016 * 100, 2) # rate per kg
+
+        silver_record = models.SilverItem(
+            customer_id=customer.id,
+            item_name=item.item_name or "Silver Item",
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
+            monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
+            pledge_date=item_pledge_date,
+            months=item_months,
+            actual_loan_amount=item.actual_loan_amount,
+            locker=item.locker or "Locker A",
+            buy_silver_rate=item_buy_silver_rate
+        )
+        db.add(silver_record)
+    else:
+        item_buy_gold_rate = item.buy_gold_rate
+        if item_buy_gold_rate is None:
+            today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+            item_buy_gold_rate = today_rate_record.rate_24k if today_rate_record else 145000.0
+
+        gold_record = models.GoldItem(
+            customer_id=customer.id,
+            item_name=item.item_name or "Gold Item",
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
+            monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
+            pledge_date=item_pledge_date,
+            months=item_months,
+            actual_loan_amount=item.actual_loan_amount,
+            locker=item.locker or "Locker A",
+            buy_gold_rate=item_buy_gold_rate
+        )
+        db.add(gold_record)
+
     db.commit()
 
     return {"message": "Item successfully saved for customer", "customer_id": customer.id}
 
 
-def add_item_to_existing_customer(db: Session, customer_id: int, item: schema.GoldItemCreate):
+def add_item_to_existing_customer(db: Session, customer_id: int, item: schema.ItemCreate):
     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
 
     item_pledge_date = item.pledge_date if item.pledge_date else date.today()
     item_months = item.months if item.months is not None else 12
-    item_buy_gold_rate = item.buy_gold_rate
-    if item_buy_gold_rate is None:
-        today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
-        item_buy_gold_rate = today_rate_record.rate_24k if today_rate_record else 145000.0
 
-    gold_record = models.GoldItem(
-        customer_id=customer.id,
-        item_name=item.item_name or "Gold Item",
-        gross_weight=item.gross_weight,
-        stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
-        purity_percentage=item.purity_percentage,
-        security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
-        monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
-        pledge_date=item_pledge_date,
-        months=item_months,
-        actual_loan_amount=item.actual_loan_amount,
-        locker=item.locker or "Locker A",
-        buy_gold_rate=item_buy_gold_rate
-    )
-    db.add(gold_record)
+    if item.asset_type == "silver":
+        item_buy_silver_rate = item.buy_silver_rate
+        if item_buy_silver_rate is None:
+            today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+            rate_24k = today_rate_record.rate_24k if today_rate_record else 145000.0
+            item_buy_silver_rate = round(rate_24k * 0.016 * 100, 2)
+
+        silver_record = models.SilverItem(
+            customer_id=customer.id,
+            item_name=item.item_name or "Silver Item",
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
+            monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
+            pledge_date=item_pledge_date,
+            months=item_months,
+            actual_loan_amount=item.actual_loan_amount,
+            locker=item.locker or "Locker A",
+            buy_silver_rate=item_buy_silver_rate
+        )
+        db.add(silver_record)
+    else:
+        item_buy_gold_rate = item.buy_gold_rate
+        if item_buy_gold_rate is None:
+            today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
+            item_buy_gold_rate = today_rate_record.rate_24k if today_rate_record else 145000.0
+
+        gold_record = models.GoldItem(
+            customer_id=customer.id,
+            item_name=item.item_name or "Gold Item",
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight if item.stone_weight is not None else 0.0,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage if item.security_percentage is not None else 20.0,
+            monthly_interest_rate=item.monthly_interest_rate if item.monthly_interest_rate is not None else 2.0,
+            pledge_date=item_pledge_date,
+            months=item_months,
+            actual_loan_amount=item.actual_loan_amount,
+            locker=item.locker or "Locker A",
+            buy_gold_rate=item_buy_gold_rate
+        )
+        db.add(gold_record)
+
     db.commit()
 
-    return {"message": "Additional gold item added successfully"}
+    return {"message": "Additional item added successfully"}
 
 
-def update_customer_item(db: Session, item_id: int, payload: schema.GoldItemCreate):
-    item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+def update_customer_item(db: Session, item_id: int, payload: schema.ItemCreate):
+    item = None
+    if payload.asset_type == "silver":
+        item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
+    if not item:
+        item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+    if not item:
+        item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
     if not item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
 
@@ -99,21 +155,26 @@ def update_customer_item(db: Session, item_id: int, payload: schema.GoldItemCrea
     item.months = payload.months
     item.actual_loan_amount = payload.actual_loan_amount
     item.locker = payload.locker
-    if payload.buy_gold_rate is not None:
+    
+    if isinstance(item, models.GoldItem) and payload.buy_gold_rate is not None:
         item.buy_gold_rate = payload.buy_gold_rate
+    elif isinstance(item, models.SilverItem) and payload.buy_silver_rate is not None:
+        item.buy_silver_rate = payload.buy_silver_rate
 
     db.commit()
-    return {"message": "Gold item updated successfully"}
+    return {"message": "Item updated successfully"}
 
 
 def delete_single_item(db: Session, item_id: int):
     item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
     if not item:
+        item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
+    if not item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
 
     db.delete(item)
     db.commit()
-    return {"message": "Gold item deleted successfully"}
+    return {"message": "Item deleted successfully"}
 
 
 def delete_customer_and_items(db: Session, customer_id: int):
@@ -179,6 +240,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
 
             total_loan_amount += calc["loan_amount"]
             total_current_gold_value += calc["current_gold_value"]
+            print(calc["current_gold_value"])
             total_pledge_gold_value += calc["pledge_gold_value"]
             total_recoverable_amount += calc["recoverable_amount"]
 
@@ -286,4 +348,4 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             "total_recoverable_amount": round(total_recoverable_amount, 2)
         },
         "customers": customer_list
-    }
+    }

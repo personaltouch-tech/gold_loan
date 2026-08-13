@@ -28,7 +28,8 @@ def calculate_silver_loan(
         elapsed_months = math.ceil(days_elapsed / 30.0)
 
     # Price Per Gram & Pure silver Value (at purchase/pledge time)
-    buy_price_per_gram = buy_silver_rate / 10.0
+    # buy_silver_rate is provided per 1kg (1000g), so 1g price = buy_silver_rate / 1000.0
+    buy_price_per_gram = buy_silver_rate / 1000.0
     net_weight = max(0.0, gross_weight - stone_weight)
     pure_silver_weight = net_weight * (purity_percentage / 100.0)
     pledge_silver_value = round(pure_silver_weight * buy_price_per_gram, 2)

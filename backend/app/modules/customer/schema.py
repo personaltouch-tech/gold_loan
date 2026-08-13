@@ -2,7 +2,8 @@ from pydantic import BaseModel
 from datetime import date
 from typing import Optional
 
-class GoldItemCreate(BaseModel):
+class ItemCreate(BaseModel):
+    asset_type: str = "gold"  # "gold" | "silver"
     item_name: str
     gross_weight: float
     stone_weight: float = 0.0
@@ -14,9 +15,13 @@ class GoldItemCreate(BaseModel):
     actual_loan_amount: float
     locker: str = "Locker A"
     buy_gold_rate: Optional[float] = None
+    buy_silver_rate: Optional[float] = None
+
+# Alias for backwards compatibility if needed
+GoldItemCreate = ItemCreate
 
 class CustomerCreate(BaseModel):
     name: str
     mobile: str
     address: str
-    gold_item: GoldItemCreate
+    gold_item: ItemCreate
