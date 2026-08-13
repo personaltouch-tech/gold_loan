@@ -4,7 +4,7 @@ import { updateGoldItemApi } from "../../service/customerService";
 import "./addcustomer/AddCustomer.css";
 
 export default function EditItemModal({ item, onClose, onSuccess }) {
-    const { todayGoldRate } = useAuth();
+    const { todayGoldRate, todaySilverRate } = useAuth();
 
     const isSilver = item.item_type === "silver";
 
@@ -26,7 +26,10 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
         if (todayGoldRate && !form.buy_gold_rate && !isSilver) {
             setForm(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
         }
-    }, [todayGoldRate, isSilver]);
+        if (todaySilverRate && !form.buy_silver_rate && isSilver) {
+            setForm(prev => ({ ...prev, buy_silver_rate: todaySilverRate.toString() }));
+        }
+    }, [todayGoldRate, todaySilverRate, isSilver]);
 
     const [calc, setCalc] = useState({
         goldValue: 0,
@@ -36,7 +39,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
 
     useEffect(() => {
         const pricePerGram = isSilver
-            ? ((parseFloat(form.buy_silver_rate) || 233000) / 1000.0)
+            ? ((parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000) / 1000.0)
             : ((parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000) / 10.0);
         const netWeight = Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0));
         const pureWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
@@ -51,7 +54,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
         });
 
         // Auto-update actual loan given if values changed
-        const hasChanged = 
+        const hasChanged =
             parseFloat(form.gross_weight) !== parseFloat(item.gross_weight) ||
             parseFloat(form.stone_weight) !== parseFloat(item.stone_weight) ||
             parseFloat(form.purity_percentage) !== parseFloat(item.purity_percentage) ||
@@ -64,7 +67,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                 actual_loan_amount: maxLoan.toFixed(2)
             }));
         }
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate]);
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -91,7 +94,7 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                 actual_loan_amount: finalLoan,
                 locker: form.locker || "Locker A",
                 buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
-                buy_silver_rate: parseFloat(form.buy_silver_rate) || 233000
+                buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000
             });
 
             onSuccess();
@@ -154,12 +157,12 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                 {/* Live Suggestions Preview Box */}
                 <div className="calc-preview-box" style={{ margin: "1rem 0" }}>
                     <div className="calc-row">
-                        <span className="calc-label">Net Gold Weight:</span>
+                        <span className="calc-label">Net {isSilver ? "Silver" : "Gold"} Weight:</span>
                         <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(2)} g</span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Pledge Gold Value (Buy Price):</span>
-                        <span className="calc-val calc-gold-value">₹{calc.goldValue}</span>
+                        <span className="calc-label">Pledge {isSilver ? "Silver" : "Gold"} Value (Buy Price):</span>
+                        <span className="calc-val calc-gold-value" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>₹{calc.goldValue}</span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Security Amount ({form.security_percentage}%):</span>

@@ -2,7 +2,7 @@ from datetime import date
 import math
 
 def calculate_silver_loan(
-    today_rate_24k: float,
+    today_silver_rate: float,
     buy_silver_rate: float,
     gross_weight: float,
     stone_weight: float,
@@ -35,7 +35,7 @@ def calculate_silver_loan(
     pledge_silver_value = round(pure_silver_weight * buy_price_per_gram, 2)
 
     # Today's Price Per Gram & Today's silver Value (current market value)
-    today_price_per_gram = today_rate_24k / 10.0
+    today_price_per_gram = today_silver_rate / 1000.0
     current_silver_value = round(pure_silver_weight * today_price_per_gram, 2)
 
     # Security Amount & Max Loan Suggestion (based on customer buy price/pledge silver value)

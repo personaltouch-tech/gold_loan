@@ -19,8 +19,9 @@ def login_user(db: Session, data: LoginRequest):
 
     if gold_record:
         gold_record.rate_24k = data.today_gold_rate
+        gold_record.rate_silver = data.today_silver_rate
     else:
-        gold_record = GoldRate(date=today, rate_24k=data.today_gold_rate)
+        gold_record = GoldRate(date=today, rate_24k=data.today_gold_rate,rate_silver=data.today_silver_rate)
         db.add(gold_record)
 
     db.commit()
@@ -29,5 +30,7 @@ def login_user(db: Session, data: LoginRequest):
     return {
         "message": "Login successful",
         "username": user.username,
-        "today_gold_rate": gold_record.rate_24k
+        "today_gold_rate": gold_record.rate_24k,
+        "today_silver_rate": gold_record.rate_silver,
+        "simulation_date": gold_record.date
     }

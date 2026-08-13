@@ -9,3 +9,4 @@ class GoldRate(Base):
     id = Column(Integer, primary_key=True, index=True)
     date = Column(Date, default=date.today, unique=True, index=True)
     rate_24k = Column(Float, nullable=False)
+    rate_silver = Column(Float,nullable=False,default=0.0)

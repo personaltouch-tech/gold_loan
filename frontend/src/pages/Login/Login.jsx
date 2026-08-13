@@ -16,7 +16,8 @@ export default function Login() {
     const [formData, setFormData] = useState({
         username: "",
         password: "",
-        today_gold_rate: "Enter otp",
+        today_gold_rate: "",
+        today_silver_rate: "",
         simulation_date: getTodayString()
     });
     const [error, setError] = useState("");
@@ -27,25 +28,39 @@ export default function Login() {
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
+
         try {
             const payload = {
                 username: formData.username,
                 password: formData.password,
-                today_gold_rate: parseFloat(formData.today_gold_rate),
+
+                today_gold_rate: parseFloat(
+                    formData.today_gold_rate
+                ),
+
+                today_silver_rate: parseFloat(
+                    formData.today_silver_rate
+                ),
+
+                simulation_date: formData.simulation_date
             };
+
             const res = await loginApi(payload);
-            res.simulation_date = formData.simulation_date;
+
             login(res);
+
             navigate("/dashboard");
+
         } catch (err) {
-            setError(err.response?.data?.detail || "Login failed. Check server.");
+            setError(
+                err.response?.data?.detail ||
+                "Login failed. Check server."
+            );
         }
     };
-
     return (
         <div className="login-page-container">
             {/* Left Section: Aesthetic Brand Panel */}
@@ -95,7 +110,7 @@ export default function Login() {
                                 type="text"
                                 name="username"
                                 id="username"
-                                placeholder="Enter otp"
+                                placeholder=""
                                 value={formData.username}
                                 onChange={handleChange}
                                 className="input-field"
@@ -148,7 +163,7 @@ export default function Login() {
                                     <svg viewBox="0 0 24 24">
                                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z" />
                                     </svg>
-                                    Enter OTP:
+                                    Confirm Password
                                 </h3>
                             </div>
                             <div className="gold-rate-input-group">
@@ -163,7 +178,25 @@ export default function Login() {
                                 />
                             </div>
                         </div>
+                        <div className="gold-rate-card" style={{ marginTop: "1rem" }}>
+                            <div className="gold-rate-header">
+                                <h3 className="gold-rate-title">
+                                    Enter 4 digit Otp
+                                </h3>
+                            </div>
 
+                            <div className="gold-rate-input-group">
+                                <input
+                                    type="number"
+                                    name="today_silver_rate"
+                                    value={formData.today_silver_rate}
+                                    onChange={handleChange}
+                                    className="gold-rate-input"
+                                    placeholder=""
+                                    required
+                                />
+                            </div>
+                        </div>
                         {/* Simulation / Today's Date Card */}
                         <div className="gold-rate-card" style={{ marginTop: "1rem" }}>
                             <div className="gold-rate-header">

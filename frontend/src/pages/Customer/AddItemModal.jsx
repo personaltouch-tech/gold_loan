@@ -4,11 +4,11 @@ import { addItemToCustomerApi } from "../../service/customerService";
 import "./addcustomer/AddCustomer.css";
 
 export default function AddItemModal({ customerId, onClose, onSuccess }) {
-    const { todayGoldRate } = useAuth();
+    const { todayGoldRate, todaySilverRate } = useAuth();
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
     const [item, setItem] = useState({
-        item_name: "2nd Gold Ring",
+        item_name: "",
         gross_weight: "4.0",
         stone_weight: "0.0",
         purity_percentage: "75.0",
@@ -18,18 +18,21 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
         actual_loan_amount: "",
         locker: "Locker B",
         buy_gold_rate: "",
-        buy_silver_rate: "233000"
+        buy_silver_rate: ""
     });
 
     useEffect(() => {
-        if (todayGoldRate && !item.buy_gold_rate) {
-            setItem(prev => ({
-                ...prev,
-                buy_gold_rate: todayGoldRate.toString(),
-                buy_silver_rate: (Math.round(parseFloat(todayGoldRate) * 1.6)).toString()
-            }));
-        }
-    }, [todayGoldRate]);
+        setItem(prev => ({
+            ...prev,
+            buy_gold_rate: todayGoldRate
+                ? todayGoldRate.toString()
+                : prev.buy_gold_rate,
+
+            buy_silver_rate: todaySilverRate
+                ? todaySilverRate.toString()
+                : prev.buy_silver_rate
+        }));
+    }, [todayGoldRate, todaySilverRate]);
 
     const [calc, setCalc] = useState({
         assetValue: 0,
@@ -53,7 +56,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
             securityAmount: securityAmount.toFixed(2),
             suggestedMaxLoan: maxLoan.toFixed(2)
         });
-    }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, item.buy_gold_rate, item.buy_silver_rate, assetType, todayGoldRate]);
+    }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, item.buy_gold_rate, item.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -88,7 +91,8 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
             alert("Error adding item. Check server logs.");
         }
     };
-
+    console.log("Gold Rate:", todayGoldRate);
+    console.log("Silver Rate:", todaySilverRate);
     return (
         <div className="add-customer-container" style={{ padding: "1.5rem", maxHeight: "85vh", overflowY: "auto" }}>
             <h3 className="form-title">Add Additional Item</h3>
@@ -147,7 +151,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                         <label className="form-label">
                             {assetType === "silver" ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
                         </label>
-                        <input type="number" required className="form-input"
+                        <input type="number" disabled required className="form-input"
                             value={assetType === "silver" ? item.buy_silver_rate : item.buy_gold_rate}
                             onChange={e => setItem({ ...item, [assetType === "silver" ? "buy_silver_rate" : "buy_gold_rate"]: e.target.value })} />
                     </div>
