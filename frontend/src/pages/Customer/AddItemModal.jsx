@@ -6,6 +6,7 @@ import "./addcustomer/AddCustomer.css";
 export default function AddItemModal({ customerId, onClose, onSuccess }) {
     const { todayGoldRate } = useAuth();
 
+    const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
     const [item, setItem] = useState({
         item_name: "2nd Gold Ring",
         gross_weight: "4.0",
@@ -16,36 +17,44 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
         months: "12",
         actual_loan_amount: "",
         locker: "Locker B",
-        buy_gold_rate: ""
+        buy_gold_rate: "",
+        buy_silver_rate: "2330"
     });
 
     useEffect(() => {
         if (todayGoldRate && !item.buy_gold_rate) {
-            setItem(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
+            setItem(prev => ({
+                ...prev,
+                buy_gold_rate: todayGoldRate.toString(),
+                buy_silver_rate: (Math.round(parseFloat(todayGoldRate) * 0.016)).toString()
+            }));
         }
     }, [todayGoldRate]);
 
     const [calc, setCalc] = useState({
-        goldValue: 0,
+        assetValue: 0,
         securityAmount: 0,
         suggestedMaxLoan: 0
     });
 
     useEffect(() => {
-        const rate = parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000;
+        const isSilver = assetType === "silver";
+        const rate = isSilver
+            ? (parseFloat(item.buy_silver_rate) || (parseFloat(todayGoldRate) ? parseFloat(todayGoldRate) * 0.016 : 2330))
+            : (parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000);
         const pricePerGram = rate / 10;
         const netWeight = Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0));
-        const pureGoldWeight = netWeight * ((parseFloat(item.purity_percentage) || 0) / 100);
-        const goldValue = pureGoldWeight * pricePerGram;
-        const securityAmount = goldValue * ((parseFloat(item.security_percentage) || 0) / 100);
-        const maxLoan = goldValue - securityAmount;
+        const pureWeight = netWeight * ((parseFloat(item.purity_percentage) || 0) / 100);
+        const assetValue = pureWeight * pricePerGram;
+        const securityAmount = assetValue * ((parseFloat(item.security_percentage) || 0) / 100);
+        const maxLoan = assetValue - securityAmount;
 
         setCalc({
-            goldValue: goldValue.toFixed(2),
+            assetValue: assetValue.toFixed(2),
             securityAmount: securityAmount.toFixed(2),
             suggestedMaxLoan: maxLoan.toFixed(2)
         });
-    }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, item.buy_gold_rate, todayGoldRate]);
+    }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, item.buy_gold_rate, item.buy_silver_rate, assetType, todayGoldRate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -61,7 +70,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
             const finalLoan = item.actual_loan_amount !== "" ? (parseFloat(item.actual_loan_amount) || suggestedLoan) : suggestedLoan;
 
             await addItemToCustomerApi(customerId, {
-                item_name: item.item_name || "Gold Item",
+                item_name: item.item_name || (assetType === "silver" ? "Silver Item" : "Gold Item"),
                 gross_weight: grossWeight,
                 stone_weight: stoneWeight,
                 purity_percentage: purityPct,
@@ -81,8 +90,36 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
 
     return (
         <div className="add-customer-container" style={{ padding: "1.5rem", maxHeight: "85vh", overflowY: "auto" }}>
-            <h3 className="form-title">Add Another Gold Item</h3>
+            <h3 className="form-title">Add Additional Item</h3>
             <form onSubmit={handleSubmit}>
+
+                {/* Asset Type Selector */}
+                <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
+                    <label className="form-label">Asset Type</label>
+                    <div style={{ display: "flex", gap: "1rem" }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "gold" ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="addItemAssetType"
+                                value="gold"
+                                checked={assetType === "gold"}
+                                onChange={() => setAssetType("gold")}
+                            />
+                            Gold Item
+                        </label>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "silver" ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="addItemAssetType"
+                                value="silver"
+                                checked={assetType === "silver"}
+                                onChange={() => setAssetType("silver")}
+                            />
+                            Silver Item
+                        </label>
+                    </div>
+                </div>
+
                 <div className="form-group form-group-full">
                     <label className="form-label">Item Name</label>
                     <input type="text" required className="form-input"
@@ -106,9 +143,12 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                             onChange={e => setItem({ ...item, purity_percentage: e.target.value })} />
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Buy Gold Rate (₹/10g)</label>
-                        <input type="number" required className="form-input" value={item.buy_gold_rate}
-                            onChange={e => setItem({ ...item, buy_gold_rate: e.target.value })} />
+                        <label className="form-label">
+                            {assetType === "silver" ? "Buy Silver Rate (₹/10g)" : "Buy Gold Rate (₹/10g)"}
+                        </label>
+                        <input type="number" required className="form-input"
+                            value={assetType === "silver" ? item.buy_silver_rate : item.buy_gold_rate}
+                            onChange={e => setItem({ ...item, [assetType === "silver" ? "buy_silver_rate" : "buy_gold_rate"]: e.target.value })} />
                     </div>
                 </div>
 
@@ -133,12 +173,12 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                 {/* Live Suggestions Preview Box */}
                 <div className="calc-preview-box" style={{ margin: "1rem 0" }}>
                     <div className="calc-row">
-                        <span className="calc-label">Net Gold Weight:</span>
+                        <span className="calc-label">Net Weight:</span>
                         <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0)).toFixed(2)} g</span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Pledge Gold Value (Buy Price):</span>
-                        <span className="calc-val calc-gold-value">₹{calc.goldValue}</span>
+                        <span className="calc-label">Pledge {assetType === "silver" ? "Silver" : "Gold"} Value:</span>
+                        <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>₹{calc.assetValue}</span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Security Amount ({item.security_percentage}%):</span>
