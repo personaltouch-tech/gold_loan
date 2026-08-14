@@ -8,6 +8,7 @@ import EditItemModal from "../Customer/EditItemModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import "./Dashboard.css";
+import { useLocation } from "react-router-dom";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
 export default function Dashboard() {
@@ -24,7 +25,18 @@ export default function Dashboard() {
     const [securityTarget, setSecurityTarget] = useState(null);
     const [showSettingsAccess, setShowSettingsAccess] =
         useState(false);
+    const location = useLocation();
 
+    useEffect(() => {
+        if (location.state?.openSettingsVerification) {
+            setShowSettingsAccess(true);
+
+            window.history.replaceState(
+                {},
+                document.title
+            );
+        }
+    }, [location.state]);
 
 
     const fetchDashboardData = async () => {

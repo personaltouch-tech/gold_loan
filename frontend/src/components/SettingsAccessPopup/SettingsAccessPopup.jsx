@@ -45,7 +45,7 @@ export default function SettingsAccessPopup({
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
-                "Invalid gold rate."
+                "Invalid password."
             );
         } finally {
             setLoading(false);

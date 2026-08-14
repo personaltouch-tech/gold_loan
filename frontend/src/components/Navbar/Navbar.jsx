@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate, NavLink } from "react-router-dom";
-import SettingsAccessPopup from "../SettingsAccessPopup/SettingsAccessPopup";
 import "./Navbar.css";
 
 export default function Navbar({
@@ -11,9 +10,6 @@ export default function Navbar({
     const { user, logout } = useAuth();
     const navigate = useNavigate();
 
-    const [showSettingsAccess, setShowSettingsAccess] =
-        useState(false);
-
     const defaultNavLinks = [
         {
             label: "Dashboard",
@@ -21,128 +17,75 @@ export default function Navbar({
         },
         {
             label: "Settings",
-            path: "/settings",
-            protected: true
+            path: "/settings"
         }
     ];
 
     const linksToRender = navLinks || defaultNavLinks;
 
-    const handleNavigation = (link) => {
-        if (link.protected && link.path === "/settings") {
-            setShowSettingsAccess(true);
-            return;
-        }
-
-        navigate(link.path);
-    };
-
     return (
-        <>
-            <header className="dashboard-header nav-component">
+        <header className="dashboard-header nav-component">
 
-                <div className="header-info">
+            <div className="header-info">
 
-                    <h1 className="dashboard-title">
-                        Gold Loan Risk Management
-                    </h1>
+                <h1 className="dashboard-title">
+                    Gold Loan Risk Management
+                </h1>
 
-                    <nav className="nav-navigation-links">
+                <nav className="nav-navigation-links">
 
-                        {linksToRender.map((link, idx) => {
-
-                            // Protected Settings button
-                            if (link.protected) {
-                                return (
-                                    <button
-                                        key={idx}
-                                        type="button"
-                                        onClick={() =>
-                                            handleNavigation(link)
-                                        }
-                                        className="nav-link"
-                                        style={{
-                                            background: "none",
-                                            border: "none",
-                                            cursor: "pointer",
-                                            font: "inherit"
-                                        }}
-                                    >
-                                        {link.label}
-                                    </button>
-                                );
+                    {linksToRender.map((link, idx) => (
+                        <NavLink
+                            key={idx}
+                            to={link.path}
+                            className={({ isActive }) =>
+                                `nav-link ${isActive
+                                    ? "nav-link-active"
+                                    : ""
+                                }`
                             }
-
-                            // Normal navigation
-                            return (
-                                <NavLink
-                                    key={idx}
-                                    to={link.path}
-                                    className={({ isActive }) =>
-                                        `nav-link ${isActive
-                                            ? "nav-link-active"
-                                            : ""
-                                        }`
-                                    }
-                                >
-                                    {link.label}
-                                </NavLink>
-                            );
-                        })}
-
-                    </nav>
-
-                    <p className="user-profile">
-                        Logged in as:{" "}
-                        <strong className="username">
-                            {user}
-                        </strong>
-                    </p>
-
-                </div>
-
-                <div className="header-actions">
-
-                    {onAddNewCustomer && (
-                        <button
-                            onClick={onAddNewCustomer}
-                            className="btn btn-add"
                         >
-                            <span className="btn-icon">
-                                +
-                            </span>
+                            {link.label}
+                        </NavLink>
+                    ))}
 
-                            Add New Customer
-                        </button>
-                    )}
+                </nav>
 
+                <p className="user-profile">
+                    Logged in as:{" "}
+                    <strong className="username">
+                        {user}
+                    </strong>
+                </p>
+
+            </div>
+
+            <div className="header-actions">
+
+                {onAddNewCustomer && (
                     <button
-                        onClick={() => {
-                            logout();
-                            navigate("/");
-                        }}
-                        className="btn btn-logout"
+                        onClick={onAddNewCustomer}
+                        className="btn btn-add"
                     >
-                        Logout
+                        <span className="btn-icon">
+                            +
+                        </span>
+                        Add New Customer
                     </button>
+                )}
 
-                </div>
+                <button
+                    onClick={() => {
+                        logout();
+                        navigate("/");
+                    }}
+                    className="btn btn-logout"
+                >
+                    Logout
+                </button>
 
-            </header>
+            </div>
 
-            {/* Settings verification popup */}
-            <SettingsAccessPopup
-                isOpen={showSettingsAccess}
-
-                onSuccess={() => {
-                    setShowSettingsAccess(false);
-                    navigate("/settings");
-                }}
-
-                onCancel={() => {
-                    setShowSettingsAccess(false);
-                }}
-            />
-        </>
+        </header>
     );
 }
