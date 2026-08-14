@@ -8,6 +8,7 @@ import EditItemModal from "../Customer/EditItemModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import "./Dashboard.css";
+import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
 export default function Dashboard() {
     const { user, todayGoldRate, simulationDate, logout } = useAuth();
@@ -20,8 +21,11 @@ export default function Dashboard() {
     const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
 
     // 2-Step Verification Modal States
-    const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'item'|'customer', id, name }
-    const [confirmInput, setConfirmInput] = useState("");
+    const [securityTarget, setSecurityTarget] = useState(null);
+    const [showSettingsAccess, setShowSettingsAccess] =
+        useState(false);
+
+
 
     const fetchDashboardData = async () => {
         try {
@@ -36,28 +40,34 @@ export default function Dashboard() {
         fetchDashboardData();
     }, []);
 
-    const handleDelete = async () => {
-        if (!deleteTarget) return;
-
-        if (confirmInput.trim().toUpperCase() !== "MAHAKALI") {
-            alert("Please type 'DELETE' to confirm deletion.");
-            return;
-        }
+    const handleDeleteSuccess = async () => {
+        if (!securityTarget) return;
 
         try {
-            if (deleteTarget.type === "item") {
-                await deleteGoldItemApi(deleteTarget.id);
-            } else if (deleteTarget.type === "customer") {
-                await deleteCustomerApi(deleteTarget.id);
+            if (securityTarget.action === "DELETE_CUSTOMER") {
+                await deleteCustomerApi(
+                    securityTarget.customer.id
+                );
             }
-            setDeleteTarget(null);
-            setConfirmInput("");
-            fetchDashboardData();
+
+            if (securityTarget.action === "DELETE_ITEM") {
+                await deleteGoldItemApi(
+                    securityTarget.item.id
+                );
+            }
+
+            setSecurityTarget(null);
+
+            await fetchDashboardData();
+
         } catch (err) {
-            alert("Deletion failed. Try again.");
+            console.error("Deletion failed:", err);
+            alert(
+                err.response?.data?.detail ||
+                "Deletion failed. Try again."
+            );
         }
     };
-
     const summary = data?.summary || {};
     const customers = data?.customers || [];
 
@@ -101,6 +111,7 @@ export default function Dashboard() {
                 </div>
             </section>
 
+
             {/* Search Bar */}
             <div className="search-bar-wrapper">
                 <input
@@ -135,9 +146,18 @@ export default function Dashboard() {
                                         + Add 2nd/3rd Item
                                     </button>
                                     <button
-                                        onClick={() => setDeleteTarget({ type: 'customer', id: cust.id, name: cust.name })}
+                                        onClick={() =>
+                                            setSecurityTarget({
+                                                action: "DELETE_CUSTOMER",
+                                                customer: cust,
+                                            })
+                                        }
                                         className="btn-sub btn-delete-cust"
-                                        style={{ backgroundColor: '#dc2626', color: '#fff', marginLeft: '8px' }}
+                                        style={{
+                                            backgroundColor: "#dc2626",
+                                            color: "#fff",
+                                            marginLeft: "8px",
+                                        }}
                                     >
                                         Delete Customer
                                     </button>
@@ -174,68 +194,88 @@ export default function Dashboard() {
                                             const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
                                             const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
                                             return (
-                                            <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
-                                                <td className="item-name-cell">
-                                                    {item.item_name}
-                                                    {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
-                                                </td>
-                                                <td className="weight-purity-cell">
-                                                    {item.gross_weight}g
-                                                    {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
-                                                    {` (${item.purity_percentage}%)`}
-                                                </td>
-                                                <td className="gold-value-cell">
-                                                    ₹{pledgeValue.toLocaleString("en-IN")}
-                                                    <br />
-                                                    <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                        (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
-                                                    </span>
-                                                </td>
-                                                <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
-                                                <td className="pledge-date-cell">
-                                                    {item.pledge_date || "N/A"}
-                                                    <br />
-                                                    <span className="duration-tag font-bold text-blue-600">
-                                                        Month {item.calculations?.elapsed_months || 1} continue
-                                                    </span>
-                                                </td>
-                                                <td className="interest-cell">
-                                                    ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
-                                                    <br />
-                                                    <span className="monthly-rate-tag">
-                                                        (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
-                                                    </span>
-                                                </td>
-                                                <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
-                                                <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
-                                                    ₹{currentValue.toLocaleString("en-IN")}
-                                                    <br />
-                                                    <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                        (@ ₹{Number(todayRate).toLocaleString("en-IN")}/10g)
-                                                    </span>
-                                                </td>
-                                                <td className="locker-cell">{item.locker}</td>
-                                                <td className="action-cell">
-                                                    <button
-                                                        onClick={() => setSelectedItemForEdit(item)}
-                                                        className="btn-action btn-edit-item"
-                                                    >
-                                                        Edit
-                                                    </button>
-                                                    <button
-                                                        onClick={() => setDeleteTarget({ type: 'item', id: item.id, name: item.item_name })}
-                                                        className="btn-action btn-delete-item"
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        );
+                                                <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
+                                                    <td className="item-name-cell">
+                                                        {item.item_name}
+                                                        {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
+                                                    </td>
+                                                    <td className="weight-purity-cell">
+                                                        {item.gross_weight}g
+                                                        {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
+                                                        {` (${item.purity_percentage}%)`}
+                                                    </td>
+                                                    <td className="gold-value-cell">
+                                                        ₹{pledgeValue.toLocaleString("en-IN")}
+                                                        <br />
+                                                        <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                            (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                                        </span>
+                                                    </td>
+                                                    <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
+                                                    <td className="pledge-date-cell">
+                                                        {item.pledge_date || "N/A"}
+                                                        <br />
+                                                        <span className="duration-tag font-bold text-blue-600">
+                                                            Month {item.calculations?.elapsed_months || 1} continue
+                                                        </span>
+                                                    </td>
+                                                    <td className="interest-cell">
+                                                        ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
+                                                        <br />
+                                                        <span className="monthly-rate-tag">
+                                                            (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
+                                                        </span>
+                                                    </td>
+                                                    <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
+                                                    <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
+                                                        ₹{currentValue.toLocaleString("en-IN")}
+                                                        <br />
+                                                        <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                            (@ ₹{Number(todayRate).toLocaleString("en-IN")}/10g)
+                                                        </span>
+                                                    </td>
+                                                    <td className="locker-cell">{item.locker}</td>
+                                                    <td className="action-cell">
+                                                        <button
+                                                            onClick={() => setSelectedItemForEdit(item)}
+                                                            className="btn-action btn-edit-item"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            onClick={() =>
+                                                                setSecurityTarget({
+                                                                    action: "DELETE_ITEM",
+                                                                    item: item
+                                                                })
+                                                            }
+                                                            className="btn-action btn-delete-item"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            );
                                         })}
                                     </tbody>
                                 </table>
                             </div>
-
+                            <SecurityPopup
+                                isOpen={!!securityTarget}
+                                action={securityTarget?.action}
+                                title={
+                                    securityTarget?.action === "DELETE_ITEM"
+                                        ? "Delete Item Verification"
+                                        : "Delete Customer Verification"
+                                }
+                                message={
+                                    securityTarget?.action === "DELETE_ITEM"
+                                        ? `Enter the security password to delete ${securityTarget?.item?.item_name}.`
+                                        : `Enter the security password to delete ${securityTarget?.customer?.name}.`
+                                }
+                                onSuccess={handleDeleteSuccess}
+                                onCancel={() => setSecurityTarget(null)}
+                            />
                             {/* Combined Summary Footer */}
                             <div className="combined-summary-footer">
                                 <div className="summary-metric-group">
@@ -303,40 +343,6 @@ export default function Dashboard() {
             )}
 
             {/* 2-Step Verification Delete Modal */}
-            {deleteTarget && (
-                <div className="modal-backdrop">
-                    <div className="modal-container p-6 bg-white rounded-lg shadow-xl max-w-md mx-auto">
-                        <h3 className="text-xl font-bold text-red-600 mb-2">⚠️ 2-Step Deletion Verification</h3>
-                        <p className="text-sm text-gray-700 mb-4">
-                            Are you sure you want to delete <strong>{deleteTarget.name}</strong> ({deleteTarget.type})? This action cannot be undone.
-                        </p>
-                        <label className="block text-xs font-bold text-gray-600 mb-1">
-                            Type <span className="text-red-600">DELETE</span> to confirm:
-                        </label>
-                        <input
-                            type="text"
-                            className="w-full p-2 border-2 border-red-300 rounded mb-4 font-bold text-center"
-                            placeholder="Type DELETE"
-                            value={confirmInput}
-                            onChange={(e) => setConfirmInput(e.target.value)}
-                        />
-                        <div className="flex space-x-2">
-                            <button
-                                onClick={handleDelete}
-                                className="flex-1 bg-red-600 text-white font-bold py-2 rounded hover:bg-red-700"
-                            >
-                                Confirm Delete
-                            </button>
-                            <button
-                                onClick={() => { setDeleteTarget(null); setConfirmInput(""); }}
-                                className="flex-1 bg-gray-300 text-gray-800 font-bold py-2 rounded"
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* Modular Footer Component */}
             <Footer />

@@ -5,7 +5,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 // Update these import paths to include /Login and /Dashboard
 import Login from "./pages/Login/Login.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
-
+import Settings from "./pages/Settings/Settings.jsx";
 export default function App() {
     return (
         <AuthProvider>
@@ -17,6 +17,7 @@ export default function App() {
                     {/* Protected Routes */}
                     <Route element={<ProtectedRoute />}>
                         <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/settings" element={<Settings />} />
                     </Route>
                 </Routes>
             </BrowserRouter>
