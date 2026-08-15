@@ -26,6 +26,7 @@ export default function Dashboard() {
     const fetchDashboardData = async () => {
         try {
             const res = await getDashboardDataApi(simulationDate);
+            console.log(res);
             setData(res);
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
@@ -60,12 +61,13 @@ export default function Dashboard() {
 
     const summary = data?.summary || {};
     const customers = data?.customers || [];
+    console.log(data);
 
     const filteredCustomers = customers.filter(c =>
         c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         c.mobile.includes(searchQuery)
     );
-
+    // const searchByType = 
     return (
         <div className="dashboard-container">
 
@@ -80,8 +82,8 @@ export default function Dashboard() {
                     <p className="metric-value text-gold">₹{Number(todayGoldRate || summary.today_gold_rate).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
-                    <p className="metric-label">Today's Silver Rate (24K/10g)</p>
-                    <p className="metric-value" style={{ color: "#d1d5db" }}>₹{Number(summary.today_silver_rate || 2330).toLocaleString("en-IN")}</p>
+                    <p className="metric-label">Today's Silver Rate (24K/1Kg)</p>
+                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{Number(summary.today_silver_rate || 2330).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card blue-border">
                     <p className="metric-label">Total Active Loans</p>
@@ -97,7 +99,7 @@ export default function Dashboard() {
                 </div>
                 <div className="metric-card gray-border" style={{ borderColor: "#9ca3af" }}>
                     <p className="metric-label">Current Silver Value</p>
-                    <p className="metric-value" style={{ color: "#e5e7eb" }}>₹{Number(summary.total_current_silver_value || 0).toLocaleString("en-IN")}</p>
+                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{Number(summary.total_current_silver_value || 0).toLocaleString("en-IN")}</p>
                 </div>
             </section>
 
@@ -110,6 +112,11 @@ export default function Dashboard() {
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                 />
+                <select name="xyz" id="">
+                    <option value="All">Gold & Silver</option>
+                    <option value="gold">Gold</option>
+                    <option value="silver">Silver</option>
+                </select>
             </div>
 
             {/* Customer List */}
@@ -168,69 +175,70 @@ export default function Dashboard() {
                                     </thead>
                                     <tbody>
                                         {allItems.map((item) => {
+                                            console.log(item)
                                             const isSilver = item.item_type === "silver";
                                             const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
                                             const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
                                             const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
                                             const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
                                             return (
-                                            <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
-                                                <td className="item-name-cell">
-                                                    {item.item_name}
-                                                    {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
-                                                </td>
-                                                <td className="weight-purity-cell">
-                                                    {item.gross_weight}g
-                                                    {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
-                                                    {` (${item.purity_percentage}%)`}
-                                                </td>
-                                                <td className="gold-value-cell">
-                                                    ₹{pledgeValue.toLocaleString("en-IN")}
-                                                    <br />
-                                                    <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                        (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
-                                                    </span>
-                                                </td>
-                                                <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
-                                                <td className="pledge-date-cell">
-                                                    {item.pledge_date || "N/A"}
-                                                    <br />
-                                                    <span className="duration-tag font-bold text-blue-600">
-                                                        Month {item.calculations?.elapsed_months || 1} continue
-                                                    </span>
-                                                </td>
-                                                <td className="interest-cell">
-                                                    ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
-                                                    <br />
-                                                    <span className="monthly-rate-tag">
-                                                        (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
-                                                    </span>
-                                                </td>
-                                                <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
-                                                <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
-                                                    ₹{currentValue.toLocaleString("en-IN")}
-                                                    <br />
-                                                    <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                        (@ ₹{Number(todayRate).toLocaleString("en-IN")}/10g)
-                                                    </span>
-                                                </td>
-                                                <td className="locker-cell">{item.locker}</td>
-                                                <td className="action-cell">
-                                                    <button
-                                                        onClick={() => setSelectedItemForEdit(item)}
-                                                        className="btn-action btn-edit-item"
-                                                    >
-                                                        Edit
-                                                    </button>
-                                                    <button
-                                                        onClick={() => setDeleteTarget({ type: 'item', id: item.id, name: item.item_name })}
-                                                        className="btn-action btn-delete-item"
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        );
+                                                <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
+                                                    <td className="item-name-cell">
+                                                        {item.item_name}
+                                                        {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
+                                                    </td>
+                                                    <td className="weight-purity-cell">
+                                                        {item.gross_weight}g
+                                                        {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
+                                                        {` (${item.purity_percentage}%)`}
+                                                    </td>
+                                                    <td className="gold-value-cell">
+                                                        ₹{pledgeValue.toLocaleString("en-IN")}
+                                                        <br />
+                                                        <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                            (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                                        </span>
+                                                    </td>
+                                                    <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
+                                                    <td className="pledge-date-cell">
+                                                        {item.pledge_date || "N/A"}
+                                                        <br />
+                                                        <span className="duration-tag font-bold text-blue-600">
+                                                            Month {item.calculations?.elapsed_months || 1} continue
+                                                        </span>
+                                                    </td>
+                                                    <td className="interest-cell">
+                                                        ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
+                                                        <br />
+                                                        <span className="monthly-rate-tag">
+                                                            (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
+                                                        </span>
+                                                    </td>
+                                                    <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
+                                                    <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
+                                                        ₹{currentValue.toLocaleString("en-IN")}
+                                                        <br />
+                                                        <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                            (@ ₹{Number(todayRate).toLocaleString("en-IN")}/10g)
+                                                        </span>
+                                                    </td>
+                                                    <td className="locker-cell">{item.locker}</td>
+                                                    <td className="action-cell">
+                                                        <button
+                                                            onClick={() => setSelectedItemForEdit(item)}
+                                                            className="btn-action btn-edit-item"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            onClick={() => setDeleteTarget({ type: 'item', id: item.id, name: item.item_name })}
+                                                            className="btn-action btn-delete-item"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            );
                                         })}
                                     </tbody>
                                 </table>

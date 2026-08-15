@@ -448,7 +448,6 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
 
             total_loan_amount += calc["loan_amount"]
             total_current_gold_value += calc["current_gold_value"]
-            print(calc["current_gold_value"])
             total_pledge_gold_value += calc["pledge_gold_value"]
             total_recoverable_amount += calc["recoverable_amount"]
 

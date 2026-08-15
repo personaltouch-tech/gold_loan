@@ -1,5 +1,3 @@
-/* Premium Jewelry Shop Theme for Gold Loan System */
-
 :root {
   --gold-primary: #d4af37;
   --gold-light: #f3e5ab;
@@ -17,6 +15,41 @@
   --input-focus: #d4af37;
   --danger: #ff6b6b;
   --danger-bg: rgba(255, 107, 107, 0.1);
+}
+
+[data-theme="light"] {
+  --gold-primary: #b8860b;
+  --gold-light: #d4af37;
+  --gold-dark: #8b6508;
+  --dark-bg: #f8fafc;
+  --panel-bg: #ffffff;
+  --card-bg: #f1f5f9;
+  --text-white: #0f172a;
+  --text-muted: #475569;
+  --text-gold: #b8860b;
+  --input-bg: #ffffff;
+  --input-border: rgba(184, 134, 11, 0.3);
+  --input-focus: #b8860b;
+}
+
+.theme-toggle-login-btn {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--input-border);
+  color: var(--text-white);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.theme-toggle-login-btn:hover {
+  border-color: var(--gold-primary);
+  color: var(--gold-primary);
 }
 
 /* Reset and Layout */

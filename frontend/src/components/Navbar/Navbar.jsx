@@ -1,10 +1,12 @@
 import React from "react";
 import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
 import { useNavigate, NavLink } from "react-router-dom";
 import "./Navbar.css";
 
 export default function Navbar({ onAddNewCustomer, navLinks }) {
     const { user, logout } = useAuth();
+    const { theme, toggleTheme } = useTheme();
     const navigate = useNavigate();
 
     // Default nav links if not provided. Automatically adjusts when new items are added to links array.
@@ -34,6 +36,7 @@ export default function Navbar({ onAddNewCustomer, navLinks }) {
                 <p className="user-profile">Logged in as: <strong className="username">{user}</strong></p>
             </div>
             <div className="header-actions">
+
                 {onAddNewCustomer && (
                     <button onClick={onAddNewCustomer} className="btn btn-add">
                         <span className="btn-icon">+</span> Add New Customer
@@ -41,6 +44,13 @@ export default function Navbar({ onAddNewCustomer, navLinks }) {
                 )}
                 <button onClick={() => { logout(); navigate("/"); }} className="btn btn-logout">
                     Logout
+                </button>
+                <button
+                    onClick={toggleTheme}
+                    className="btn btn-theme-toggle"
+                    title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+                >
+                    <span className="btn-icon">{theme === "dark" ? "☀️" : "🌙"}</span>
                 </button>
             </div>
         </header>

@@ -49,6 +49,7 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+alembic/
 
 # Environment configurations & local settings
 .env

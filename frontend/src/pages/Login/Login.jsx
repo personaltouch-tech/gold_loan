@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginApi } from "../../service/api";
 import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
 import "./Login.css";
 
 const getTodayString = () => {
@@ -23,6 +24,7 @@ export default function Login() {
     const [error, setError] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const { login } = useAuth();
+    const { theme, toggleTheme } = useTheme();
     const navigate = useNavigate();
 
     const handleChange = (e) => {
@@ -91,7 +93,15 @@ export default function Login() {
                 <div className="bg-glow-circle-2"></div>
 
                 <div className="login-card">
-                    <div className="login-header">
+                    <div className="login-header" style={{ position: "relative" }}>
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className="theme-toggle-login-btn"
+                            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+                        >
+                            {theme === "dark" ? "☀️ Light" : "🌙 Dark"}
+                        </button>
                         <span className="login-title-prefix">Jewelry Appraisal & Loans</span>
                         <h2 className="login-title">Sign In</h2>
                     </div>

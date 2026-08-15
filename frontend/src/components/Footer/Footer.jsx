@@ -9,7 +9,7 @@ export default function Footer() {
                     © {new Date().getFullYear()} Gold Loan Risk Management System. All rights reserved.
                 </p>
                 <div className="footer-links">
-                    <span className="footer-tag">Secure Enterprise Risk Engine</span>
+                    <span className="footer-tag">Power By SystemNirmata</span>
                 </div>
             </div>
         </footer>

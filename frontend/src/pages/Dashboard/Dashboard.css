@@ -1,7 +1,7 @@
 /* Premium Custom Rolex Emerald & Metallic Gold Showroom Theme */
 
 :root {
-  /* Color Palette - Inspired by Luxury Boutiques */
+  /* Color Palette - Inspired by Luxury Boutiques (Dark Default) */
   --emerald-deep: #080f0d;       /* Midnight forest showroom green */
   --emerald-panel: #0d1715;      /* Primary layout panel */
   --emerald-card: #12211e;       /* Card/Table rows */
@@ -32,6 +32,39 @@
   --blue-metric-bg: rgba(58, 134, 200, 0.06);
   --indigo-metric: #7a54c8;
   --indigo-metric-bg: rgba(122, 84, 200, 0.06);
+}
+
+/* Light Theme Variables */
+[data-theme="light"] {
+  --emerald-deep: #f4f6f8;       /* Light clean background */
+  --emerald-panel: #ffffff;      /* White panels */
+  --emerald-card: #f8fafc;       /* Off-white cards */
+  --emerald-light: #e2e8f0;      /* Light gray highlights */
+  --emerald-border: rgba(197, 160, 40, 0.3); /* Defined gold borders */
+  --emerald-border-active: rgba(197, 160, 40, 0.7);
+  
+  --gold-primary: #b8860b;       /* Darker gold for light background readability */
+  --gold-light: #d4af37;         /* Warm gold accent */
+  --gold-dark: #8b6508;          /* Rich bronze */
+  
+  --text-white: #0f172a;         /* Dark primary text */
+  --text-muted: #475569;         /* Slate text */
+  --text-gold: #b8860b;          /* Gold text */
+  --border-color: rgba(197, 160, 40, 0.25);
+  
+  --safe: #15803d;
+  --safe-bg: rgba(21, 128, 61, 0.1);
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.1);
+  --risk: #dc2626;
+  --risk-bg: rgba(220, 38, 38, 0.1);
+  --danger: #b91c1c;
+  --danger-bg: rgba(185, 28, 28, 0.1);
+  
+  --blue-metric: #2563eb;
+  --blue-metric-bg: rgba(37, 99, 235, 0.08);
+  --indigo-metric: #6d28d9;
+  --indigo-metric-bg: rgba(109, 40, 217, 0.08);
 }
 
 /* Base Layout & Custom Scrollbar */
@@ -126,8 +159,21 @@
 
 .btn-add {
   background-color: var(--gold-primary);
-  color: var(--emerald-deep);
+  color: #ffffff;
   border-color: var(--gold-primary);
+}
+
+.btn-theme-toggle {
+  background-color: var(--emerald-panel);
+  border: 1px solid var(--emerald-border);
+  color: var(--text-white);
+}
+
+.btn-theme-toggle:hover {
+  border-color: var(--gold-primary);
+  color: var(--text-gold);
+  background-color: var(--emerald-light);
+  transform: translateY(-1px);
 }
 
 .btn-add:hover {

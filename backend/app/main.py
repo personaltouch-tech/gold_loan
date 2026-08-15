@@ -4,7 +4,7 @@ from app.config.database import engine, Base
 
 from app.modules.user.models import User
 from app.modules.auth.models import GoldRate
-from app.modules.customer.models import Customer, GoldItem
+from app.modules.customer.models import Customer, GoldItem, SilverItem
 
 from app.modules.auth.router import router as auth_router
 from app.modules.customer.router import router as customer_router
