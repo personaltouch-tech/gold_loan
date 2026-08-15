@@ -6,7 +6,8 @@ import "./Navbar.css";
 
 export default function Navbar({
     onAddNewCustomer,
-    navLinks
+    navLinks,
+    onSecurityAction
 }) {
     const { user, logout } = useAuth();
     const { theme, toggleTheme } = useTheme();
@@ -66,12 +67,18 @@ export default function Navbar({
 
                 {onAddNewCustomer && (
                     <button
-                        onClick={onAddNewCustomer}
+                        onClick={() => {
+                            if (onSecurityAction) {
+                                onSecurityAction({
+                                    action: "ADD_CUSTOMER"
+                                });
+                            } else {
+                                onAddNewCustomer();
+                            }
+                        }}
                         className="btn btn-add"
                     >
-                        <span className="btn-icon">
-                            +
-                        </span>
+                        <span className="btn-icon">+</span>
                         Add New Customer
                     </button>
                 )}

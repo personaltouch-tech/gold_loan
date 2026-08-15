@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { verifySecurityApi } from "../../service/securityApi";
+import "./SecurityPopup.css";
 
 export default function SecurityPopup({
     isOpen,
@@ -10,6 +11,7 @@ export default function SecurityPopup({
     onCancel,
 }) {
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [checkingProtection, setCheckingProtection] = useState(false);
     const [error, setError] = useState("");
@@ -19,6 +21,9 @@ export default function SecurityPopup({
             return;
         }
 
+        setPassword("");
+        setShowPassword(false);
+        setError("");
         checkProtection();
     }, [isOpen, action]);
 
@@ -93,6 +98,7 @@ export default function SecurityPopup({
 
             if (response.verified) {
                 setPassword("");
+                setShowPassword(false);
                 onSuccess();
             }
 
@@ -110,6 +116,7 @@ export default function SecurityPopup({
 
     const handleCancel = () => {
         setPassword("");
+        setShowPassword(false);
         setError("");
         onCancel();
     };
@@ -128,64 +135,80 @@ export default function SecurityPopup({
 
     return (
         <div className="modal-backdrop">
+            <div className="security-popup-container">
+                <div className="security-header-shield">
+                    <svg className="security-popup-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                </div>
 
-            <div className="modal-container p-6 bg-white rounded-lg shadow-xl max-w-md mx-auto">
-
-                <h3 className="text-xl font-bold text-yellow-600 mb-2">
-                    🔐 {title}
+                <h3 className="security-popup-title">
+                    {title}
                 </h3>
 
-                <p className="text-sm text-gray-700 mb-4">
+                <p className="security-popup-message">
                     {message}
                 </p>
 
-                <input
-                    type="password"
-                    autoFocus
-                    value={password}
-                    onChange={(e) =>
-                        setPassword(e.target.value)
-                    }
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                            handleVerify();
-                        }
-                    }}
-                    placeholder="Enter security password"
-                    className="w-full p-3 border-2 border-yellow-300 rounded mb-2 text-center"
-                />
+                <div className="security-popup-input-container">
+                    <input
+                        type={showPassword ? "text" : "password"}
+                        autoFocus
+                        value={password}
+                        onChange={(e) => {
+                            setPassword(e.target.value);
+                            setError("");
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                handleVerify();
+                            }
+                        }}
+                        placeholder="Enter security password"
+                        className={`security-popup-input ${error ? "error" : ""}`}
+                    />
+                    <button
+                        type="button"
+                        className="security-popup-toggle-password"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                        {showPassword ? "🙈" : "👁️"}
+                    </button>
+                </div>
 
                 {error && (
-                    <p className="text-red-600 text-sm mb-3 text-center">
-                        {error}
-                    </p>
+                    <div className="security-popup-error-wrapper">
+                        <svg className="security-popup-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                        <p className="security-popup-error">
+                            {error}
+                        </p>
+                    </div>
                 )}
 
-                <div className="flex gap-2 mt-4">
-
+                <div className="security-popup-actions">
                     <button
                         type="button"
                         onClick={handleVerify}
                         disabled={loading}
-                        className="flex-1 bg-yellow-500 text-white font-bold py-2 rounded"
+                        className="security-popup-btn security-popup-btn-verify"
                     >
-                        {loading
-                            ? "Checking..."
-                            : "Verify"}
+                        {loading ? "Checking..." : "Verify"}
                     </button>
-
                     <button
                         type="button"
                         onClick={handleCancel}
-                        className="flex-1 bg-gray-300 text-gray-800 font-bold py-2 rounded"
+                        disabled={loading}
+                        className="security-popup-btn security-popup-btn-cancel"
                     >
                         Cancel
                     </button>
-
                 </div>
-
             </div>
-
         </div>
     );
 }

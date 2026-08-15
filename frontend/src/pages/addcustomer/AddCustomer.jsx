@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 // Change ../.. to ../../.. to reach the src/ folder
-import { useAuth } from "../../../context/AuthContext";
-import { createCustomerApi } from "../../../service/customerService";
+import { useAuth } from "../../context/AuthContext";
+import { createCustomerApi } from "../../service/customerService";
 import "./AddCustomer.css";
 
 export default function AddCustomer({ onComplete }) {
-    const { todayGoldRate } = useAuth();
+    const { todayGoldRate, todaySilverRate } = useAuth();
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
     const [form, setForm] = useState({
@@ -22,18 +22,20 @@ export default function AddCustomer({ onComplete }) {
         actual_loan_amount: "",
         locker: "Locker A",
         buy_gold_rate: "",
-        buy_silver_rate: "233000"
+        buy_silver_rate: ""
     });
 
     useEffect(() => {
-        if (todayGoldRate && !form.buy_gold_rate) {
-            setForm(prev => ({
-                ...prev,
-                buy_gold_rate: todayGoldRate.toString(),
-                buy_silver_rate: (Math.round(parseFloat(todayGoldRate) * 1.6)).toString()
-            }));
-        }
-    }, [todayGoldRate]);
+        setForm(prev => ({
+            ...prev,
+            buy_gold_rate: todayGoldRate && !prev.buy_gold_rate
+                ? todayGoldRate.toString()
+                : prev.buy_gold_rate,
+            buy_silver_rate: todaySilverRate && !prev.buy_silver_rate
+                ? todaySilverRate.toString()
+                : (prev.buy_silver_rate || (todayGoldRate ? (Math.round(parseFloat(todayGoldRate) * 1.6)).toString() : ""))
+        }));
+    }, [todayGoldRate, todaySilverRate]);
 
     const [calc, setCalc] = useState({
         assetValue: 0,
@@ -44,7 +46,7 @@ export default function AddCustomer({ onComplete }) {
     useEffect(() => {
         const isSilver = assetType === "silver";
         const pricePerGram = isSilver
-            ? ((parseFloat(form.buy_silver_rate) || 233000) / 1000.0)
+            ? ((parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000) / 1000.0)
             : ((parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000) / 10.0);
         const netWeight = Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0));
         const pureWeight = netWeight * ((parseFloat(form.purity_percentage) || 0) / 100);
@@ -88,7 +90,7 @@ export default function AddCustomer({ onComplete }) {
                     actual_loan_amount: finalLoan,
                     locker: form.locker || "Locker A",
                     buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
-                    buy_silver_rate: parseFloat(form.buy_silver_rate) || 233000
+                    buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000
                 }
             });
 
@@ -188,6 +190,7 @@ export default function AddCustomer({ onComplete }) {
                             value={assetType === "silver" ? form.buy_silver_rate : form.buy_gold_rate}
                             onChange={e => setForm({ ...form, [assetType === "silver" ? "buy_silver_rate" : "buy_gold_rate"]: e.target.value })} />
                     </div>
+
                 </div>
 
                 {/* Margins, Rates & Tenure */}

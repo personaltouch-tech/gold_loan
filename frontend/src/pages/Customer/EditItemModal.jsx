@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { updateGoldItemApi } from "../../service/customerService";
-import "./addcustomer/AddCustomer.css";
+import "../addcustomer/AddCustomer.css";
 
 export default function EditItemModal({ item, onClose, onSuccess }) {
     const { todayGoldRate, todaySilverRate } = useAuth();
@@ -18,16 +18,20 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
         months: item.months || "12",
         actual_loan_amount: item.actual_loan_amount || "",
         locker: item.locker || "Locker A",
-        buy_gold_rate: item.buy_gold_rate || "",
-        buy_silver_rate: item.buy_silver_rate || ""
+        buy_gold_rate: item.buy_gold_rate ? item.buy_gold_rate.toString() : "",
+        buy_silver_rate: item.buy_silver_rate ? item.buy_silver_rate.toString() : ""
     });
 
     useEffect(() => {
-        if (todayGoldRate && !form.buy_gold_rate && !isSilver) {
-            setForm(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
+        if (todayGoldRate && !isSilver) {
+            if (!form.buy_gold_rate || form.buy_gold_rate === "145000") {
+                setForm(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
+            }
         }
-        if (todaySilverRate && !form.buy_silver_rate && isSilver) {
-            setForm(prev => ({ ...prev, buy_silver_rate: todaySilverRate.toString() }));
+        if (todaySilverRate && isSilver) {
+            if (!form.buy_silver_rate || form.buy_silver_rate === "233000" || form.buy_silver_rate === "240000") {
+                setForm(prev => ({ ...prev, buy_silver_rate: todaySilverRate.toString() }));
+            }
         }
     }, [todayGoldRate, todaySilverRate, isSilver]);
 

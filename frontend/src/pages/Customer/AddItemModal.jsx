@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addItemToCustomerApi } from "../../service/customerService";
-import "./addcustomer/AddCustomer.css";
+import "../addcustomer/AddCustomer.css";
 
 export default function AddItemModal({ customerId, onClose, onSuccess }) {
     const { todayGoldRate, todaySilverRate } = useAuth();
@@ -42,10 +42,9 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
 
     useEffect(() => {
         const isSilver = assetType === "silver";
-        const rate = isSilver
-            ? (parseFloat(item.buy_silver_rate) || (parseFloat(todayGoldRate) ? parseFloat(todayGoldRate) * 0.016 : 2330))
-            : (parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000);
-        const pricePerGram = rate / 10;
+        const pricePerGram = isSilver
+            ? ((parseFloat(item.buy_silver_rate) || parseFloat(todaySilverRate) || (parseFloat(todayGoldRate) ? parseFloat(todayGoldRate) * 1.6 : 233000)) / 1000.0)
+            : ((parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000) / 10.0);
         const netWeight = Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0));
         const pureWeight = netWeight * ((parseFloat(item.purity_percentage) || 0) / 100);
         const assetValue = pureWeight * pricePerGram;
@@ -73,6 +72,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
             const finalLoan = item.actual_loan_amount !== "" ? (parseFloat(item.actual_loan_amount) || suggestedLoan) : suggestedLoan;
 
             await addItemToCustomerApi(customerId, {
+                asset_type: assetType,
                 item_name: item.item_name || (assetType === "silver" ? "Silver Item" : "Gold Item"),
                 gross_weight: grossWeight,
                 stone_weight: stoneWeight,
@@ -82,7 +82,8 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                 months: monthsTenure,
                 actual_loan_amount: finalLoan,
                 locker: item.locker || "Locker B",
-                buy_gold_rate: parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000
+                buy_gold_rate: parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
+                buy_silver_rate: parseFloat(item.buy_silver_rate) || parseFloat(todaySilverRate) || 233000
             });
 
             onSuccess();
@@ -148,7 +149,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                     </div>
                     <div className="form-group">
                         <label className="form-label">
-                            {assetType === "silver" ? "Buy Silver Rate (₹/10g)" : "Buy Gold Rate (₹/10g)"}
+                            {assetType === "silver" ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
                         </label>
                         <input type="number" disabled required className="form-input"
                             value={assetType === "silver" ? item.buy_silver_rate : item.buy_gold_rate}

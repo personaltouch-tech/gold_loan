@@ -1,18 +1,20 @@
+/* Modern Rolex-Theme Premium Login Page Styles */
+
 :root {
-  --gold-primary: #d4af37;
-  --gold-light: #f3e5ab;
-  --gold-dark: #aa841e;
-  --gold-glow: rgba(212, 175, 55, 0.45);
-  --gold-glow-soft: rgba(212, 175, 55, 0.1);
-  --dark-bg: #090a0c;
-  --panel-bg: #0f1013;
-  --card-bg: rgba(25, 26, 31, 0.65);
-  --text-white: #ffffff;
-  --text-muted: #8e929b;
-  --text-gold: #e2c055;
-  --input-bg: rgba(255, 255, 255, 0.03);
-  --input-border: rgba(212, 175, 55, 0.2);
-  --input-focus: #d4af37;
+  --gold-primary: #c5a028;
+  --gold-light: #e6c666;
+  --gold-dark: #8e6c10;
+  --gold-glow: rgba(197, 160, 40, 0.35);
+  --gold-glow-soft: rgba(197, 160, 40, 0.08);
+  --dark-bg: #080f0d;       /* Midnight showroom dark green */
+  --panel-bg: #0d1715;      /* Layout panel */
+  --card-bg: rgba(18, 33, 30, 0.75); /* Frosted Glass card bg */
+  --text-white: #f3f6f5;
+  --text-muted: #7ca196;
+  --text-gold: #d4af37;
+  --input-bg: rgba(5, 8, 7, 0.65);
+  --input-border: rgba(197, 160, 40, 0.2);
+  --input-focus: #c5a028;
   --danger: #ff6b6b;
   --danger-bg: rgba(255, 107, 107, 0.1);
 }
@@ -21,121 +23,181 @@
   --gold-primary: #b8860b;
   --gold-light: #d4af37;
   --gold-dark: #8b6508;
-  --dark-bg: #f8fafc;
+  --dark-bg: #f4f6f8;
   --panel-bg: #ffffff;
-  --card-bg: #f1f5f9;
+  --card-bg: rgba(248, 250, 252, 0.85);
   --text-white: #0f172a;
   --text-muted: #475569;
   --text-gold: #b8860b;
   --input-bg: #ffffff;
-  --input-border: rgba(184, 134, 11, 0.3);
+  --input-border: rgba(197, 160, 40, 0.35);
   --input-focus: #b8860b;
 }
 
 .theme-toggle-login-btn {
   position: absolute;
-  top: -10px;
+  top: -12px;
   right: 0;
   background: var(--card-bg);
   border: 1px solid var(--input-border);
   color: var(--text-white);
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.8rem;
+  padding: 6px 14px;
+  border-radius: 4px; /* Matches sharp showroom boutique theme */
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .theme-toggle-login-btn:hover {
   border-color: var(--gold-primary);
   color: var(--gold-primary);
+  transform: translateY(-1px);
 }
 
 /* Reset and Layout */
 .login-page-container {
+  /* Force dark theme variables locally */
+  --gold-primary: #c5a028;
+  --gold-light: #e6c666;
+  --gold-dark: #8e6c10;
+  --gold-glow: rgba(197, 160, 40, 0.35);
+  --gold-glow-soft: rgba(197, 160, 40, 0.08);
+  --dark-bg: #080f0d;
+  --panel-bg: #0d1715;
+  --card-bg: rgba(18, 33, 30, 0.75);
+  --text-white: #f3f6f5;
+  --text-muted: #7ca196;
+  --text-gold: #d4af37;
+  --input-bg: rgba(5, 8, 7, 0.65);
+  --input-border: rgba(197, 160, 40, 0.2);
+  --input-focus: #c5a028;
+  --danger: #ff6b6b;
+  --danger-bg: rgba(255, 107, 107, 0.1);
+
   display: flex;
   min-height: 100vh;
   width: 100vw;
   background-color: var(--dark-bg);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Montserrat', sans-serif;
   color: var(--text-white);
   overflow-x: hidden;
 }
 
 /* Left Section: Aesthetic Brand Panel */
 .branding-section {
-  flex: 1.2;
+  flex: 1.25;
   position: relative;
-  background-image: linear-gradient(rgba(9, 10, 12, 0.65), rgba(9, 10, 12, 0.85)), url('/gold_jewelry_showcase.png');
-  background-size: cover;
-  background-position: center;
+  background: radial-gradient(circle at 20% 30%, rgba(197, 160, 40, 0.05) 0%, transparent 60%),
+              radial-gradient(circle at 80% 70%, rgba(46, 139, 87, 0.03) 0%, transparent 50%),
+              linear-gradient(135deg, #09100e 0%, #050807 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 4rem;
-  box-shadow: inset -20px 0 40px rgba(0, 0, 0, 0.8);
+  padding: 4.5rem;
+  box-shadow: inset -20px 0 50px rgba(0, 0, 0, 0.9);
+  border-right: 1px solid rgba(212, 175, 55, 0.15);
+  overflow: hidden;
   animation: fadeIn 1s ease-out;
+}
+
+/* Luxury Glow overlay */
+.branding-section::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -30%;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(197, 160, 40, 0.05) 0%, transparent 70%);
+  pointer-events: none;
 }
 
 .branding-logo-wrapper {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  z-index: 1;
 }
 
 .branding-logo-icon {
-  width: 38px;
-  height: 38px;
-  background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+  width: 42px;
+  height: 42px;
+  background: radial-gradient(circle, rgba(197, 160, 40, 0.15) 0%, rgba(197, 160, 40, 0.02) 100%);
+  border: 1.5px solid rgba(197, 160, 40, 0.45);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 15px var(--gold-glow);
+  box-shadow: 0 0 20px rgba(197, 160, 40, 0.2);
   font-family: 'Cinzel', serif;
   font-weight: 700;
-  color: var(--dark-bg);
-  font-size: 1.2rem;
+  color: var(--gold-light);
+  font-size: 1.3rem;
+  transition: all 0.3s ease;
+}
+
+.branding-logo-wrapper:hover .branding-logo-icon {
+  transform: scale(1.05) rotate(-5deg);
+  box-shadow: 0 0 25px rgba(197, 160, 40, 0.3);
 }
 
 .branding-logo-text {
   font-family: 'Cinzel', serif;
-  font-size: 1.4rem;
-  font-weight: 600;
-  letter-spacing: 2px;
-  background: linear-gradient(to right, var(--gold-light), var(--gold-primary), var(--gold-dark));
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold-primary) 50%, var(--gold-dark) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .branding-hero-content {
-  max-width: 540px;
+  max-width: 580px;
   margin-top: auto;
   margin-bottom: auto;
+  z-index: 1;
 }
 
 .branding-hero-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 3.2rem;
-  line-height: 1.2;
+  font-family: 'Cinzel', serif;
+  font-size: 3rem;
+  line-height: 1.25;
   margin-bottom: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.5px;
+  letter-spacing: 1px;
 }
 
 .branding-hero-title span {
   display: block;
-  background: linear-gradient(to right, #ffffff 40%, var(--gold-light), var(--gold-primary));
+}
+
+.branding-hero-title span:first-child {
+  background: linear-gradient(135deg, #ffffff 30%, var(--gold-light) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="light"] .branding-hero-title span:first-child {
+  background: linear-gradient(135deg, #0f172a 30%, var(--gold-dark) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .branding-hero-subtitle {
-  font-size: 1.1rem;
-  line-height: 1.6;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.7;
   color: var(--text-muted);
   margin-bottom: 2rem;
+  font-weight: 500;
+}
+
+[data-theme="light"] .branding-hero-subtitle {
+  color: #475569;
 }
 
 .branding-footer {
@@ -144,35 +206,14 @@
   align-items: center;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   padding-top: 2rem;
-}
-
-.gold-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(212, 175, 55, 0.08);
-  border: 1px solid var(--input-border);
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  color: var(--gold-primary);
-  font-weight: 500;
-}
-
-.gold-badge::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  background-color: var(--gold-primary);
-  border-radius: 50%;
-  box-shadow: 0 0 8px var(--gold-primary);
-  animation: pulseGold 2s infinite;
+  z-index: 1;
 }
 
 .system-status {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
 
 /* Right Section: Login Panel */
@@ -184,7 +225,7 @@
   justify-content: center;
   padding: 3rem;
   position: relative;
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+  box-shadow: -15px 0 45px rgba(0, 0, 0, 0.65);
 }
 
 /* Abstract Background Glows */
@@ -194,7 +235,7 @@
   right: 15%;
   width: 300px;
   height: 300px;
-  background: radial-gradient(circle, rgba(212, 175, 55, 0.05) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(197, 160, 40, 0.05) 0%, transparent 70%);
   z-index: 1;
   pointer-events: none;
 }
@@ -205,23 +246,27 @@
   left: 10%;
   width: 250px;
   height: 250px;
-  background: radial-gradient(circle, rgba(212, 175, 55, 0.03) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(197, 160, 40, 0.03) 0%, transparent 70%);
   z-index: 1;
   pointer-events: none;
 }
 
-/* Form Container Card */
+/* Form Container Card - Glassmorphism style */
 .login-card {
   width: 100%;
   max-width: 440px;
   background: var(--card-bg);
-  border: 1px solid rgba(212, 175, 55, 0.12);
-  border-radius: 20px;
+  border: 1px solid rgba(197, 160, 40, 0.25);
+  border-radius: 12px;
   padding: 3.5rem 2.8rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(15px);
+  box-shadow: 
+    0 30px 60px rgba(0, 0, 0, 0.8),
+    inset 0 0 25px rgba(197, 160, 40, 0.03);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
   z-index: 2;
   animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
 }
 
 .login-header {
@@ -237,14 +282,17 @@
   text-transform: uppercase;
   margin-bottom: 0.5rem;
   display: block;
+  font-weight: 700;
 }
 
 .login-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 2.2rem;
-  font-weight: 500;
+  font-family: 'Cinzel', serif;
+  font-size: 2rem;
+  font-weight: 700;
   color: var(--text-white);
   margin: 0;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 /* Error message styling */
@@ -256,16 +304,17 @@
   border: 1px solid rgba(255, 107, 107, 0.2);
   color: var(--danger);
   padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 0.85rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
   margin-bottom: 1.5rem;
   line-height: 1.4;
   animation: shake 0.4s ease;
+  font-weight: 600;
 }
 
 .error-icon {
   flex-shrink: 0;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
 }
 
 /* Elegant Form Controls */
@@ -286,29 +335,32 @@
   left: 12px;
   top: 15px;
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   pointer-events: none;
   transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
   transform-origin: left top;
+  font-weight: 500;
 }
 
 .input-field {
   width: 100%;
   padding: 15px 12px;
   background-color: var(--input-bg);
-  border: 1px solid var(--input-border);
-  border-radius: 8px;
+  border: 1.5px solid var(--input-border);
+  border-radius: 4px;
   font-size: 0.95rem;
   color: var(--text-white);
   transition: all 0.25s ease;
   outline: none;
   box-sizing: border-box;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 500;
 }
 
 /* Floating Label Interactions */
 .input-field:focus,
 .input-field:not(:placeholder-shown) {
-  border-color: var(--input-focus);
+  border-color: var(--gold-primary);
   box-shadow: 0 0 10px var(--gold-glow-soft);
   background-color: rgba(255, 255, 255, 0.05);
 }
@@ -317,7 +369,7 @@
 .input-field:not(:placeholder-shown) ~ .input-label {
   transform: translateY(-24px) scale(0.85);
   color: var(--gold-primary);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.5px;
 }
 
@@ -360,14 +412,14 @@
 
 /* Gold Rate Specific Field Styling */
 .gold-rate-card {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.04) 0%, rgba(212, 175, 55, 0.08) 100%);
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(197, 160, 40, 0.04) 0%, rgba(197, 160, 40, 0.08) 100%);
+  border: 1.5px solid rgba(197, 160, 40, 0.25);
+  border-radius: 4px;
   padding: 18px;
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 0 15px rgba(212, 175, 55, 0.05);
+  box-shadow: inset 0 0 15px rgba(197, 160, 40, 0.05);
 }
 
 .gold-rate-card::after {
@@ -397,11 +449,11 @@
 }
 
 .gold-rate-title {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   color: var(--text-gold);
   letter-spacing: 1.5px;
-  font-weight: 600;
+  font-weight: 700;
   margin: 0;
   display: flex;
   align-items: center;
@@ -414,63 +466,46 @@
   fill: currentColor;
 }
 
-.gold-rate-ticker {
-  background: var(--gold-primary);
-  color: var(--dark-bg);
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  box-shadow: 0 2px 6px rgba(212, 175, 55, 0.3);
-}
-
 .gold-rate-input-group {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.currency-symbol {
-  position: absolute;
-  left: 12px;
-  color: var(--gold-primary);
-  font-weight: 700;
-  font-size: 1.1rem;
-  pointer-events: none;
-}
-
 .gold-rate-input {
   width: 100%;
-  padding: 12px 12px 12px 28px;
+  padding: 12px 14px;
   background-color: rgba(9, 10, 12, 0.6);
-  border: 1px solid rgba(212, 175, 55, 0.2);
-  border-radius: 6px;
+  border: 1.5px solid rgba(197, 160, 40, 0.2);
+  border-radius: 4px;
   color: var(--gold-light);
   font-weight: 700;
   font-size: 1.1rem;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
   outline: none;
+  text-align: center;
 }
 
 .gold-rate-input:focus {
   border-color: var(--gold-primary);
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+  box-shadow: 0 0 10px rgba(197, 160, 40, 0.2);
+  background-color: rgba(24, 45, 41, 0.45);
 }
 
 /* Submit Button Custom Styling */
 .submit-btn {
-  background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold-primary) 50%, var(--gold-dark) 100%);
-  color: var(--dark-bg);
-  border: none;
-  border-radius: 8px;
+  background: linear-gradient(135deg, var(--gold-dark) 0%, var(--gold-primary) 50%, var(--gold-light) 100%);
+  color: #ffffff;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 4px;
   padding: 16px;
-  font-size: 1rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 1px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.25);
+  box-shadow: 0 4px 15px rgba(197, 160, 40, 0.25);
   margin-top: 1rem;
   position: relative;
   overflow: hidden;
@@ -491,12 +526,14 @@
 
 .submit-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+  box-shadow: 
+    0 6px 20px rgba(197, 160, 40, 0.35),
+    0 0 10px rgba(197, 160, 40, 0.15);
 }
 
 .submit-btn:active {
   transform: translateY(1px);
-  box-shadow: 0 2px 10px rgba(212, 175, 55, 0.2);
+  box-shadow: 0 2px 10px rgba(197, 160, 40, 0.2);
 }
 
 /* Keyframes Animations */
@@ -522,13 +559,13 @@
 
 @keyframes pulseGold {
   0% {
-    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7);
+    box-shadow: 0 0 0 0 rgba(197, 160, 40, 0.7);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(212, 175, 55, 0);
+    box-shadow: 0 0 0 6px rgba(197, 160, 40, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0);
+    box-shadow: 0 0 0 0 rgba(197, 160, 40, 0);
   }
 }
 
