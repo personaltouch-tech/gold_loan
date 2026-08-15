@@ -1,0 +1,524 @@
+/* Settings Page - Rolex Emerald & Metallic Gold Showroom Theme */
+
+:root {
+  /* Color Palette - Inspired by Luxury Boutiques */
+  --emerald-deep: #080f0d;
+  /* Midnight forest showroom green */
+  --emerald-panel: #0d1715;
+  /* Primary layout panel */
+  --emerald-card: #12211e;
+  /* Card background */
+  --emerald-light: #182d29;
+  /* Highlights and focus */
+  --emerald-border: rgba(212, 175, 55, 0.15);
+  /* Classic gold outline */
+  --emerald-border-active: rgba(212, 175, 55, 0.45);
+
+  --gold-primary: #c5a028;
+  /* Pure brushed gold accent */
+  --gold-light: #e6c666;
+  /* Champagne gold */
+  --gold-dark: #8e6c10;
+  /* Antique bronze gold */
+
+  --text-white: #f3f6f5;
+  /* Crisp ivory text */
+  --text-muted: #7ca196;
+  /* Muted slate-green */
+  --text-gold: #d4af37;
+  /* Bright warm gold text values */
+
+  --warning-bronze: #e28743;
+  --danger-rust: #c84b31;
+}
+
+/* Page Background & Layout */
+.settings-page {
+  background-color: var(--emerald-deep);
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(212, 175, 55, 0.04) 0%, transparent 60%),
+    radial-gradient(circle at 90% 90%, rgba(46, 139, 87, 0.03) 0%, transparent 60%);
+  color: var(--text-white);
+  min-height: 100vh;
+  padding: 3.5rem 4rem;
+  font-family: 'Inter', sans-serif;
+  box-sizing: border-box;
+  position: relative;
+  overflow-x: hidden;
+  z-index: 1;
+  animation: pageFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.settings-container {
+  max-width: 900px;
+  margin: 0 auto;
+  animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Header Editorial Styling */
+.settings-header {
+  border-bottom: 1px solid var(--emerald-border);
+  padding: 0 0 2rem 0;
+  margin-bottom: 3.5rem;
+  position: relative;
+}
+
+.settings-header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold-light), var(--gold-primary));
+  box-shadow: 0 0 10px rgba(226, 198, 102, 0.5);
+  animation: borderExpand 1.5s ease-out forwards;
+}
+
+.settings-header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  font-weight: 500;
+  margin: 0 0 0.5rem 0;
+  color: var(--text-white);
+  letter-spacing: -0.5px;
+}
+
+.settings-header p {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  margin: 0;
+  font-weight: 400;
+}
+
+/* Error States */
+.settings-error {
+  background: rgba(200, 75, 49, 0.1);
+  border: 1px solid var(--danger-rust);
+  color: #ff9e8a;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  font-size: 0.9rem;
+  animation: shake 0.5s ease-in-out;
+}
+
+/* Section Styling */
+.settings-section {
+  margin-bottom: 3rem;
+}
+
+.section-heading h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--text-gold);
+  margin: 0 0 0.5rem 0;
+}
+
+.section-heading p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 0 0 2rem 0;
+}
+
+/* Security Action Card List */
+.security-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Luxury Security Cards */
+.security-card {
+  background: var(--emerald-card) !important;
+  border: 1px solid var(--emerald-border) !important;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: 0;
+  animation: cardEntrance 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Stagger card entry animations */
+.security-card:nth-child(1) {
+  animation-delay: 0.1s;
+}
+
+.security-card:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.security-card:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.security-card:nth-child(4) {
+  animation-delay: 0.4s;
+}
+
+.security-card:nth-child(5) {
+  animation-delay: 0.5s;
+}
+
+.security-card:nth-child(6) {
+  animation-delay: 0.6s;
+}
+
+.security-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--emerald-border-active) !important;
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.4),
+    0 0 15px rgba(212, 175, 55, 0.05);
+}
+
+.security-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: transparent;
+  transition: background-color 0.3s ease;
+}
+
+.security-card:hover::before {
+  background: linear-gradient(to bottom, var(--gold-light), var(--gold-dark));
+}
+
+/* Card Content Details */
+.security-info h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-white);
+  margin: 0 0 0.5rem 0;
+  letter-spacing: 0.2px;
+}
+
+.security-info p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 0 0 1rem 0;
+  line-height: 1.45;
+}
+
+/* Status Indicator Badges */
+.security-status {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 0.25rem 0.75rem;
+  border-radius: 50px;
+  transition: all 0.3s ease;
+}
+
+.security-status.enabled {
+  background: rgba(197, 160, 40, 0.1);
+  color: var(--text-gold);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.08);
+}
+
+.security-status.enabled::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: var(--gold-light);
+  border-radius: 50%;
+  margin-right: 6px;
+  box-shadow: 0 0 8px var(--gold-light);
+  animation: pulseLight 1.8s infinite alternate;
+}
+
+.security-status.disabled {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.security-status.disabled::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: #526b64;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+/* Form Controls & Inputs */
+.security-controls {
+  border-top: 1px dashed rgba(212, 175, 55, 0.08);
+  padding-top: 18px;
+}
+
+.settings-password {
+  background-color: var(--emerald-deep) !important;
+  color: var(--text-white) !important;
+  border: 1px solid var(--emerald-border) !important;
+  font-family: inherit;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.settings-password:focus {
+  outline: none !important;
+  border-color: var(--gold-primary) !important;
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.15) !important;
+  background-color: var(--emerald-light) !important;
+}
+
+/* Styled Premium Buttons */
+.security-toggle-btn,
+.settings-save-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 10px 20px !important;
+  border-radius: 6px !important;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+  border: none;
+  box-sizing: border-box;
+}
+
+/* Enable Protection Button (Secondary Gold Border) */
+.security-toggle-btn.enable {
+  background: transparent !important;
+  color: var(--text-gold) !important;
+  border: 1px solid var(--gold-primary) !important;
+}
+
+.security-toggle-btn.enable:hover {
+  background: var(--gold-primary) !important;
+  color: var(--emerald-deep) !important;
+  box-shadow: 0 4px 15px rgba(197, 160, 40, 0.3);
+  transform: translateY(-1px);
+}
+
+.security-toggle-btn.enable:active {
+  transform: translateY(0);
+}
+
+/* Disable Protection Button (Warning / Danger Styled) */
+.security-toggle-btn.disable {
+  background: rgba(200, 75, 49, 0.05) !important;
+  color: #ff9e8a !important;
+  border: 1px solid rgba(200, 75, 49, 0.3) !important;
+}
+
+.security-toggle-btn.disable:hover {
+  background: var(--danger-rust) !important;
+  color: var(--text-white) !important;
+  border-color: var(--danger-rust) !important;
+  box-shadow: 0 4px 15px rgba(200, 75, 49, 0.3);
+  transform: translateY(-1px);
+}
+
+/* Save Password Button (Solid Gold Filled) */
+.settings-save-btn {
+  background: var(--gold-primary) !important;
+  color: var(--emerald-deep) !important;
+  border: 1px solid var(--gold-primary) !important;
+  cursor: pointer;
+}
+
+.settings-save-btn:hover {
+  background: var(--gold-light) !important;
+  border-color: var(--gold-light) !important;
+  box-shadow: 0 4px 15px rgba(230, 198, 102, 0.4);
+  transform: translateY(-1px);
+}
+
+.settings-save-btn:active {
+  transform: translateY(0);
+}
+
+/* Disabled State for all Buttons */
+.security-toggle-btn:disabled,
+.settings-save-btn:disabled {
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: none !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--text-muted) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Premium Loading Skeleton */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+}
+
+.settings-loading-card {
+  background: var(--emerald-card);
+  border: 1px solid var(--emerald-border);
+  padding: 3rem;
+  border-radius: 12px;
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.shimmer-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px solid rgba(212, 175, 55, 0.1);
+  border-top-color: var(--gold-primary);
+  animation: spinner 1s infinite linear;
+}
+
+.shimmer-line {
+  height: 12px;
+  width: 80%;
+  background: linear-gradient(90deg, var(--emerald-light) 25%, rgba(212, 175, 55, 0.1) 50%, var(--emerald-light) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 6px;
+}
+
+.shimmer-line.short {
+  width: 50%;
+}
+
+.loading-text {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+
+/* Animations */
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes borderExpand {
+  from {
+    width: 0;
+  }
+
+  to {
+    width: 60px;
+  }
+}
+
+@keyframes cardEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseLight {
+  from {
+    box-shadow: 0 0 4px var(--gold-light);
+    opacity: 0.7;
+  }
+
+  to {
+    box-shadow: 0 0 12px var(--gold-light);
+    opacity: 1;
+  }
+}
+
+@keyframes spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes textShimmer {
+  from {
+    opacity: 0.6;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-6px);
+  }
+
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+/* Responsive Scaling */
+@media (max-width: 768px) {
+  .settings-page {
+    padding: 2rem 1.5rem;
+  }
+
+  .settings-header h1 {
+    font-size: 1.8rem;
+  }
+
+  .security-card {
+    padding: 20px !important;
+  }
+
+  .settings-password {
+    width: 100% !important;
+  }
+}

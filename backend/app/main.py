@@ -8,6 +8,7 @@ from app.modules.customer.models import Customer, GoldItem, SilverItem
 
 from app.modules.auth.router import router as auth_router
 from app.modules.customer.router import router as customer_router
+from app.modules.security.router import router as security_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -24,6 +25,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(customer_router)
+app.include_router(security_router)
+
 
 @app.get("/")
 def root():

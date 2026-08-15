@@ -8,6 +8,8 @@ import EditItemModal from "../Customer/EditItemModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import "./Dashboard.css";
+import { useLocation } from "react-router-dom";
+import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
 export default function Dashboard() {
     const { user, todayGoldRate, simulationDate, logout } = useAuth();
@@ -15,18 +17,34 @@ export default function Dashboard() {
 
     const [data, setData] = useState(null);
     const [searchQuery, setSearchQuery] = useState("");
+    const [selectedAssetFilter, setSelectedAssetFilter] = useState("all");
+    const [customerItemFilters, setCustomerItemFilters] = useState({}); // { [customerId]: 'all' | 'gold' | 'silver' }
     const [showAddModal, setShowAddModal] = useState(false);
     const [selectedCustomerForNewItem, setSelectedCustomerForNewItem] = useState(null);
     const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
 
     // 2-Step Verification Modal States
-    const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'item'|'customer', id, name }
-    const [confirmInput, setConfirmInput] = useState("");
+    const [securityTarget, setSecurityTarget] = useState(null);
+    const [showSettingsAccess, setShowSettingsAccess] =
+        useState(false);
+    const location = useLocation();
+
+    useEffect(() => {
+        if (location.state?.openSettingsVerification) {
+            setShowSettingsAccess(true);
+
+            window.history.replaceState(
+                {},
+                document.title
+            );
+        }
+    }, [location.state]);
+
 
     const fetchDashboardData = async () => {
         try {
             const res = await getDashboardDataApi(simulationDate);
-            console.log(res);
+
             setData(res);
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
@@ -37,37 +55,61 @@ export default function Dashboard() {
         fetchDashboardData();
     }, []);
 
-    const handleDelete = async () => {
-        if (!deleteTarget) return;
-
-        if (confirmInput.trim().toUpperCase() !== "MAHAKALI") {
-            alert("Please type 'DELETE' to confirm deletion.");
-            return;
-        }
+    const handleDeleteSuccess = async () => {
+        if (!securityTarget) return;
 
         try {
-            if (deleteTarget.type === "item") {
-                await deleteGoldItemApi(deleteTarget.id);
-            } else if (deleteTarget.type === "customer") {
-                await deleteCustomerApi(deleteTarget.id);
+            if (securityTarget.action === "DELETE_CUSTOMER") {
+                await deleteCustomerApi(
+                    securityTarget.customer.id
+                );
             }
-            setDeleteTarget(null);
-            setConfirmInput("");
-            fetchDashboardData();
+
+            if (securityTarget.action === "DELETE_ITEM") {
+                await deleteGoldItemApi(
+                    securityTarget.item.id
+                );
+            }
+
+            setSecurityTarget(null);
+
+            await fetchDashboardData();
+
         } catch (err) {
-            alert("Deletion failed. Try again.");
+            console.error("Deletion failed:", err);
+            alert(
+                err.response?.data?.detail ||
+                "Deletion failed. Try again."
+            );
         }
     };
-
     const summary = data?.summary || {};
     const customers = data?.customers || [];
-    console.log(data);
 
-    const filteredCustomers = customers.filter(c =>
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.mobile.includes(searchQuery)
-    );
-    // const searchByType = 
+    const filteredCustomers = customers
+        .map(c => {
+            const hasGold = (c.items || []).length > 0;
+            const hasSilver = (c.silver_items || []).length > 0;
+
+            let matchesAssetFilter = true;
+            if (selectedAssetFilter === "gold") {
+                matchesAssetFilter = hasGold;
+            } else if (selectedAssetFilter === "silver") {
+                matchesAssetFilter = hasSilver;
+            } else if (selectedAssetFilter === "both") {
+                matchesAssetFilter = hasGold && hasSilver;
+            }
+
+            const matchesSearch =
+                c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                c.mobile.includes(searchQuery);
+
+            if (!matchesAssetFilter || !matchesSearch) return null;
+
+            return c;
+        })
+        .filter(Boolean);
+
     return (
         <div className="dashboard-container">
 
@@ -103,6 +145,7 @@ export default function Dashboard() {
                 </div>
             </section>
 
+
             {/* Search Bar */}
             <div className="search-bar-wrapper">
                 <input
@@ -112,10 +155,14 @@ export default function Dashboard() {
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                 />
-                <select name="xyz" id="">
-                    <option value="All">Gold & Silver</option>
-                    <option value="gold">Gold</option>
-                    <option value="silver">Silver</option>
+                <select
+                    className="asset-filter-select"
+                    value={selectedAssetFilter}
+                    onChange={e => setSelectedAssetFilter(e.target.value)}
+                >
+                    <option value="all">Gold & Silver (All)</option>
+                    <option value="gold">Gold Only</option>
+                    <option value="silver">Silver Only</option>
                 </select>
             </div>
 
@@ -123,7 +170,14 @@ export default function Dashboard() {
             <div className="customer-list-wrapper">
                 {filteredCustomers.map((cust) => {
                     const isRisk = cust.totals?.final_difference < 0;
-                    const allItems = [...(cust.items || []), ...(cust.silver_items || [])];
+                    const custFilter = customerItemFilters[cust.id] || (selectedAssetFilter === "gold" || selectedAssetFilter === "silver" ? selectedAssetFilter : "all");
+
+                    let allItems = [...(cust.items || []), ...(cust.silver_items || [])];
+                    if (custFilter === "gold") {
+                        allItems = (cust.items || []);
+                    } else if (custFilter === "silver") {
+                        allItems = (cust.silver_items || []);
+                    }
                     return (
                         <div key={cust.id} className={`customer-card ${isRisk ? "has-risk" : ""}`}>
                             <div className="customer-card-header">
@@ -135,6 +189,29 @@ export default function Dashboard() {
                                     <p className="customer-address">{cust.address}</p>
                                 </div>
                                 <div className="customer-card-actions">
+                                    <div className="customer-item-filter-group">
+                                        <button
+                                            type="button"
+                                            className={`filter-btn ${custFilter === "all" ? "active" : ""}`}
+                                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "all" }))}
+                                        >
+                                            All
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`filter-btn gold-filter-btn ${custFilter === "gold" ? "active" : ""}`}
+                                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold" }))}
+                                        >
+                                            Gold
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`filter-btn silver-filter-btn ${custFilter === "silver" ? "active" : ""}`}
+                                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "silver" }))}
+                                        >
+                                            Silver
+                                        </button>
+                                    </div>
                                     <button
                                         onClick={() => setSelectedCustomerForNewItem(cust.id)}
                                         className="btn-sub btn-add-item"
@@ -142,9 +219,18 @@ export default function Dashboard() {
                                         + Add 2nd/3rd Item
                                     </button>
                                     <button
-                                        onClick={() => setDeleteTarget({ type: 'customer', id: cust.id, name: cust.name })}
+                                        onClick={() =>
+                                            setSecurityTarget({
+                                                action: "DELETE_CUSTOMER",
+                                                customer: cust,
+                                            })
+                                        }
                                         className="btn-sub btn-delete-cust"
-                                        style={{ backgroundColor: '#dc2626', color: '#fff', marginLeft: '8px' }}
+                                        style={{
+                                            backgroundColor: "#dc2626",
+                                            color: "#fff",
+                                            marginLeft: "8px",
+                                        }}
                                     >
                                         Delete Customer
                                     </button>
@@ -175,7 +261,7 @@ export default function Dashboard() {
                                     </thead>
                                     <tbody>
                                         {allItems.map((item) => {
-                                            console.log(item)
+
                                             const isSilver = item.item_type === "silver";
                                             const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
                                             const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
@@ -243,7 +329,22 @@ export default function Dashboard() {
                                     </tbody>
                                 </table>
                             </div>
-
+                            <SecurityPopup
+                                isOpen={!!securityTarget}
+                                action={securityTarget?.action}
+                                title={
+                                    securityTarget?.action === "DELETE_ITEM"
+                                        ? "Delete Item Verification"
+                                        : "Delete Customer Verification"
+                                }
+                                message={
+                                    securityTarget?.action === "DELETE_ITEM"
+                                        ? `Enter the security password to delete ${securityTarget?.item?.item_name}.`
+                                        : `Enter the security password to delete ${securityTarget?.customer?.name}.`
+                                }
+                                onSuccess={handleDeleteSuccess}
+                                onCancel={() => setSecurityTarget(null)}
+                            />
                             {/* Combined Summary Footer */}
                             <div className="combined-summary-footer">
                                 <div className="summary-metric-group">
@@ -311,40 +412,6 @@ export default function Dashboard() {
             )}
 
             {/* 2-Step Verification Delete Modal */}
-            {deleteTarget && (
-                <div className="modal-backdrop">
-                    <div className="modal-container p-6 bg-white rounded-lg shadow-xl max-w-md mx-auto">
-                        <h3 className="text-xl font-bold text-red-600 mb-2">⚠️ 2-Step Deletion Verification</h3>
-                        <p className="text-sm text-gray-700 mb-4">
-                            Are you sure you want to delete <strong>{deleteTarget.name}</strong> ({deleteTarget.type})? This action cannot be undone.
-                        </p>
-                        <label className="block text-xs font-bold text-gray-600 mb-1">
-                            Type <span className="text-red-600">DELETE</span> to confirm:
-                        </label>
-                        <input
-                            type="text"
-                            className="w-full p-2 border-2 border-red-300 rounded mb-4 font-bold text-center"
-                            placeholder="Type DELETE"
-                            value={confirmInput}
-                            onChange={(e) => setConfirmInput(e.target.value)}
-                        />
-                        <div className="flex space-x-2">
-                            <button
-                                onClick={handleDelete}
-                                className="flex-1 bg-red-600 text-white font-bold py-2 rounded hover:bg-red-700"
-                            >
-                                Confirm Delete
-                            </button>
-                            <button
-                                onClick={() => { setDeleteTarget(null); setConfirmInput(""); }}
-                                className="flex-1 bg-gray-300 text-gray-800 font-bold py-2 rounded"
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* Modular Footer Component */}
             <Footer />
