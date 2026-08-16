@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { updateGoldItemApi } from "../../service/customerService";
+import { updateGoldItemApi, getLockersApi } from "../../service/customerService";
 import "./addcustomer/AddCustomer.css";
 
 export default function EditItemModal({ item, onClose, onSuccess }) {
     const { todayGoldRate, todaySilverRate } = useAuth();
+    const [lockers, setLockers] = useState([]);
 
     const isSilver = item.item_type === "silver";
 
@@ -21,6 +22,18 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
         buy_gold_rate: item.buy_gold_rate || "",
         buy_silver_rate: item.buy_silver_rate || ""
     });
+
+    useEffect(() => {
+        const fetchLockers = async () => {
+            try {
+                const data = await getLockersApi();
+                setLockers(data || []);
+            } catch (err) {
+                console.error("Failed to fetch lockers:", err);
+            }
+        };
+        fetchLockers();
+    }, []);
 
     useEffect(() => {
         if (todayGoldRate && !form.buy_gold_rate && !isSilver) {
@@ -205,12 +218,26 @@ export default function EditItemModal({ item, onClose, onSuccess }) {
                     </div>
                     <div className="form-group">
                         <label className="form-label">Locker Location</label>
-                        <input
-                            type="text"
-                            className="form-input"
-                            value={form.locker}
-                            onChange={e => setForm({ ...form, locker: e.target.value })}
-                        />
+                        {lockers.length > 0 ? (
+                            <select
+                                className="form-input"
+                                value={form.locker}
+                                onChange={e => setForm({ ...form, locker: e.target.value })}
+                            >
+                                {lockers.map(l => (
+                                    <option key={l.id} value={l.name}>
+                                        {l.name}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <input
+                                type="text"
+                                className="form-input"
+                                value={form.locker}
+                                onChange={e => setForm({ ...form, locker: e.target.value })}
+                            />
+                        )}
                     </div>
                 </div>
 

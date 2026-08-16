@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, ForeignKey,Date
+from sqlalchemy import Column, Integer, String, Float, ForeignKey,Date, Boolean
 from sqlalchemy.orm import relationship
 from app.config.database import Base
 from datetime import date
@@ -28,7 +28,7 @@ class GoldItem(Base):
     pledge_date = Column(Date, default=date.today) 
     months = Column(Integer, nullable=False)
     actual_loan_amount = Column(Float, nullable=False)
-    locker = Column(String, default="Locker A")
+    locker = Column(String,ForeignKey("locker.id"), default="Locker A")
     buy_gold_rate = Column(Float, nullable=False, default=145000.0)
 
     customer = relationship("Customer", back_populates="gold_items")
@@ -47,7 +47,15 @@ class SilverItem(Base):
     pledge_date = Column(Date, default=date.today) 
     months = Column(Integer, nullable=False)
     actual_loan_amount = Column(Float, nullable=False)
-    locker = Column(String, default="Locker A")
+    locker = Column(String, ForeignKey("locker.id"), default="Locker A")
     buy_silver_rate = Column(Float, nullable=False, default=233000.0)
 
     customer = relationship("Customer", back_populates="silver_items")
+
+class locker(Base):
+    __tablename__ = "locker"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    status = Column(String, nullable=False, default="active")
+    is_activate = Column(Boolean, nullable=False, default=True)

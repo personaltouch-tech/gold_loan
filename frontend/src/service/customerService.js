@@ -30,3 +30,13 @@ export const deleteCustomerApi = async (customerId) => {
     const response = await API.delete(`/customers/${customerId}`);
     return response.data;
 };
+
+export const getLockersApi = async () => {
+    const response = await API.get("/customers/get_locker");
+    return response.data;
+};
+
+export const createLockerApi = async (lockerData) => {
+    const response = await API.post("/customers/create_locker", lockerData);
+    return response.data;
+};

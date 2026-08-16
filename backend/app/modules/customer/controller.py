@@ -556,3 +556,58 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
         },
         "customers": customer_list
     }
+
+def create_locker(db: Session, payload: schema.createLocker):
+    locker = db.query(models.locker).filter(
+        models.locker.name == payload.name.strip()
+    ).first()
+    if not locker:
+        locker = models.locker(
+            name=payload.name.strip(),
+            status=payload.status,
+            is_activate=payload.is_activate
+        )
+        db.add(locker)
+        db.commit()
+        db.refresh(locker)
+    
+    return locker
+
+def get_locker(db: Session):
+    lockers = db.query(models.locker).filter(models.locker.is_activate == True).all()
+    locker_list = []
+    for locker in lockers:
+        locker_list.append({
+            "id": locker.id,
+            "name": locker.name,
+            "status": locker.status,
+            "is_activate": locker.is_activate
+        })
+    print(locker_list)
+    return locker_list
+
+def get_locker_id(db: Session, locker_name: str):
+    locker = db.query(models.locker).filter(models.locker.name == locker_name, models.locker.is_activate == True).first()
+    if not locker:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Locker not found")
+    return locker
+
+def update_locker(db: Session, locker_id: int, payload: schema.createLocker):
+    locker = db.query(models.locker).filter(models.locker.id == locker_id).first()
+    if not locker:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Locker not found")
+    locker.name = payload.name.strip()
+    locker.status = payload.status
+    locker.is_activate = payload.is_activate
+    db.commit()
+    db.refresh(locker)
+    return locker
+
+def delete_locker(db: Session, locker_id: int):
+    locker = db.query(models.locker).filter(models.locker.id == locker_id).first()
+    if not locker:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Locker not found")
+    locker.is_activate = False
+    db.commit()
+    db.refresh(locker)
+    return {"message": "Locker deleted successfully"}

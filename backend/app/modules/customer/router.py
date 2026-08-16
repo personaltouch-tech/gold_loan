@@ -38,3 +38,24 @@ def delete_customer(customer_id: int, db: Session = Depends(get_db)):
 @router.get("/", status_code=status.HTTP_200_OK)
 def get_dashboard_data(today_date: Optional[date] = None, db: Session = Depends(get_db)):
     return controller.fetch_dashboard_summary(db=db, today_date=today_date)
+
+
+@router.post("/create_locker", status_code=status.HTTP_201_CREATED)
+def create_locker(payload: schema.createLocker, db: Session = Depends(get_db)):
+    return controller.create_locker(db=db, payload=payload)
+
+@router.get("/get_locker", status_code=status.HTTP_200_OK)
+def get_locker(db: Session = Depends(get_db)):
+    return controller.get_locker(db=db)
+
+@router.get("/get_locker_id/{locker_name}", status_code=status.HTTP_200_OK)
+def get_locker_id(locker_name: str, db: Session = Depends(get_db)):
+    return controller.get_locker_id(db=db, locker_name=locker_name)
+
+@router.put("/update_locker/{locker_id}", status_code=status.HTTP_200_OK)
+def update_locker(locker_id: int, payload: schema.createLocker, db: Session = Depends(get_db)):
+    return controller.update_locker(db=db, locker_id=locker_id, payload=payload)
+
+@router.delete("/delete_locker/{locker_id}", status_code=status.HTTP_200_OK)
+def delete_locker(locker_id: int, db: Session = Depends(get_db)):
+    return controller.delete_locker(db=db, locker_id=locker_id)

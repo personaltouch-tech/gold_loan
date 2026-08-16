@@ -6,6 +6,7 @@ import "./Navbar.css";
 
 export default function Navbar({
     onAddNewCustomer,
+    onCreateLocker,
     navLinks
 }) {
     const { user, logout } = useAuth();
@@ -63,6 +64,19 @@ export default function Navbar({
             </div>
 
             <div className="header-actions">
+
+                {onCreateLocker && (
+                    <button
+                        onClick={onCreateLocker}
+                        className="btn btn-add"
+                        style={{ backgroundColor: "#2563eb", borderColor: "#1d4ed8" }}
+                    >
+                        <span className="btn-icon">
+                            +
+                        </span>
+                        Create Locker
+                    </button>
+                )}
 
                 {onAddNewCustomer && (
                     <button

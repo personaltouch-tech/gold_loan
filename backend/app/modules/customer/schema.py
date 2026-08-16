@@ -24,4 +24,9 @@ class CustomerCreate(BaseModel):
     name: str
     mobile: str
     address: str
-    gold_item: ItemCreate
+    gold_item: ItemCreate
+
+class createLocker(BaseModel):
+    name: str
+    status: str = "active"
+    is_activate: bool = True

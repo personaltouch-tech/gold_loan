@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { getDashboardDataApi, deleteGoldItemApi, deleteCustomerApi } from "../../service/customerService";
+import { getDashboardDataApi, deleteGoldItemApi, deleteCustomerApi, getLockersApi } from "../../service/customerService";
 import AddCustomer from "../Customer/addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
+import CreateLockerModal from "../../components/Locker/CreateLockerModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import "./Dashboard.css";
@@ -16,10 +17,13 @@ export default function Dashboard() {
     const navigate = useNavigate();
 
     const [data, setData] = useState(null);
+    const [lockers, setLockers] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedAssetFilter, setSelectedAssetFilter] = useState("all");
+    const [selectedLockerFilter, setSelectedLockerFilter] = useState("all");
     const [customerItemFilters, setCustomerItemFilters] = useState({}); // { [customerId]: 'all' | 'gold' | 'silver' }
     const [showAddModal, setShowAddModal] = useState(false);
+    const [showCreateLockerModal, setShowCreateLockerModal] = useState(false);
     const [selectedCustomerForNewItem, setSelectedCustomerForNewItem] = useState(null);
     const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
 
@@ -44,8 +48,9 @@ export default function Dashboard() {
     const fetchDashboardData = async () => {
         try {
             const res = await getDashboardDataApi(simulationDate);
-
             setData(res);
+            const lockerRes = await getLockersApi();
+            setLockers(lockerRes || []);
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
         }
@@ -88,8 +93,15 @@ export default function Dashboard() {
 
     const filteredCustomers = customers
         .map(c => {
-            const hasGold = (c.items || []).length > 0;
-            const hasSilver = (c.silver_items || []).length > 0;
+            let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
+
+            if (selectedLockerFilter !== "all") {
+                allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
+                if (allCustomerItems.length === 0) return null;
+            }
+
+            const hasGold = allCustomerItems.some(i => i.item_type === "gold" || !i.item_type);
+            const hasSilver = allCustomerItems.some(i => i.item_type === "silver");
 
             let matchesAssetFilter = true;
             if (selectedAssetFilter === "gold") {
@@ -114,7 +126,10 @@ export default function Dashboard() {
         <div className="dashboard-container">
 
             {/* Modular Navbar Component */}
-            <Navbar onAddNewCustomer={() => setShowAddModal(true)} />
+            <Navbar
+                onAddNewCustomer={() => setShowAddModal(true)}
+                onCreateLocker={() => setShowCreateLockerModal(true)}
+            />
 
 
             {/* Summary Cards */}
@@ -164,6 +179,18 @@ export default function Dashboard() {
                     <option value="gold">Gold Only</option>
                     <option value="silver">Silver Only</option>
                 </select>
+                <select
+                    className="asset-filter-select"
+                    value={selectedLockerFilter}
+                    onChange={e => setSelectedLockerFilter(e.target.value)}
+                >
+                    <option value="all">All Lockers</option>
+                    {lockers.map(l => (
+                        <option key={l.id} value={l.name}>
+                            {l.name}
+                        </option>
+                    ))}
+                </select>
             </div>
 
             {/* Customer List */}
@@ -173,10 +200,13 @@ export default function Dashboard() {
                     const custFilter = customerItemFilters[cust.id] || (selectedAssetFilter === "gold" || selectedAssetFilter === "silver" ? selectedAssetFilter : "all");
 
                     let allItems = [...(cust.items || []), ...(cust.silver_items || [])];
+                    if (selectedLockerFilter !== "all") {
+                        allItems = allItems.filter(item => item.locker === selectedLockerFilter);
+                    }
                     if (custFilter === "gold") {
-                        allItems = (cust.items || []);
+                        allItems = allItems.filter(item => item.item_type === "gold" || !item.item_type);
                     } else if (custFilter === "silver") {
-                        allItems = (cust.silver_items || []);
+                        allItems = allItems.filter(item => item.item_type === "silver");
                     }
                     return (
                         <div key={cust.id} className={`customer-card ${isRisk ? "has-risk" : ""}`}>
@@ -376,6 +406,18 @@ export default function Dashboard() {
             </div>
 
             {/* Modals */}
+            {showCreateLockerModal && (
+                <div className="modal-backdrop">
+                    <div className="modal-container">
+                        <button onClick={() => setShowCreateLockerModal(false)} className="modal-close-btn">✕</button>
+                        <CreateLockerModal
+                            onClose={() => setShowCreateLockerModal(false)}
+                            onSuccess={() => { setShowCreateLockerModal(false); fetchDashboardData(); }}
+                        />
+                    </div>
+                </div>
+            )}
+
             {showAddModal && (
                 <div className="modal-backdrop">
                     <div className="modal-container">

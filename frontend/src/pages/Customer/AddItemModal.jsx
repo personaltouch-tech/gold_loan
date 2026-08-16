@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { addItemToCustomerApi } from "../../service/customerService";
+import { addItemToCustomerApi, getLockersApi } from "../../service/customerService";
 import "./addcustomer/AddCustomer.css";
 
 export default function AddItemModal({ customerId, onClose, onSuccess }) {
     const { todayGoldRate, todaySilverRate } = useAuth();
+    const [lockers, setLockers] = useState([]);
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
     const [item, setItem] = useState({
@@ -20,6 +21,21 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
         buy_gold_rate: "",
         buy_silver_rate: ""
     });
+
+    useEffect(() => {
+        const fetchLockers = async () => {
+            try {
+                const data = await getLockersApi();
+                setLockers(data || []);
+                if (data && data.length > 0) {
+                    setItem(prev => ({ ...prev, locker: data[0].name }));
+                }
+            } catch (err) {
+                console.error("Failed to fetch lockers:", err);
+            }
+        };
+        fetchLockers();
+    }, []);
 
     useEffect(() => {
         setItem(prev => ({
@@ -225,12 +241,26 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
                     </div>
                     <div className="form-group">
                         <label className="form-label">Locker Location</label>
-                        <input
-                            type="text"
-                            className="form-input"
-                            value={item.locker}
-                            onChange={e => setItem({ ...item, locker: e.target.value })}
-                        />
+                        {lockers.length > 0 ? (
+                            <select
+                                className="form-input"
+                                value={item.locker}
+                                onChange={e => setItem({ ...item, locker: e.target.value })}
+                            >
+                                {lockers.map(l => (
+                                    <option key={l.id} value={l.name}>
+                                        {l.name}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <input
+                                type="text"
+                                className="form-input"
+                                value={item.locker}
+                                onChange={e => setItem({ ...item, locker: e.target.value })}
+                            />
+                        )}
                     </div>
                 </div>
 
