@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { verifySettingsAccessApi } from "../../service/securityApi";
+import "./SettingsAccessPopup.css";
 
 export default function SettingsAccessPopup({
     isOpen,
@@ -25,8 +26,9 @@ export default function SettingsAccessPopup({
     }
 
     const handleVerify = async () => {
-        if (!goldRate.trim()) {
-            setError("Please enter today's gold rate.");
+        const numericRate = parseFloat(goldRate);
+        if (!goldRate.trim() || isNaN(numericRate)) {
+            setError("Please enter a valid numeric Gold Rate.");
             return;
         }
 
@@ -34,9 +36,7 @@ export default function SettingsAccessPopup({
             setLoading(true);
             setError("");
 
-            const result = await verifySettingsAccessApi(
-                parseFloat(goldRate)
-            );
+            const result = await verifySettingsAccessApi(numericRate);
 
             if (result.verified) {
                 onSuccess();
@@ -45,11 +45,8 @@ export default function SettingsAccessPopup({
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
-                "Invalid password."
+                "Incorrect Gold Rate / Password."
             );
-            if (onCancel) {
-                onCancel();
-            }
         } finally {
             setLoading(false);
         }
@@ -57,45 +54,25 @@ export default function SettingsAccessPopup({
 
     return (
         <div className="modal-backdrop">
-            <div
-                className="modal-container"
-                style={{
-                    maxWidth: "420px",
-                    width: "90%",
-                    padding: "24px",
-                }}
-            >
-                <h3
-                    style={{
-                        fontSize: "20px",
-                        fontWeight: "700",
-                        marginBottom: "8px",
-                    }}
-                >
-                    🔐 Settings Verification
+            <div className="security-popup-container">
+                <div className="security-header-shield">
+                    <svg className="security-popup-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                </div>
+
+                <h3 className="security-popup-title">
+                    Settings Verification
                 </h3>
 
-                <p
-                    style={{
-                        fontSize: "14px",
-                        color: "#555",
-                        marginBottom: "18px",
-                    }}
-                >
+                <p className="security-popup-message">
                     Enter password to open Settings.
                 </p>
 
-                <div
-                    style={{
-                        position: "relative",
-                    }}
-                >
+                <div className="security-popup-input-container">
                     <input
-                        type={
-                            showRate
-                                ? "text"
-                                : "password"
-                        }
+                        type={showRate ? "text" : "password"}
                         value={goldRate}
                         onChange={(e) => {
                             setGoldRate(e.target.value);
@@ -108,73 +85,37 @@ export default function SettingsAccessPopup({
                         }}
                         placeholder="Enter Password"
                         autoFocus
-                        style={{
-                            width: "100%",
-                            boxSizing: "border-box",
-                            padding: "12px 45px 12px 12px",
-                            border: error
-                                ? "2px solid #ef4444"
-                                : "2px solid #d4af37",
-                            borderRadius: "6px",
-                        }}
+                        className={`security-popup-input ${error ? "error" : ""}`}
                     />
 
                     <button
                         type="button"
-                        onClick={() =>
-                            setShowRate(
-                                (prev) => !prev
-                            )
-                        }
-                        style={{
-                            position: "absolute",
-                            right: "10px",
-                            top: "50%",
-                            transform:
-                                "translateY(-50%)",
-                            border: "none",
-                            background: "transparent",
-                            cursor: "pointer",
-                            fontSize: "18px",
-                        }}
+                        onClick={() => setShowRate((prev) => !prev)}
+                        className="security-popup-toggle-password"
                     >
                         {showRate ? "🙈" : "👁️"}
                     </button>
                 </div>
 
                 {error && (
-                    <p
-                        style={{
-                            color: "#ef4444",
-                            marginTop: "8px",
-                            fontSize: "13px",
-                            fontWeight: "600",
-                        }}
-                    >
-                        {error}
-                    </p>
+                    <div className="security-popup-error-wrapper">
+                        <svg className="security-popup-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                        <p className="security-popup-error">
+                            {error}
+                        </p>
+                    </div>
                 )}
 
-                <div
-                    style={{
-                        display: "flex",
-                        gap: "10px",
-                        marginTop: "18px",
-                    }}
-                >
+                <div className="security-popup-actions">
                     <button
                         type="button"
                         onClick={handleVerify}
                         disabled={loading}
-                        style={{
-                            flex: 1,
-                            padding: "10px",
-                            border: "none",
-                            borderRadius: "6px",
-                            background: "#d4af37",
-                            fontWeight: "700",
-                            cursor: "pointer",
-                        }}
+                        className="security-popup-btn security-popup-btn-verify"
                     >
                         {loading ? "Checking..." : "Verify"}
                     </button>
@@ -183,15 +124,7 @@ export default function SettingsAccessPopup({
                         type="button"
                         onClick={onCancel}
                         disabled={loading}
-                        style={{
-                            flex: 1,
-                            padding: "10px",
-                            border: "none",
-                            borderRadius: "6px",
-                            background: "#d1d5db",
-                            fontWeight: "700",
-                            cursor: "pointer",
-                        }}
+                        className="security-popup-btn security-popup-btn-cancel"
                     >
                         Cancel
                     </button>

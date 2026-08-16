@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { getDashboardDataApi, deleteGoldItemApi, deleteCustomerApi, getLockersApi } from "../../service/customerService";
-import AddCustomer from "../Customer/addcustomer/AddCustomer";
+import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
 import CreateLockerModal from "../../components/Locker/CreateLockerModal";
@@ -60,31 +60,73 @@ export default function Dashboard() {
         fetchDashboardData();
     }, []);
 
-    const handleDeleteSuccess = async () => {
+    const handleSecuritySuccess = async () => {
         if (!securityTarget) return;
 
         try {
+            // =========================
+            // ADD CUSTOMER
+            // =========================
+            if (securityTarget.action === "ADD_CUSTOMER") {
+                setSecurityTarget(null);
+                setShowAddModal(true);
+                return;
+            }
+
+            // =========================
+            // ADD ITEM
+            // =========================
+            if (securityTarget.action === "ADD_ITEM") {
+                const customerId = securityTarget.customer.id;
+
+                setSecurityTarget(null);
+                setSelectedCustomerForNewItem(customerId);
+                return;
+            }
+
+            // =========================
+            // EDIT ITEM
+            // =========================
+            if (securityTarget.action === "EDIT_ITEM") {
+                const item = securityTarget.item;
+
+                setSecurityTarget(null);
+                setSelectedItemForEdit(item);
+                return;
+            }
+
+            // =========================
+            // DELETE CUSTOMER
+            // =========================
             if (securityTarget.action === "DELETE_CUSTOMER") {
                 await deleteCustomerApi(
                     securityTarget.customer.id
                 );
+
+                setSecurityTarget(null);
+                await fetchDashboardData();
+                return;
             }
 
+            // =========================
+            // DELETE ITEM
+            // =========================
             if (securityTarget.action === "DELETE_ITEM") {
                 await deleteGoldItemApi(
                     securityTarget.item.id
                 );
+
+                setSecurityTarget(null);
+                await fetchDashboardData();
+                return;
             }
 
-            setSecurityTarget(null);
-
-            await fetchDashboardData();
-
         } catch (err) {
-            console.error("Deletion failed:", err);
+            console.error("Security action failed:", err);
+
             alert(
                 err.response?.data?.detail ||
-                "Deletion failed. Try again."
+                "Action failed. Try again."
             );
         }
     };
@@ -129,8 +171,10 @@ export default function Dashboard() {
             <Navbar
                 onAddNewCustomer={() => setShowAddModal(true)}
                 onCreateLocker={() => setShowCreateLockerModal(true)}
+                onSecurityAction={(target) =>
+                    setSecurityTarget(target)
+                }
             />
-
 
             {/* Summary Cards */}
             <section className="metric-grid">
@@ -243,7 +287,12 @@ export default function Dashboard() {
                                         </button>
                                     </div>
                                     <button
-                                        onClick={() => setSelectedCustomerForNewItem(cust.id)}
+                                        onClick={() =>
+                                            setSecurityTarget({
+                                                action: "ADD_ITEM",
+                                                customer: cust,
+                                            })
+                                        }
                                         className="btn-sub btn-add-item"
                                     >
                                         + Add 2nd/3rd Item
@@ -335,19 +384,29 @@ export default function Dashboard() {
                                                         ₹{currentValue.toLocaleString("en-IN")}
                                                         <br />
                                                         <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                            (@ ₹{Number(todayRate).toLocaleString("en-IN")}/10g)
+                                                            (@ ₹{Number(todayRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
                                                         </span>
                                                     </td>
                                                     <td className="locker-cell">{item.locker}</td>
                                                     <td className="action-cell">
                                                         <button
-                                                            onClick={() => setSelectedItemForEdit(item)}
+                                                            onClick={() =>
+                                                                setSecurityTarget({
+                                                                    action: "EDIT_ITEM",
+                                                                    item: item,
+                                                                })
+                                                            }
                                                             className="btn-action btn-edit-item"
                                                         >
                                                             Edit
                                                         </button>
                                                         <button
-                                                            onClick={() => setDeleteTarget({ type: 'item', id: item.id, name: item.item_name })}
+                                                            onClick={() =>
+                                                                setSecurityTarget({
+                                                                    action: "DELETE_ITEM",
+                                                                    item: item,
+                                                                })
+                                                            }
                                                             className="btn-action btn-delete-item"
                                                         >
                                                             Delete
@@ -362,17 +421,30 @@ export default function Dashboard() {
                             <SecurityPopup
                                 isOpen={!!securityTarget}
                                 action={securityTarget?.action}
-                                title={
-                                    securityTarget?.action === "DELETE_ITEM"
-                                        ? "Delete Item Verification"
-                                        : "Delete Customer Verification"
-                                }
+
+                                title="Security Password Verification"
+
                                 message={
-                                    securityTarget?.action === "DELETE_ITEM"
-                                        ? `Enter the security password to delete ${securityTarget?.item?.item_name}.`
-                                        : `Enter the security password to delete ${securityTarget?.customer?.name}.`
+                                    securityTarget?.action === "ADD_CUSTOMER"
+                                        ? "Enter your security password to add a new customer."
+
+                                        : securityTarget?.action === "ADD_ITEM"
+                                            ? `Enter your security password to add an item for ${securityTarget?.customer?.name}.`
+
+                                            : securityTarget?.action === "EDIT_ITEM"
+                                                ? `Enter your security password to edit ${securityTarget?.item?.item_name}.`
+
+                                                : securityTarget?.action === "DELETE_CUSTOMER"
+                                                    ? `Enter your security password to delete ${securityTarget?.customer?.name}.`
+
+                                                    : securityTarget?.action === "DELETE_ITEM"
+                                                        ? `Enter your security password to delete ${securityTarget?.item?.item_name}.`
+
+                                                        : "Enter your security password to continue."
                                 }
-                                onSuccess={handleDeleteSuccess}
+
+                                onSuccess={handleSecuritySuccess}
+
                                 onCancel={() => setSecurityTarget(null)}
                             />
                             {/* Combined Summary Footer */}
@@ -453,7 +525,15 @@ export default function Dashboard() {
                 </div>
             )}
 
-            {/* 2-Step Verification Delete Modal */}
+            {/* 2-Step Verification Modal */}
+            {securityTarget && (
+                <SecurityPopup
+                    isOpen={!!securityTarget}
+                    action={securityTarget.action}
+                    onSuccess={handleSecuritySuccess}
+                    onCancel={() => setSecurityTarget(null)}
+                />
+            )}
 
             {/* Modular Footer Component */}
             <Footer />

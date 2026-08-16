@@ -50,6 +50,9 @@ share/python-wheels/
 *.egg
 MANIFEST
 alembic/
+alembic.ini
+backend/alembic.ini
+
 
 # Environment configurations & local settings
 .env

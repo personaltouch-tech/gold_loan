@@ -126,10 +126,11 @@ def verify_security_action(
     )
 
     if not setting:
-        raise HTTPException(
-            status_code=404,
-            detail="Security setting not configured"
-        )
+        # Default behavior: Protection OFF if not configured yet
+        return {
+            "verified": True,
+            "action": action
+        }
 
     # Protection OFF → no password required
     if not setting.is_enabled:

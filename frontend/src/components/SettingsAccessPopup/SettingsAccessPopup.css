@@ -1,0 +1,329 @@
+/* SettingsAccessPopup Premium Rolex Emerald Theme Styles */
+
+.security-popup-container {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: linear-gradient(135deg, rgba(13, 23, 21, 0.9) 0%, rgba(8, 15, 13, 0.95) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 12px;
+  padding: 3rem 2.25rem;
+  box-shadow: 
+    0 25px 50px -12px rgba(0, 0, 0, 0.75),
+    0 0 40px rgba(197, 160, 40, 0.08);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  animation: modalEntrance 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #f3f6f5;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Light theme support */
+[data-theme="light"] .security-popup-container {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.95) 100%);
+  border-color: rgba(197, 160, 40, 0.45);
+  box-shadow: 
+    0 20px 40px rgba(15, 23, 42, 0.1),
+    0 0 30px rgba(197, 160, 40, 0.05);
+  color: #0f172a;
+}
+
+/* Decorative Gold Ambient Glow */
+.security-popup-container::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(197, 160, 40, 0.04) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Lock Icon Header Container */
+.security-header-shield {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  background: radial-gradient(circle, rgba(197, 160, 40, 0.15) 0%, rgba(197, 160, 40, 0.02) 100%);
+  border: 1.5px solid rgba(197, 160, 40, 0.45);
+  border-radius: 50%;
+  margin-bottom: 1.5rem;
+  z-index: 1;
+  box-shadow: 0 0 20px rgba(197, 160, 40, 0.15);
+  animation: pulseGold 2.5s infinite;
+}
+
+.security-popup-lock-icon {
+  width: 26px;
+  height: 26px;
+  color: #e6c666;
+  stroke-width: 2;
+  transition: transform 0.3s ease;
+}
+
+.security-header-shield:hover .security-popup-lock-icon {
+  transform: scale(1.1) rotate(-5deg);
+}
+
+/* Typography styling */
+.security-popup-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-white, #f3f6f5);
+  margin: 0 0 0.5rem 0;
+  text-align: center;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  z-index: 1;
+  background: linear-gradient(135deg, #f3f6f5 30%, #e6c666 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="light"] .security-popup-title {
+  background: linear-gradient(135deg, #0f172a 30%, #b8860b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.security-popup-message {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.8rem;
+  color: var(--text-muted, #7ca196);
+  line-height: 1.6;
+  margin: 0 0 2.25rem 0;
+  text-align: center;
+  font-weight: 500;
+  max-width: 90%;
+  z-index: 1;
+}
+
+[data-theme="light"] .security-popup-message {
+  color: #475569;
+}
+
+/* Modern Centered Passcode Input Field */
+.security-popup-input-container {
+  position: relative;
+  width: 100%;
+  margin-bottom: 1.5rem;
+  z-index: 1;
+}
+
+.security-popup-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1rem 3.5rem 1rem 1.5rem;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  background-color: rgba(5, 8, 7, 0.6);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 6px;
+  color: #ffffff;
+  text-align: center;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  letter-spacing: 4px;
+}
+
+[data-theme="light"] .security-popup-input {
+  background-color: rgba(248, 250, 252, 0.8);
+  border-color: rgba(197, 160, 40, 0.3);
+  color: #0f172a;
+}
+
+.security-popup-input::placeholder {
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  color: rgba(124, 161, 150, 0.5);
+  font-weight: 400;
+}
+
+[data-theme="light"] .security-popup-input::placeholder {
+  color: rgba(71, 85, 105, 0.5);
+}
+
+.security-popup-input:focus {
+  outline: none;
+  border-color: var(--gold-primary, #c5a028);
+  box-shadow: 
+    0 0 0 1px var(--gold-primary, #c5a028),
+    0 0 20px rgba(197, 160, 40, 0.12);
+  background-color: rgba(24, 45, 41, 0.45);
+}
+
+[data-theme="light"] .security-popup-input:focus {
+  background-color: #ffffff;
+  box-shadow: 
+    0 0 0 1px var(--gold-primary, #b8860b),
+    0 0 15px rgba(197, 160, 40, 0.1);
+}
+
+.security-popup-input.error {
+  border-color: var(--risk, #c84b31) !important;
+  box-shadow: 0 0 15px rgba(200, 75, 49, 0.25) !important;
+}
+
+.security-popup-toggle-password {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 1.15rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted, #7ca196);
+  transition: all 0.2s ease;
+}
+
+.security-popup-toggle-password:hover {
+  color: var(--gold-light, #e6c666);
+  transform: translateY(-50%) scale(1.1);
+}
+
+/* Styled Alert/Error Box */
+.security-popup-error-wrapper {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(200, 75, 49, 0.08);
+  border: 1px solid rgba(200, 75, 49, 0.2);
+  border-radius: 6px;
+  padding: 0.65rem;
+  margin-bottom: 1.5rem;
+  box-sizing: border-box;
+  animation: shake 0.35s ease-in-out;
+  z-index: 1;
+}
+
+[data-theme="light"] .security-popup-error-wrapper {
+  background-color: rgba(220, 38, 38, 0.06);
+  border-color: rgba(220, 38, 38, 0.2);
+}
+
+.security-popup-error-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--risk, #c84b31);
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.security-popup-error {
+  font-family: 'Montserrat', sans-serif;
+  color: var(--risk, #c84b31);
+  font-size: 0.775rem;
+  font-weight: 600;
+  margin: 0;
+  text-align: left;
+}
+
+/* Actions styling */
+.security-popup-actions {
+  display: flex;
+  gap: 0.85rem;
+  width: 100%;
+  z-index: 1;
+}
+
+.security-popup-btn {
+  flex: 1;
+  padding: 0.9rem 1.5rem;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+}
+
+.security-popup-btn-verify {
+  background: linear-gradient(135deg, var(--gold-dark, #8e6c10) 0%, var(--gold-primary, #c5a028) 100%);
+  color: #ffffff;
+  border-color: rgba(212, 175, 55, 0.3);
+  box-shadow: 0 4px 15px rgba(197, 160, 40, 0.15);
+}
+
+.security-popup-btn-verify:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--gold-primary, #c5a028) 0%, var(--gold-light, #e6c666) 100%);
+  box-shadow: 
+    0 6px 20px rgba(197, 160, 40, 0.25),
+    0 0 10px rgba(197, 160, 40, 0.1);
+  transform: translateY(-2px);
+}
+
+.security-popup-btn-verify:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.security-popup-btn-verify:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.security-popup-btn-cancel {
+  background-color: transparent;
+  border: 1px solid var(--emerald-border, rgba(212, 175, 55, 0.15));
+  color: var(--text-muted, #7ca196);
+}
+
+.security-popup-btn-cancel:hover {
+  border-color: var(--danger, #b22222);
+  color: var(--danger, #b22222);
+  background-color: var(--danger-bg, rgba(178, 34, 34, 0.08));
+  transform: translateY(-2px);
+}
+
+.security-popup-btn-cancel:active {
+  transform: translateY(0);
+}
+
+/* Animations */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+@keyframes pulseGold {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(197, 160, 40, 0.15);
+    border-color: rgba(197, 160, 40, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(197, 160, 40, 0.35);
+    border-color: rgba(197, 160, 40, 0.8);
+  }
+}
+
+@keyframes modalEntrance {
+  from {
+    transform: translateY(20px) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
