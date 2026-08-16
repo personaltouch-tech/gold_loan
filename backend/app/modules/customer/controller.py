@@ -7,6 +7,23 @@ from app.calculations.gold_calc import calculate_gold_loan
 from app.calculations.silver_calc import calculate_silver_loan
 
 
+def get_locker_by_name(db: Session, locker_name: str):
+    if not locker_name:
+        locker_name = "Locker A"
+
+    locker = db.query(models.locker).filter(
+        models.locker.name == locker_name.strip(),
+        models.locker.is_activate == True
+    ).first()
+
+    if not locker:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Locker '{locker_name}' not found"
+        )
+
+    return locker
+
 def create_customer_with_item(
     db: Session,
     payload: schema.CustomerCreate
@@ -39,6 +56,7 @@ def create_customer_with_item(
     # ==========================================
 
     item = payload.gold_item
+    selected_locker = get_locker_by_name(db, item.locker)
 
     item_pledge_date = (
         item.pledge_date
@@ -110,8 +128,7 @@ def create_customer_with_item(
 
             actual_loan_amount=item.actual_loan_amount,
 
-            locker=item.locker or "Locker A",
-
+            locker_id=selected_locker.id,
             buy_silver_rate=item_buy_silver_rate
         )
 
@@ -172,7 +189,7 @@ def create_customer_with_item(
 
             actual_loan_amount=item.actual_loan_amount,
 
-            locker=item.locker or "Locker A",
+            locker_id=selected_locker.id,
 
             buy_gold_rate=item_buy_gold_rate
         )
@@ -221,6 +238,7 @@ def add_item_to_existing_customer(
         if item.months is not None
         else 12
     )
+    selected_locker = get_locker_by_name(db, item.locker)
 
     # =========================
     # SILVER ITEM
@@ -271,7 +289,7 @@ def add_item_to_existing_customer(
             pledge_date=item_pledge_date,
             months=item_months,
             actual_loan_amount=item.actual_loan_amount,
-            locker=item.locker or "Locker A",
+            locker_id=selected_locker.id,
             buy_silver_rate=item_buy_silver_rate
         )
 
@@ -321,7 +339,7 @@ def add_item_to_existing_customer(
             pledge_date=item_pledge_date,
             months=item_months,
             actual_loan_amount=item.actual_loan_amount,
-            locker=item.locker or "Locker A",
+            locker_id=selected_locker.id,
             buy_gold_rate=item_buy_gold_rate
         )
 
@@ -359,8 +377,9 @@ def update_customer_item(db: Session, item_id: int, payload: schema.ItemCreate):
         item.pledge_date = payload.pledge_date
     item.months = payload.months
     item.actual_loan_amount = payload.actual_loan_amount
-    item.locker = payload.locker
-    
+    selected_locker = get_locker_by_name(db, payload.locker)
+    item.locker_id = selected_locker.id    
+
     if isinstance(item, models.GoldItem) and payload.buy_gold_rate is not None:
         item.buy_gold_rate = payload.buy_gold_rate
     elif isinstance(item, models.SilverItem) and payload.buy_silver_rate is not None:
@@ -470,7 +489,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "pledge_date": formatted_pledge_date,
                 "months": g.months,
                 "actual_loan_amount": g.actual_loan_amount,
-                "locker": g.locker,
+                "locker": g.locker.name if g.locker else None,
                 "buy_gold_rate": g.buy_gold_rate,
                 "calculations": calc
             })
@@ -515,7 +534,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "pledge_date": formatted_pledge_date,
                 "months": s.months,
                 "actual_loan_amount": s.actual_loan_amount,
-                "locker": s.locker,
+                "locker": s.locker.name if s.locker else None,
                 "buy_silver_rate": buy_rate,
                 "calculations": calc
             })
@@ -583,7 +602,6 @@ def get_locker(db: Session):
             "status": locker.status,
             "is_activate": locker.is_activate
         })
-    print(locker_list)
     return locker_list
 
 def get_locker_id(db: Session, locker_name: str):

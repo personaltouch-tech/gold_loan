@@ -8,6 +8,7 @@ from app.config.database import Base
 from alembic import context
 from sqlalchemy import create_engine
 from app.modules.auth.models import *
+from app.modules.user.models import *
 from app.modules.customer.models import *
 from app.modules.security.models import *
 
