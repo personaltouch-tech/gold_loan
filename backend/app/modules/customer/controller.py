@@ -582,8 +582,7 @@ def get_locker(db: Session):
             "name": locker.name,
             "status": locker.status,
             "is_activate": locker.is_activate
-        })
-    print(locker_list)
+        })  
     return locker_list
 
 def get_locker_id(db: Session, locker_name: str):

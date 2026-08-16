@@ -104,14 +104,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess }) {
 
             onSuccess();
         } catch (err) {
-            let errorMsg = "Error adding item. Check inputs.";
-            const detail = err.response?.data?.detail;
-            if (typeof detail === "string") {
-                errorMsg = detail;
-            } else if (Array.isArray(detail)) {
-                errorMsg = detail.map(d => `${d.loc.slice(-1)}: ${d.msg}`).join("\n");
-            }
-            alert(`Error Adding Item:\n${errorMsg}`);
+            alert("Error adding item. Check server logs.");
         }
     };
     console.log("Gold Rate:", todayGoldRate);

@@ -30,7 +30,7 @@ class GoldItem(Base):
     actual_loan_amount = Column(Float, nullable=False)
     locker = Column(String,ForeignKey("locker.id"), default="Locker A")
     buy_gold_rate = Column(Float, nullable=False, default=145000.0)
-
+    is_privet = Column(Boolean, default=False)
     customer = relationship("Customer", back_populates="gold_items")
 
 class SilverItem(Base):
@@ -49,6 +49,7 @@ class SilverItem(Base):
     actual_loan_amount = Column(Float, nullable=False)
     locker = Column(String, ForeignKey("locker.id"), default="Locker A")
     buy_silver_rate = Column(Float, nullable=False, default=233000.0)
+    is_privet = Column(Boolean, default=False)
 
     customer = relationship("Customer", back_populates="silver_items")
 
@@ -59,3 +60,4 @@ class locker(Base):
     name = Column(String, nullable=False)
     status = Column(String, nullable=False, default="active")
     is_activate = Column(Boolean, nullable=False, default=True)
+    is_privet = Column(Boolean, default=False)    
