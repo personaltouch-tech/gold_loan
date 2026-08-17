@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
     getSecuritySettingsApi,
     updateSecuritySettingApi,
 } from "../../service/securityApi";
 import Navbar from "../../components/Navbar/Navbar";
 import "./Settings.css";
+
 
 
 
@@ -343,6 +345,29 @@ export default function Settings() {
 
                 )}
 
+
+                {/* =====================================
+                    SECURE FOLDER SECTION
+                ===================================== */}
+                <div className="settings-section" style={{ marginBottom: "2rem" }}>
+                    <div className="security-card" style={{ width: "100%", padding: "24px", borderRadius: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "rgba(124, 58, 237, 0.08)", border: "1px solid #7c3aed" }}>
+                        <div>
+                            <h2 style={{ margin: 0, color: "#7c3aed", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                                🔒 Secure Folder
+                            </h2>
+                            <p style={{ margin: "4px 0 0 0", color: "#9ca3af" }}>
+                                Access protected private customer & pledged item records.
+                            </p>
+                        </div>
+                        <Link
+                            to="/secure-folder"
+                            className="btn btn-add"
+                            style={{ textDecoration: "none", backgroundColor: "#7c3aed", borderColor: "#6d28d9", fontWeight: "bold" }}
+                        >
+                            Open Secure Folder →
+                        </Link>
+                    </div>
+                </div>
 
                 {/* =====================================
                     SECURITY SECTION

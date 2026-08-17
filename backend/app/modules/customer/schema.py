@@ -31,3 +31,7 @@ class createLocker(BaseModel):
     name: str
     status: str = "active"
     is_activate: bool = True
+
+class SilverPriceVerify(BaseModel):
+    silver_price: float
+

@@ -7,6 +7,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import Login from "./pages/Login/Login.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Settings from "./pages/Settings/Settings.jsx";
+import SecureFolder from "./pages/SecureFolder/SecureFolder.jsx";
 import SettingsAccessRoute from "./components/SettingsAccessRoute/SettingsAccessRoute";
 export default function App() {
     return (
@@ -20,6 +21,7 @@ export default function App() {
                         {/* Protected Routes */}
                         <Route element={<ProtectedRoute />}>
                             <Route path="/dashboard" element={<Dashboard />} />
+                            <Route path="/secure-folder" element={<SecureFolder />} />
                             <Route element={<SettingsAccessRoute />}>
                                 <Route
                                     path="/settings"
@@ -32,4 +34,4 @@ export default function App() {
             </AuthProvider>
         </ThemeProvider>
     );
-}
+}
