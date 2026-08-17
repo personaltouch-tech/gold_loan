@@ -16,6 +16,7 @@ class ItemCreate(BaseModel):
     locker: str = "Locker A"
     buy_gold_rate: Optional[float] = None
     buy_silver_rate: Optional[float] = None
+    is_privet: Optional[bool] = False
 
 # Alias for backwards compatibility if needed
 GoldItemCreate = ItemCreate
@@ -30,3 +31,7 @@ class createLocker(BaseModel):
     name: str
     status: str = "active"
     is_activate: bool = True
+
+class SilverPriceVerify(BaseModel):
+    silver_price: float
+

@@ -40,3 +40,14 @@ export const createLockerApi = async (lockerData) => {
     const response = await API.post("/customers/create_locker", lockerData);
     return response.data;
 };
+
+export const getPrivetDashboardDataApi = async (todayDate) => {
+    const url = todayDate ? `/customers/privet_customers?today_date=${todayDate}` : "/customers/privet_customers";
+    const response = await API.get(url);
+    return response.data;
+};
+
+export const verifySilverPriceApi = async (silverPrice) => {
+    const response = await API.post("/customers/verify_silver_price", { silver_price: parseFloat(silverPrice) });
+    return response.data;
+};

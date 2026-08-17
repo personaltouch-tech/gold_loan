@@ -4,7 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { createCustomerApi, getLockersApi } from "../../service/customerService";
 import "./AddCustomer.css";
 
-export default function AddCustomer({ onComplete }) {
+export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     const [lockers, setLockers] = useState([]);
     const { todayGoldRate, todaySilverRate } = useAuth();
 
@@ -23,8 +23,10 @@ export default function AddCustomer({ onComplete }) {
         actual_loan_amount: "",
         locker: "Locker A",
         buy_gold_rate: "",
-        buy_silver_rate: ""
+        buy_silver_rate: "",
+        is_privet: isSecureFolder ? true : false
     });
+
 
     useEffect(() => {
         const fetchLockers = async () => {
@@ -106,7 +108,8 @@ export default function AddCustomer({ onComplete }) {
                     actual_loan_amount: finalLoan,
                     locker: form.locker || "Locker A",
                     buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
-                    buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000
+                    buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
+                    is_privet: isSecureFolder ? true : Boolean(form.is_privet)
                 }
             });
 
@@ -308,7 +311,23 @@ export default function AddCustomer({ onComplete }) {
                     </div>
                 </div>
 
+                <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "1rem", marginBottom: "1rem" }}>
+                    <input
+                        type="checkbox"
+                        id="addCustomerIsPrivet"
+                        checked={isSecureFolder ? true : Boolean(form.is_privet)}
+                        disabled={isSecureFolder}
+                        onChange={e => !isSecureFolder && setForm({ ...form, is_privet: e.target.checked })}
+                        style={{ width: "18px", height: "18px", cursor: isSecureFolder ? "default" : "pointer" }}
+                    />
+                    <label htmlFor="addCustomerIsPrivet" className="form-label" style={{ marginBottom: 0, cursor: isSecureFolder ? "default" : "pointer" }}>
+                        Is old Customer {isSecureFolder && <span style={{ color: "#7c3aed", fontWeight: "bold" }}>(Private Record — Secure Folder)</span>}
+                    </label>
+                </div>
+
+
                 <button type="submit" className="btn-submit-gold">
+
                     Save Customer & Item
                 </button>
             </form>
