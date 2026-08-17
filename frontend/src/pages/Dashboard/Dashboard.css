@@ -971,3 +971,43 @@
 .btn-delete-item:active {
   transform: translateY(0);
 }
+
+/* Collapsed card details & view toggler */
+.btn-view-details {
+  background-color: transparent;
+  border: 1px solid var(--emerald-border);
+  color: var(--text-gold);
+}
+
+.btn-view-details:hover {
+  background-color: rgba(212, 175, 55, 0.08);
+  border-color: var(--gold-primary);
+  color: var(--gold-light);
+  transform: translateY(-1px);
+}
+
+.btn-view-details.active {
+  background-color: rgba(212, 175, 55, 0.12);
+  border-color: var(--gold-primary);
+  color: var(--text-white);
+}
+
+.collapsed-totals {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 0.82rem;
+  background-color: var(--emerald-card);
+  border: 1px solid var(--emerald-border);
+  padding: 0.4rem 0.9rem;
+  border-radius: 4px;
+  margin-right: 0.5rem;
+  align-items: center;
+}
+
+.collapsed-total-item {
+  color: var(--text-muted);
+}
+
+.collapsed-total-item strong {
+  color: var(--text-gold);
+}

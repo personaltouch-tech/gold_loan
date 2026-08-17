@@ -12,6 +12,20 @@ import "./Dashboard.css";
 import { useLocation } from "react-router-dom";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
+const EyeIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px', verticalAlign: 'middle' }}>
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+);
+
+const EyeOffIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px', verticalAlign: 'middle' }}>
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+    </svg>
+);
+
 export default function Dashboard() {
     const { user, todayGoldRate, simulationDate, logout } = useAuth();
     const navigate = useNavigate();
@@ -26,6 +40,14 @@ export default function Dashboard() {
     const [showCreateLockerModal, setShowCreateLockerModal] = useState(false);
     const [selectedCustomerForNewItem, setSelectedCustomerForNewItem] = useState(null);
     const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
+    const [expandedCustomers, setExpandedCustomers] = useState({});
+
+    const toggleCustomerExpand = (customerId) => {
+        setExpandedCustomers(prev => ({
+            ...prev,
+            [customerId]: !prev[customerId]
+        }));
+    };
 
     // 2-Step Verification Modal States
     const [securityTarget, setSecurityTarget] = useState(null);
@@ -252,8 +274,9 @@ export default function Dashboard() {
                     } else if (custFilter === "silver") {
                         allItems = allItems.filter(item => item.item_type === "silver");
                     }
+                    const isExpanded = !!expandedCustomers[cust.id];
                     return (
-                        <div key={cust.id} className={`customer-card ${isRisk ? "has-risk" : ""}`}>
+                        <div key={cust.id} className={`customer-card ${isRisk ? "has-risk" : ""} ${isExpanded ? "expanded" : "collapsed"}`}>
                             <div className="customer-card-header">
                                 <div className="customer-details">
                                     <h3 className="customer-name-heading">
@@ -263,215 +286,216 @@ export default function Dashboard() {
                                     <p className="customer-address">{cust.address}</p>
                                 </div>
                                 <div className="customer-card-actions">
-                                    <div className="customer-item-filter-group">
-                                        <button
-                                            type="button"
-                                            className={`filter-btn ${custFilter === "all" ? "active" : ""}`}
-                                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "all" }))}
-                                        >
-                                            All
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={`filter-btn gold-filter-btn ${custFilter === "gold" ? "active" : ""}`}
-                                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold" }))}
-                                        >
-                                            Gold
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={`filter-btn silver-filter-btn ${custFilter === "silver" ? "active" : ""}`}
-                                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "silver" }))}
-                                        >
-                                            Silver
-                                        </button>
-                                    </div>
-                                    <button
-                                        onClick={() =>
-                                            setSecurityTarget({
-                                                action: "ADD_ITEM",
-                                                customer: cust,
-                                            })
-                                        }
-                                        className="btn-sub btn-add-item"
-                                    >
-                                        + Add 2nd/3rd Item
-                                    </button>
-                                    <button
-                                        onClick={() =>
-                                            setSecurityTarget({
-                                                action: "DELETE_CUSTOMER",
-                                                customer: cust,
-                                            })
-                                        }
-                                        className="btn-sub btn-delete-cust"
-                                        style={{
-                                            backgroundColor: "#dc2626",
-                                            color: "#fff",
-                                            marginLeft: "8px",
-                                        }}
-                                    >
-                                        Delete Customer
-                                    </button>
                                     {isRisk && (
                                         <span className="status-alert-badge">
                                             ⚠️ RISK ALERT: Recoverable &gt; Total Value
                                         </span>
                                     )}
+
+                                    {!isExpanded && (
+                                        <div className="collapsed-totals">
+                                            <span className="collapsed-total-item">
+                                                Total Loan: <strong>₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
+                                            </span>
+                                            <span className="collapsed-total-item">
+                                                Recoverable: <strong>₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        className={`btn-action btn-view-details ${isExpanded ? "active" : ""}`}
+                                        onClick={() => toggleCustomerExpand(cust.id)}
+                                        title={isExpanded ? "Hide Details" : "View Details"}
+                                    >
+                                        {isExpanded ? <EyeOffIcon /> : <EyeIcon />}
+                                        <span>{isExpanded ? "Hide" : "View"}</span>
+                                    </button>
+
+                                    {isExpanded && (
+                                        <>
+                                            <div className="customer-item-filter-group">
+                                                <button
+                                                    type="button"
+                                                    className={`filter-btn ${custFilter === "all" ? "active" : ""}`}
+                                                    onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "all" }))}
+                                                >
+                                                    All
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className={`filter-btn gold-filter-btn ${custFilter === "gold" ? "active" : ""}`}
+                                                    onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold" }))}
+                                                >
+                                                    Gold
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className={`filter-btn silver-filter-btn ${custFilter === "silver" ? "active" : ""}`}
+                                                    onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "silver" }))}
+                                                >
+                                                    Silver
+                                                </button>
+                                            </div>
+                                            <button
+                                                onClick={() =>
+                                                    setSecurityTarget({
+                                                        action: "ADD_ITEM",
+                                                        customer: cust,
+                                                    })
+                                                }
+                                                className="btn-sub btn-add-item"
+                                            >
+                                                + Add 2nd/3rd Item
+                                            </button>
+                                            <button
+                                                onClick={() =>
+                                                    setSecurityTarget({
+                                                        action: "DELETE_CUSTOMER",
+                                                        customer: cust,
+                                                    })
+                                                }
+                                                className="btn-sub btn-delete-cust"
+                                                style={{
+                                                    backgroundColor: "#dc2626",
+                                                    color: "#fff",
+                                                    marginLeft: "8px",
+                                                }}
+                                            >
+                                                Delete Customer
+                                            </button>
+                                        </>
+                                    )}
                                 </div>
                             </div>
 
-                            {/* Items Table */}
-                            <div className="table-wrapper">
-                                <table className="customer-items-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Item Name</th>
-                                            <th>Weight / Purity</th>
-                                            <th>Pledge Value</th>
-                                            <th>Loan Amount</th>
-                                            <th>Pledge Date / Duration</th>
-                                            <th>Accumulated Interest</th>
-                                            <th>Recoverable</th>
-                                            <th>Today's Value</th>
-                                            <th>Locker</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {allItems.map((item) => {
-
-                                            const isSilver = item.item_type === "silver";
-                                            const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
-                                            const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
-                                            const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
-                                            const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
-                                            return (
-                                                <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
-                                                    <td className="item-name-cell">
-                                                        {item.item_name}
-                                                        {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
-                                                    </td>
-                                                    <td className="weight-purity-cell">
-                                                        {item.gross_weight}g
-                                                        {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
-                                                        {` (${item.purity_percentage}%)`}
-                                                    </td>
-                                                    <td className="gold-value-cell">
-                                                        ₹{pledgeValue.toLocaleString("en-IN")}
-                                                        <br />
-                                                        <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                            (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
-                                                        </span>
-                                                    </td>
-                                                    <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
-                                                    <td className="pledge-date-cell">
-                                                        {item.pledge_date || "N/A"}
-                                                        <br />
-                                                        <span className="duration-tag font-bold text-blue-600">
-                                                            Month {item.calculations?.elapsed_months || 1} continue
-                                                        </span>
-                                                    </td>
-                                                    <td className="interest-cell">
-                                                        ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
-                                                        <br />
-                                                        <span className="monthly-rate-tag">
-                                                            (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
-                                                        </span>
-                                                    </td>
-                                                    <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
-                                                    <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
-                                                        ₹{currentValue.toLocaleString("en-IN")}
-                                                        <br />
-                                                        <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                            (@ ₹{Number(todayRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
-                                                        </span>
-                                                    </td>
-                                                    <td className="locker-cell">{item.locker}</td>
-                                                    <td className="action-cell">
-                                                        <button
-                                                            onClick={() =>
-                                                                setSecurityTarget({
-                                                                    action: "EDIT_ITEM",
-                                                                    item: item,
-                                                                })
-                                                            }
-                                                            className="btn-action btn-edit-item"
-                                                        >
-                                                            Edit
-                                                        </button>
-                                                        <button
-                                                            onClick={() =>
-                                                                setSecurityTarget({
-                                                                    action: "DELETE_ITEM",
-                                                                    item: item,
-                                                                })
-                                                            }
-                                                            className="btn-action btn-delete-item"
-                                                        >
-                                                            Delete
-                                                        </button>
-                                                    </td>
+                            {isExpanded && (
+                                <>
+                                    {/* Items Table */}
+                                    <div className="table-wrapper">
+                                        <table className="customer-items-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Item Name</th>
+                                                    <th>Weight / Purity</th>
+                                                    <th>Pledge Value</th>
+                                                    <th>Loan Amount</th>
+                                                    <th>Pledge Date / Duration</th>
+                                                    <th>Accumulated Interest</th>
+                                                    <th>Recoverable</th>
+                                                    <th>Today's Value</th>
+                                                    <th>Locker</th>
+                                                    <th>Actions</th>
                                                 </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <SecurityPopup
-                                isOpen={!!securityTarget}
-                                action={securityTarget?.action}
-
-                                title="Security Password Verification"
-
-                                message={
-                                    securityTarget?.action === "ADD_CUSTOMER"
-                                        ? "Enter your security password to add a new customer."
-
-                                        : securityTarget?.action === "ADD_ITEM"
-                                            ? `Enter your security password to add an item for ${securityTarget?.customer?.name}.`
-
-                                            : securityTarget?.action === "EDIT_ITEM"
-                                                ? `Enter your security password to edit ${securityTarget?.item?.item_name}.`
-
-                                                : securityTarget?.action === "DELETE_CUSTOMER"
-                                                    ? `Enter your security password to delete ${securityTarget?.customer?.name}.`
-
-                                                    : securityTarget?.action === "DELETE_ITEM"
-                                                        ? `Enter your security password to delete ${securityTarget?.item?.item_name}.`
-
-                                                        : "Enter your security password to continue."
-                                }
-
-                                onSuccess={handleSecuritySuccess}
-
-                                onCancel={() => setSecurityTarget(null)}
-                            />
-                            {/* Combined Summary Footer */}
-                            <div className="combined-summary-footer">
-                                <div className="summary-metric-group">
-                                    <span className="summary-metric-label">Gold Value:</span>
-                                    <strong className="summary-metric-value" style={{ color: "#eab308" }}>₹{cust.totals.total_gold_value.toLocaleString("en-IN")}</strong>
-                                </div>
-                                {cust.totals.total_silver_value > 0 && (
-                                    <div className="summary-metric-group">
-                                        <span className="summary-metric-label">Silver Value:</span>
-                                        <strong className="summary-metric-value" style={{ color: "#cbd5e1" }}>₹{cust.totals.total_silver_value.toLocaleString("en-IN")}</strong>
+                                            </thead>
+                                            <tbody>
+                                                {allItems.map((item) => {
+                                                    const isSilver = item.item_type === "silver";
+                                                    const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
+                                                    const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
+                                                    const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
+                                                    const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
+                                                    return (
+                                                        <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
+                                                            <td className="item-name-cell">
+                                                                {item.item_name}
+                                                                {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
+                                                            </td>
+                                                            <td className="weight-purity-cell">
+                                                                {item.gross_weight}g
+                                                                {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
+                                                                {` (${item.purity_percentage}%)`}
+                                                            </td>
+                                                            <td className="gold-value-cell">
+                                                                ₹{pledgeValue.toLocaleString("en-IN")}
+                                                                <br />
+                                                                <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                                    (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                                                </span>
+                                                            </td>
+                                                            <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
+                                                            <td className="pledge-date-cell">
+                                                                {item.pledge_date || "N/A"}
+                                                                <br />
+                                                                <span className="duration-tag font-bold text-blue-600">
+                                                                    Month {item.calculations?.elapsed_months || 1} continue
+                                                                </span>
+                                                            </td>
+                                                            <td className="interest-cell">
+                                                                ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
+                                                                <br />
+                                                                <span className="monthly-rate-tag">
+                                                                    (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
+                                                                </span>
+                                                            </td>
+                                                            <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
+                                                            <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
+                                                                ₹{currentValue.toLocaleString("en-IN")}
+                                                                <br />
+                                                                <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                                                                    (@ ₹{Number(todayRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                                                </span>
+                                                            </td>
+                                                            <td className="locker-cell">{item.locker}</td>
+                                                            <td className="action-cell">
+                                                                <button
+                                                                    onClick={() =>
+                                                                        setSecurityTarget({
+                                                                            action: "EDIT_ITEM",
+                                                                            item: item,
+                                                                        })
+                                                                    }
+                                                                    className="btn-action btn-edit-item"
+                                                                >
+                                                                    Edit
+                                                                </button>
+                                                                <button
+                                                                    onClick={() =>
+                                                                        setSecurityTarget({
+                                                                            action: "DELETE_ITEM",
+                                                                            item: item,
+                                                                        })
+                                                                    }
+                                                                    className="btn-action btn-delete-item"
+                                                                >
+                                                                    Delete
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
                                     </div>
-                                )}
-                                <div className="summary-metric-group">
-                                    <span className="summary-metric-label">Total Asset Value:</span>
-                                    <strong className="summary-metric-value" style={{ color: "#38bdf8" }}>₹{(cust.totals.total_asset_value || cust.totals.total_gold_value).toLocaleString("en-IN")}</strong>
-                                </div>
-                                <div className="summary-metric-group">
-                                    <span className="summary-metric-label">Total Loans Given:</span>
-                                    <strong className="summary-metric-value highlight-blue">₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
-                                </div>
-                                <div className="summary-metric-group">
-                                    <span className="summary-metric-label">FINAL TOTAL RECOVERABLE:</span>
-                                    <strong className="summary-metric-value highlight-green">₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
-                                </div>
-                            </div>
+
+                                    {/* Combined Summary Footer */}
+                                    <div className="combined-summary-footer">
+                                        <div className="summary-metric-group">
+                                            <span className="summary-metric-label">Gold Value:</span>
+                                            <strong className="summary-metric-value" style={{ color: "#eab308" }}>₹{cust.totals.total_gold_value.toLocaleString("en-IN")}</strong>
+                                        </div>
+                                        {cust.totals.total_silver_value > 0 && (
+                                            <div className="summary-metric-group">
+                                                <span className="summary-metric-label">Silver Value:</span>
+                                                <strong className="summary-metric-value" style={{ color: "#cbd5e1" }}>₹{cust.totals.total_silver_value.toLocaleString("en-IN")}</strong>
+                                            </div>
+                                        )}
+                                        <div className="summary-metric-group">
+                                            <span className="summary-metric-label">Total Asset Value:</span>
+                                            <strong className="summary-metric-value" style={{ color: "#38bdf8" }}>₹{(cust.totals.total_asset_value || cust.totals.total_gold_value).toLocaleString("en-IN")}</strong>
+                                        </div>
+                                        <div className="summary-metric-group">
+                                            <span className="summary-metric-label">Total Loans Given:</span>
+                                            <strong className="summary-metric-value highlight-blue">₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
+                                        </div>
+                                        <div className="summary-metric-group">
+                                            <span className="summary-metric-label">FINAL TOTAL RECOVERABLE:</span>
+                                            <strong className="summary-metric-value highlight-green">₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     );
                 })}
@@ -530,6 +554,20 @@ export default function Dashboard() {
                 <SecurityPopup
                     isOpen={!!securityTarget}
                     action={securityTarget.action}
+                    title="Security Password Verification"
+                    message={
+                        securityTarget.action === "ADD_CUSTOMER"
+                            ? "Enter your security password to add a new customer."
+                            : securityTarget.action === "ADD_ITEM"
+                                ? `Enter your security password to add an item for ${securityTarget.customer?.name || "the customer"}.`
+                                : securityTarget.action === "EDIT_ITEM"
+                                    ? `Enter your security password to edit ${securityTarget.item?.item_name || "the item"}.`
+                                    : securityTarget.action === "DELETE_CUSTOMER"
+                                        ? `Enter your security password to delete ${securityTarget.customer?.name || "the customer"}.`
+                                        : securityTarget.action === "DELETE_ITEM"
+                                            ? `Enter your security password to delete ${securityTarget.item?.item_name || "the item"}.`
+                                            : "Enter your security password to continue."
+                    }
                     onSuccess={handleSecuritySuccess}
                     onCancel={() => setSecurityTarget(null)}
                 />

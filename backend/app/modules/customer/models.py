@@ -1,7 +1,9 @@
-from sqlalchemy import Column, Integer, String, Float, ForeignKey,Date, Boolean
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, Date, Boolean
 from sqlalchemy.orm import relationship
 from app.config.database import Base
 from datetime import date
+
+
 class Customer(Base):
     __tablename__ = "customers"
 
@@ -25,13 +27,15 @@ class GoldItem(Base):
     purity_percentage = Column(Float, nullable=False)
     security_percentage = Column(Float, default=20.0)
     monthly_interest_rate = Column(Float, default=2.0)
-    pledge_date = Column(Date, default=date.today) 
+    pledge_date = Column(Date, default=date.today)
     months = Column(Integer, nullable=False)
     actual_loan_amount = Column(Float, nullable=False)
-    locker = Column(String,ForeignKey("locker.id"), default="Locker A")
+    locker_id = Column(Integer, ForeignKey("locker.id"), nullable=True)
     buy_gold_rate = Column(Float, nullable=False, default=145000.0)
     is_privet = Column(Boolean, default=False)
     customer = relationship("Customer", back_populates="gold_items")
+    locker = relationship("locker", back_populates="gold_items")
+
 
 class SilverItem(Base):
     __tablename__ = "silver_items"
@@ -44,14 +48,16 @@ class SilverItem(Base):
     purity_percentage = Column(Float, nullable=False)
     security_percentage = Column(Float, default=20.0)
     monthly_interest_rate = Column(Float, default=2.0)
-    pledge_date = Column(Date, default=date.today) 
+    pledge_date = Column(Date, default=date.today)
     months = Column(Integer, nullable=False)
     actual_loan_amount = Column(Float, nullable=False)
-    locker = Column(String, ForeignKey("locker.id"), default="Locker A")
+    locker_id = Column(Integer, ForeignKey("locker.id"), nullable=True)
     buy_silver_rate = Column(Float, nullable=False, default=233000.0)
     is_privet = Column(Boolean, default=False)
 
     customer = relationship("Customer", back_populates="silver_items")
+    locker = relationship("locker", back_populates="silver_items")
+
 
 class locker(Base):
     __tablename__ = "locker"
@@ -60,4 +66,7 @@ class locker(Base):
     name = Column(String, nullable=False)
     status = Column(String, nullable=False, default="active")
     is_activate = Column(Boolean, nullable=False, default=True)
+    gold_items = relationship("GoldItem", back_populates="locker")
+    silver_items = relationship("SilverItem", back_populates="locker")
+
     is_privet = Column(Boolean, default=False)    

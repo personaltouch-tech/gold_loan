@@ -1,11 +1,29 @@
 from datetime import date
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from fastapi import HTTPException, status
 from app.modules.customer import schema, models
 from app.modules.auth.models import GoldRate
 from app.calculations.gold_calc import calculate_gold_loan
 from app.calculations.silver_calc import calculate_silver_loan
 
+
+def get_locker_by_name(db: Session, locker_name: str):
+    if not locker_name:
+        locker_name = "Locker A"
+
+    locker = db.query(models.locker).filter(
+        models.locker.name == locker_name.strip(),
+        models.locker.is_activate == True
+    ).first()
+
+    if not locker:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Locker '{locker_name}' not found"
+        )
+
+    return locker
 
 def create_customer_with_item(
     db: Session,
@@ -39,6 +57,7 @@ def create_customer_with_item(
     # ==========================================
 
     item = payload.gold_item
+    selected_locker = get_locker_by_name(db, item.locker)
 
     item_pledge_date = (
         item.pledge_date
@@ -110,9 +129,9 @@ def create_customer_with_item(
 
             actual_loan_amount=item.actual_loan_amount,
 
-            locker=item.locker or "Locker A",
-
-            buy_silver_rate=item_buy_silver_rate
+            locker_id=selected_locker.id,
+            buy_silver_rate=item_buy_silver_rate,
+            is_privet=getattr(item, "is_privet", False) or False
         )
 
         db.add(silver_record)
@@ -172,9 +191,11 @@ def create_customer_with_item(
 
             actual_loan_amount=item.actual_loan_amount,
 
-            locker=item.locker or "Locker A",
+            locker_id=selected_locker.id,
 
-            buy_gold_rate=item_buy_gold_rate
+            buy_gold_rate=item_buy_gold_rate,
+
+            is_privet=getattr(item, "is_privet", False) or False
         )
 
         db.add(gold_record)
@@ -221,6 +242,7 @@ def add_item_to_existing_customer(
         if item.months is not None
         else 12
     )
+    selected_locker = get_locker_by_name(db, item.locker)
 
     # =========================
     # SILVER ITEM
@@ -271,8 +293,9 @@ def add_item_to_existing_customer(
             pledge_date=item_pledge_date,
             months=item_months,
             actual_loan_amount=item.actual_loan_amount,
-            locker=item.locker or "Locker A",
-            buy_silver_rate=item_buy_silver_rate
+            locker_id=selected_locker.id,
+            buy_silver_rate=item_buy_silver_rate,
+            is_privet=getattr(item, "is_privet", False) or False
         )
 
         db.add(silver_record)
@@ -321,8 +344,9 @@ def add_item_to_existing_customer(
             pledge_date=item_pledge_date,
             months=item_months,
             actual_loan_amount=item.actual_loan_amount,
-            locker=item.locker or "Locker A",
-            buy_gold_rate=item_buy_gold_rate
+            locker_id=selected_locker.id,
+            buy_gold_rate=item_buy_gold_rate,
+            is_privet=getattr(item, "is_privet", False) or False
         )
 
         db.add(gold_record)
@@ -359,12 +383,16 @@ def update_customer_item(db: Session, item_id: int, payload: schema.ItemCreate):
         item.pledge_date = payload.pledge_date
     item.months = payload.months
     item.actual_loan_amount = payload.actual_loan_amount
-    item.locker = payload.locker
-    
+    selected_locker = get_locker_by_name(db, payload.locker)
+    item.locker_id = selected_locker.id    
+
     if isinstance(item, models.GoldItem) and payload.buy_gold_rate is not None:
         item.buy_gold_rate = payload.buy_gold_rate
     elif isinstance(item, models.SilverItem) and payload.buy_silver_rate is not None:
         item.buy_silver_rate = payload.buy_silver_rate
+
+    if getattr(payload, "is_privet", None) is not None:
+        item.is_privet = payload.is_privet
 
     db.commit()
     return {"message": "Item updated successfully"}
@@ -410,7 +438,12 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
         if today_rate_record and today_rate_record.rate_silver is not None
         else 233000.0
     )
-    customers = db.query(models.Customer).all()
+    customers = db.query(models.Customer).filter(
+        or_(
+            models.Customer.gold_items.any(models.GoldItem.is_privet == False),
+            models.Customer.silver_items.any(models.SilverItem.is_privet == False)
+        )
+    ).all()
     customer_list = []
 
     total_active_loans = 0
@@ -432,6 +465,9 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
         cust_total_recoverable = 0.0
 
         for g in c.gold_items:
+            if getattr(g, "is_privet", False):
+                continue
+
             total_active_loans += 1
             calc = calculate_gold_loan(
                 today_rate_24k=rate_24k,
@@ -470,12 +506,16 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "pledge_date": formatted_pledge_date,
                 "months": g.months,
                 "actual_loan_amount": g.actual_loan_amount,
-                "locker": g.locker,
+                "locker": g.locker.name if g.locker else None,
                 "buy_gold_rate": g.buy_gold_rate,
+                "is_privet": getattr(g, "is_privet", False),
                 "calculations": calc
             })
 
         for s in getattr(c, "silver_items", []):
+            if getattr(s, "is_privet", False):
+                continue
+
             total_active_loans += 1
             buy_rate = getattr(s, "buy_silver_rate", 233000.0)
             calc = calculate_silver_loan(
@@ -515,8 +555,9 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "pledge_date": formatted_pledge_date,
                 "months": s.months,
                 "actual_loan_amount": s.actual_loan_amount,
-                "locker": s.locker,
+                "locker": s.locker.name if s.locker else None,
                 "buy_silver_rate": buy_rate,
+                "is_privet": getattr(s, "is_privet", False),
                 "calculations": calc
             })
 
@@ -540,12 +581,11 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "final_difference": round(total_asset_value - cust_total_recoverable, 2)
             }
         })
-
     return {
         "summary": {
             "today_gold_rate": rate_24k,
             "today_silver_rate": today_silver_rate,
-            "total_customers": len(customers),
+            "total_customers": len(customer_list),
             "total_active_loans": total_active_loans,
             "total_loan_amount": round(total_loan_amount, 2),
             "total_current_gold_value": round(total_current_gold_value, 2),
@@ -582,7 +622,7 @@ def get_locker(db: Session):
             "name": locker.name,
             "status": locker.status,
             "is_activate": locker.is_activate
-        })  
+        })
     return locker_list
 
 def get_locker_id(db: Session, locker_name: str):
