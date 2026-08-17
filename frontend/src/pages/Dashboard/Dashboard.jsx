@@ -105,6 +105,15 @@ export default function Dashboard() {
                 setSelectedCustomerForNewItem(customerId);
                 return;
             }
+            // =========================
+            // LOCKER OPEN
+            // =========================
+
+            if (securityTarget.action === "LOCKER_OPEN") {
+                setSecurityTarget(null);
+                setShowCreateLockerModal(true);
+                return;
+            }
 
             // =========================
             // EDIT ITEM

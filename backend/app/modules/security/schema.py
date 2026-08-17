@@ -1,7 +1,6 @@
 from pydantic import BaseModel, Field
 
 
-
 class SecuritySettingUpdate(BaseModel):
     is_enabled: bool
     password: str = ""

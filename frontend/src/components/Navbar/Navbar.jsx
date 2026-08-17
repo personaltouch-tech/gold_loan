@@ -68,9 +68,10 @@ export default function Navbar({
 
                 {onCreateLocker && (
                     <button
-                        onClick={onCreateLocker}
+                        onClick={() => onSecurityAction({
+                            action: "LOCKER_OPEN"
+                        })}
                         className="btn btn-add"
-                        style={{ backgroundColor: "#2563eb", borderColor: "#1d4ed8" }}
                     >
                         <span className="btn-icon">
                             +

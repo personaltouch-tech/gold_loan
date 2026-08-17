@@ -45,6 +45,12 @@ const SECURITY_OPTIONS = [
         description:
             "Require a password before deleting a Gold/Silver item.",
     },
+    {
+        action: "LOCKER_OPEN",
+        label: "Locker Open",
+        description:
+            "Require a password before opening the locker.",
+    },
 ];
 
 
