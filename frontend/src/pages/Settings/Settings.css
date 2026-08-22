@@ -1,35 +1,44 @@
 /* Settings Page - Rolex Emerald & Metallic Gold Showroom Theme */
 
 :root {
-  /* Color Palette - Inspired by Luxury Boutiques */
-  --emerald-deep: #080f0d;
-  /* Midnight forest showroom green */
-  --emerald-panel: #0d1715;
-  /* Primary layout panel */
-  --emerald-card: #12211e;
-  /* Card background */
-  --emerald-light: #182d29;
-  /* Highlights and focus */
-  --emerald-border: rgba(212, 175, 55, 0.15);
-  /* Classic gold outline */
+  /* Color Palette - Inspired by Luxury Boutiques (Dark Theme) */
+  --emerald-deep: #080f0d;       /* Midnight forest showroom green */
+  --emerald-panel: #0d1715;      /* Primary layout panel */
+  --emerald-card: #12211e;       /* Card background */
+  --emerald-light: #182d29;      /* Highlights and focus */
+  --emerald-border: rgba(212, 175, 55, 0.15); /* Classic gold outline */
   --emerald-border-active: rgba(212, 175, 55, 0.45);
 
-  --gold-primary: #c5a028;
-  /* Pure brushed gold accent */
-  --gold-light: #e6c666;
-  /* Champagne gold */
-  --gold-dark: #8e6c10;
-  /* Antique bronze gold */
+  --gold-primary: #c5a028;       /* Pure brushed gold accent */
+  --gold-light: #e6c666;         /* Champagne gold */
+  --gold-dark: #8e6c10;          /* Antique bronze gold */
 
-  --text-white: #f3f6f5;
-  /* Crisp ivory text */
-  --text-muted: #7ca196;
-  /* Muted slate-green */
-  --text-gold: #d4af37;
-  /* Bright warm gold text values */
+  --text-white: #f3f6f5;         /* Crisp ivory text */
+  --text-muted: #7ca196;         /* Muted slate-green */
+  --text-gold: #d4af37;          /* Bright warm gold text values */
 
   --warning-bronze: #e28743;
   --danger-rust: #c84b31;
+}
+
+[data-theme="light"] {
+  --emerald-deep: #f4f6f8;       /* Light clean background */
+  --emerald-panel: #ffffff;      /* White panels */
+  --emerald-card: #f8fafc;       /* Off-white cards */
+  --emerald-light: #e2e8f0;      /* Light gray highlights */
+  --emerald-border: rgba(197, 160, 40, 0.3); /* Defined gold borders */
+  --emerald-border-active: rgba(197, 160, 40, 0.7);
+
+  --gold-primary: #b8860b;       /* Darker gold for light background readability */
+  --gold-light: #d4af37;         /* Warm gold accent */
+  --gold-dark: #8b6508;          /* Rich bronze */
+
+  --text-white: #0f172a;         /* Dark primary text */
+  --text-muted: #475569;         /* Slate text */
+  --text-gold: #b8860b;          /* Gold text */
+  
+  --warning-bronze: #d97706;
+  --danger-rust: #dc2626;
 }
 
 /* Page Background & Layout */
@@ -142,6 +151,10 @@
   justify-content: space-between;
   opacity: 0;
   animation: cardEntrance 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  width: 100%;
+  padding: 24px;
+  border-radius: 12px;
+  box-sizing: border-box;
 }
 
 /* Stagger card entry animations */
@@ -260,6 +273,8 @@
 .security-controls {
   border-top: 1px dashed rgba(212, 175, 55, 0.08);
   padding-top: 18px;
+  margin-top: 18px;
+  width: 100%;
 }
 
 .settings-password {
@@ -268,6 +283,182 @@
   border: 1px solid var(--emerald-border) !important;
   font-family: inherit;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  width: 280px;
+  min-width: 220px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+/* Secure Vault Card and Utilities */
+.secure-vault-card {
+  width: 100%;
+  padding: 24px;
+  border-radius: 12px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: var(--emerald-card);
+  border: 1px solid var(--emerald-border);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  animation: cardEntrance 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.secure-vault-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: transparent;
+  transition: background-color 0.3s ease;
+}
+
+.secure-vault-card:hover::before {
+  background: linear-gradient(to bottom, var(--gold-light), var(--gold-dark));
+}
+
+.secure-vault-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--emerald-border-active);
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.4),
+    0 0 15px rgba(212, 175, 55, 0.05);
+}
+
+.secure-vault-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: rgba(212, 175, 55, 0.08);
+  color: var(--text-gold);
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.secure-vault-card:hover .secure-vault-icon-wrapper {
+  background: rgba(212, 175, 55, 0.15);
+  transform: scale(1.05);
+}
+
+.secure-vault-content-wrapper {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.secure-vault-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.secure-vault-header-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.secure-vault-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--text-gold);
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.secure-vault-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(46, 139, 87, 0.1);
+  color: #2e8b57;
+  border: 1px solid rgba(46, 139, 87, 0.2);
+}
+
+[data-theme="light"] .secure-vault-badge {
+  background: rgba(21, 128, 61, 0.1);
+  color: #15803d;
+  border: 1px solid rgba(21, 128, 61, 0.2);
+}
+
+.secure-vault-description {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.secure-vault-btn {
+  text-decoration: none;
+  background: var(--gold-primary) !important;
+  color: var(--emerald-deep) !important;
+  border: 1px solid var(--gold-primary) !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 12px 24px !important;
+  border-radius: 6px !important;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.secure-vault-btn:hover {
+  background: var(--gold-light) !important;
+  border-color: var(--gold-light) !important;
+  box-shadow: 0 4px 15px rgba(230, 198, 102, 0.4);
+  transform: translateY(-1px);
+}
+
+.secure-vault-btn:active {
+  transform: translateY(0);
+}
+
+.security-status-wrapper {
+  margin-top: 10px;
+}
+
+.security-controls-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.security-input-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.security-toggle-btn.disable {
+  width: fit-content;
 }
 
 .settings-password:focus {

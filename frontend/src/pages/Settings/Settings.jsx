@@ -355,22 +355,38 @@ export default function Settings() {
                 {/* =====================================
                     SECURE FOLDER SECTION
                 ===================================== */}
-                <div className="settings-section" style={{ marginBottom: "2rem" }}>
-                    <div className="security-card" style={{ width: "100%", padding: "24px", borderRadius: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "rgba(124, 58, 237, 0.08)", border: "1px solid #7c3aed" }}>
-                        <div>
-                            <h2 style={{ margin: 0, color: "#7c3aed", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                                🔒 Secure Folder
-                            </h2>
-                            <p style={{ margin: "4px 0 0 0", color: "#9ca3af" }}>
-                                Access protected private customer & pledged item records.
-                            </p>
+                <div className="settings-section">
+                    <div className="secure-vault-card">
+                        <div className="secure-vault-content-wrapper">
+                            <div className="secure-vault-icon-wrapper">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                            </div>
+                            <div className="secure-vault-info">
+                                <div className="secure-vault-header-group">
+                                    <h2 className="secure-vault-title">
+                                        Secure Folder
+                                    </h2>
+                                    <span className="secure-vault-badge">
+                                        Vault Protected
+                                    </span>
+                                </div>
+                                <p className="secure-vault-description">
+                                    Access protected private customer & pledged item records.
+                                </p>
+                            </div>
                         </div>
                         <Link
                             to="/secure-folder"
-                            className="btn btn-add"
-                            style={{ textDecoration: "none", backgroundColor: "#7c3aed", borderColor: "#6d28d9", fontWeight: "bold" }}
+                            className="secure-vault-btn"
                         >
-                            Open Secure Folder →
+                            Open Secure Folder
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
                         </Link>
                     </div>
                 </div>
@@ -399,14 +415,7 @@ export default function Settings() {
                         SECURITY LIST
                     ================================= */}
 
-                    <div
-                        className="security-list"
-                        style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "20px",
-                        }}
-                    >
+                    <div className="security-list">
 
                         {SECURITY_OPTIONS.map(
                             (option) => {
@@ -426,12 +435,6 @@ export default function Settings() {
                                     <div
                                         key={option.action}
                                         className="security-card"
-                                        style={{
-                                            width: "100%",
-                                            padding: "24px",
-                                            borderRadius: "12px",
-                                            boxSizing: "border-box",
-                                        }}
                                     >
 
                                         {/* ==========================
@@ -448,12 +451,7 @@ export default function Settings() {
                                                 {option.description}
                                             </p>
 
-                                            <div
-                                                style={{
-                                                    marginTop:
-                                                        "10px",
-                                                }}
-                                            >
+                                            <div className="security-status-wrapper">
 
                                                 <span
                                                     className={
@@ -477,15 +475,7 @@ export default function Settings() {
                                             CONTROLS
                                         ========================== */}
 
-                                        <div
-                                            className="security-controls"
-                                            style={{
-                                                marginTop:
-                                                    "18px",
-                                                width:
-                                                    "100%",
-                                            }}
-                                        >
+                                        <div className="security-controls">
 
                                             {/* ---------------------------------
                                                 OFF → ENABLE
@@ -504,12 +494,6 @@ export default function Settings() {
                                                     disabled={
                                                         isSaving
                                                     }
-                                                    style={{
-                                                        cursor:
-                                                            isSaving
-                                                                ? "not-allowed"
-                                                                : "pointer",
-                                                    }}
                                                 >
                                                     {isSaving
                                                         ? "Please wait..."
@@ -525,29 +509,9 @@ export default function Settings() {
 
                                             {isEnabled && (
 
-                                                <div
-                                                    style={{
-                                                        display:
-                                                            "flex",
-                                                        flexDirection:
-                                                            "column",
-                                                        gap: "12px",
-                                                        width:
-                                                            "100%",
-                                                    }}
-                                                >
+                                                <div className="security-controls-inner">
 
-                                                    <div
-                                                        style={{
-                                                            display:
-                                                                "flex",
-                                                            flexWrap:
-                                                                "wrap",
-                                                            gap: "10px",
-                                                            alignItems:
-                                                                "center",
-                                                        }}
-                                                    >
+                                                    <div className="security-input-group">
 
                                                         <input
                                                             type="password"
@@ -571,20 +535,6 @@ export default function Settings() {
                                                             disabled={
                                                                 isSaving
                                                             }
-                                                            style={{
-                                                                width:
-                                                                    "280px",
-                                                                minWidth:
-                                                                    "220px",
-                                                                padding:
-                                                                    "10px 12px",
-                                                                border:
-                                                                    "1px solid #777",
-                                                                borderRadius:
-                                                                    "6px",
-                                                                boxSizing:
-                                                                    "border-box",
-                                                            }}
                                                         />
 
                                                         <button
@@ -598,12 +548,6 @@ export default function Settings() {
                                                             disabled={
                                                                 isSaving
                                                             }
-                                                            style={{
-                                                                cursor:
-                                                                    isSaving
-                                                                        ? "not-allowed"
-                                                                        : "pointer",
-                                                            }}
                                                         >
                                                             {isSaving
                                                                 ? "Saving..."
@@ -628,14 +572,6 @@ export default function Settings() {
                                                         disabled={
                                                             isSaving
                                                         }
-                                                        style={{
-                                                            width:
-                                                                "fit-content",
-                                                            cursor:
-                                                                isSaving
-                                                                    ? "not-allowed"
-                                                                    : "pointer",
-                                                        }}
                                                     >
                                                         Disable Protection
                                                     </button>
