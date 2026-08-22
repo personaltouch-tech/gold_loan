@@ -1,22 +1,24 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
-// Update these import paths to include /Login and /Dashboard
 import Login from "./pages/Login/Login.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Settings from "./pages/Settings/Settings.jsx";
 import SecureFolder from "./pages/SecureFolder/SecureFolder.jsx";
+import GoldCalculator from "./pages/GoldCalculator/GoldCalculator.jsx";
 import SettingsAccessRoute from "./components/SettingsAccessRoute/SettingsAccessRoute";
+
 export default function App() {
     return (
         <ThemeProvider>
             <AuthProvider>
                 <BrowserRouter>
                     <Routes>
-                        {/* Public Route */}
-                        <Route path="/" element={<Login />} />
+                        {/* Default Landing Route: Calculator acts as Security Cover */}
+                        <Route path="/" element={<GoldCalculator />} />
+                        <Route path="/login" element={<Login />} />
 
                         {/* Protected Routes */}
                         <Route element={<ProtectedRoute />}>
@@ -29,9 +31,12 @@ export default function App() {
                                 />
                             </Route>
                         </Route>
+
+                        {/* Fallback to Default Calculator */}
+                        <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                 </BrowserRouter>
             </AuthProvider>
         </ThemeProvider>
     );
-}
+}
