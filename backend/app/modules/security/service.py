@@ -22,6 +22,7 @@ ALLOWED_ACTIONS = {
     "ADD_ITEM",
     "EDIT_ITEM",
     "DELETE_ITEM",
+    "LOCKER_OPEN"
 }
 
 
