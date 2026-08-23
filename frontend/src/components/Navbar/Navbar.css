@@ -39,3 +39,31 @@
   border-bottom-color: var(--gold-primary);
   background-color: rgba(212, 175, 55, 0.08);
 }
+
+/* Lock Button */
+.btn-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: transparent;
+  border: 1px solid var(--emerald-border);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.5rem 0.85rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.btn-lock:hover {
+  border-color: var(--gold-primary);
+  color: var(--text-gold);
+  background-color: rgba(212, 175, 55, 0.08);
+  transform: translateY(-1px);
+}
+
+.btn-lock:active {
+  transform: translateY(0);
+}
+

@@ -37,6 +37,7 @@ export default function SecureFolder() {
 
     // Protection State (Always starts locked every single time page is opened)
     const [isUnlocked, setIsUnlocked] = useState(false);
+    const [isDummyMode, setIsDummyMode] = useState(false);
     const [silverPriceInput, setSilverPriceInput] = useState("");
     const [verifyError, setVerifyError] = useState("");
     const [verifying, setVerifying] = useState(false);
@@ -76,25 +77,332 @@ export default function SecureFolder() {
     };
 
     useEffect(() => {
-        if (isUnlocked) {
+        if (isUnlocked && !isDummyMode) {
             fetchPrivetDashboardData();
         }
-    }, [isUnlocked]);
+    }, [isUnlocked, isDummyMode]);
 
-    const handleVerifySilverPrice = async (e) => {
+    const dummyOldCustomerData = {
+        summary: {
+            today_gold_rate: 7200,
+            today_silver_rate: 260000,
+            total_active_loans: 0,
+            total_completed_loans: 7,
+            total_loan_amount: 22800,
+            total_current_gold_value: 83700,
+            total_current_silver_value: 8070,
+        },
+        customers: [
+            {
+                id: 101,
+                name: "Ramesh Patel",
+                mobile: "9876543210",
+                address: "12, Station Road, Anand",
+                status: "Completed",
+                totals: {
+                    total_loan: 3500,
+                    total_recoverable: 0,
+                    total_gold_value: 18000,
+                    total_silver_value: 0,
+                    total_asset_value: 18000,
+                    final_difference: 14500
+                },
+                items: [
+                    {
+                        id: 1001,
+                        item_name: "Gold Ring",
+                        item_type: "gold",
+                        gross_weight: 2.5,
+                        stone_weight: 0,
+                        purity_percentage: 91.6,
+                        buy_gold_rate: 48000,
+                        pledge_date: "2021-03-15",
+                        status: "Completed",
+                        locker: "Locker A-1",
+                        calculations: {
+                            pledge_gold_value: 6000,
+                            current_gold_value: 18000,
+                            buy_price_per_gram: 4800,
+                            loan_amount: 3500,
+                            elapsed_months: 36,
+                            total_interest: 0,
+                            monthly_interest: 0,
+                            recoverable_amount: 0
+                        }
+                    }
+                ],
+                silver_items: []
+            },
+            {
+                id: 102,
+                name: "Suresh Kumar",
+                mobile: "9823456789",
+                address: "45, MG Road, Nadiad",
+                status: "Completed",
+                totals: {
+                    total_loan: 4200,
+                    total_recoverable: 0,
+                    total_gold_value: 21600,
+                    total_silver_value: 0,
+                    total_asset_value: 21600,
+                    final_difference: 17400
+                },
+                items: [
+                    {
+                        id: 1002,
+                        item_name: "Gold Chain",
+                        item_type: "gold",
+                        gross_weight: 3.0,
+                        stone_weight: 0,
+                        purity_percentage: 75.0,
+                        buy_gold_rate: 46000,
+                        pledge_date: "2021-09-20",
+                        status: "Completed",
+                        locker: "Locker A-1",
+                        calculations: {
+                            pledge_gold_value: 7200,
+                            current_gold_value: 21600,
+                            buy_price_per_gram: 4600,
+                            loan_amount: 4200,
+                            elapsed_months: 30,
+                            total_interest: 0,
+                            monthly_interest: 0,
+                            recoverable_amount: 0
+                        }
+                    }
+                ],
+                silver_items: []
+            },
+            {
+                id: 103,
+                name: "Mahesh Shah",
+                mobile: "9712345678",
+                address: "88, Subhash Chowk, Vadodara",
+                status: "Completed",
+                totals: {
+                    total_loan: 1800,
+                    total_recoverable: 0,
+                    total_gold_value: 0,
+                    total_silver_value: 3825,
+                    total_asset_value: 3825,
+                    final_difference: 2025
+                },
+                items: [],
+                silver_items: [
+                    {
+                        id: 1003,
+                        item_name: "Silver Payal",
+                        item_type: "silver",
+                        gross_weight: 45.0,
+                        stone_weight: 0,
+                        purity_percentage: 80.0,
+                        buy_silver_rate: 62000,
+                        pledge_date: "2022-01-10",
+                        status: "Completed",
+                        locker: "Locker B-2",
+                        calculations: {
+                            pledge_silver_value: 2800,
+                            current_silver_value: 3825,
+                            buy_price_per_gram: 62,
+                            loan_amount: 1800,
+                            elapsed_months: 24,
+                            total_interest: 0,
+                            monthly_interest: 0,
+                            recoverable_amount: 0
+                        }
+                    }
+                ]
+            },
+            {
+                id: 104,
+                name: "Dinesh Bhai",
+                mobile: "9654321098",
+                address: "101, Tower Road, Surat",
+                status: "Completed",
+                totals: {
+                    total_loan: 2900,
+                    total_recoverable: 0,
+                    total_gold_value: 14400,
+                    total_silver_value: 0,
+                    total_asset_value: 14400,
+                    final_difference: 11500
+                },
+                items: [
+                    {
+                        id: 1004,
+                        item_name: "Gold Earring",
+                        item_type: "gold",
+                        gross_weight: 2.0,
+                        stone_weight: 0,
+                        purity_percentage: 91.6,
+                        buy_gold_rate: 51000,
+                        pledge_date: "2022-07-04",
+                        status: "Completed",
+                        locker: "Locker A-1",
+                        calculations: {
+                            pledge_gold_value: 5000,
+                            current_gold_value: 14400,
+                            buy_price_per_gram: 5100,
+                            loan_amount: 2900,
+                            elapsed_months: 20,
+                            total_interest: 0,
+                            monthly_interest: 0,
+                            recoverable_amount: 0
+                        }
+                    }
+                ],
+                silver_items: []
+            },
+            {
+                id: 105,
+                name: "Vijay Parmar",
+                mobile: "9543210987",
+                address: "24, GIDC Area, Ahmedabad",
+                status: "Completed",
+                totals: {
+                    total_loan: 3200,
+                    total_recoverable: 0,
+                    total_gold_value: 10800,
+                    total_silver_value: 0,
+                    total_asset_value: 10800,
+                    final_difference: 7600
+                },
+                items: [
+                    {
+                        id: 1005,
+                        item_name: "Gold Coin",
+                        item_type: "gold",
+                        gross_weight: 1.5,
+                        stone_weight: 0,
+                        purity_percentage: 99.9,
+                        buy_gold_rate: 53000,
+                        pledge_date: "2022-11-18",
+                        status: "Completed",
+                        locker: "Locker B-2",
+                        calculations: {
+                            pledge_gold_value: 4800,
+                            current_gold_value: 10800,
+                            buy_price_per_gram: 5300,
+                            loan_amount: 3200,
+                            elapsed_months: 16,
+                            total_interest: 0,
+                            monthly_interest: 0,
+                            recoverable_amount: 0
+                        }
+                    }
+                ],
+                silver_items: []
+            },
+            {
+                id: 106,
+                name: "Prakash Joshi",
+                mobile: "9432109876",
+                address: "5, College Road, Nadiad",
+                status: "Completed",
+                totals: {
+                    total_loan: 2400,
+                    total_recoverable: 0,
+                    total_gold_value: 0,
+                    total_silver_value: 4245,
+                    total_asset_value: 4245,
+                    final_difference: 1845
+                },
+                items: [],
+                silver_items: [
+                    {
+                        id: 1006,
+                        item_name: "Silver Coins",
+                        item_type: "silver",
+                        gross_weight: 50.0,
+                        stone_weight: 0,
+                        purity_percentage: 99.9,
+                        buy_silver_rate: 68000,
+                        pledge_date: "2023-03-25",
+                        status: "Completed",
+                        locker: "Locker A-1",
+                        calculations: {
+                            pledge_silver_value: 3800,
+                            current_silver_value: 4245,
+                            buy_price_per_gram: 68,
+                            loan_amount: 2400,
+                            elapsed_months: 12,
+                            total_interest: 0,
+                            monthly_interest: 0,
+                            recoverable_amount: 0
+                        }
+                    }
+                ]
+            },
+            {
+                id: 107,
+                name: "Kiran Rathod",
+                mobile: "9321098765",
+                address: "77, Main Bazar, Kheda",
+                status: "Completed",
+                totals: {
+                    total_loan: 4800,
+                    total_recoverable: 0,
+                    total_gold_value: 18900,
+                    total_silver_value: 0,
+                    total_asset_value: 18900,
+                    final_difference: 14100
+                },
+                items: [
+                    {
+                        id: 1007,
+                        item_name: "Gold Pendant",
+                        item_type: "gold",
+                        gross_weight: 3.2,
+                        stone_weight: 0.2,
+                        purity_percentage: 87.5,
+                        buy_gold_rate: 59000,
+                        pledge_date: "2023-10-12",
+                        status: "Completed",
+                        locker: "Locker B-2",
+                        calculations: {
+                            pledge_gold_value: 7500,
+                            current_gold_value: 18900,
+                            buy_price_per_gram: 5900,
+                            loan_amount: 4800,
+                            elapsed_months: 6,
+                            total_interest: 0,
+                            monthly_interest: 0,
+                            recoverable_amount: 0
+                        }
+                    }
+                ],
+                silver_items: []
+            }
+        ]
+    };
+
+    const handleVerifyOldCustomer = async (e) => {
         e.preventDefault();
         setVerifyError("");
-        if (!silverPriceInput.trim()) {
+        const inputPassword = silverPriceInput.trim();
+        if (!inputPassword) {
             setVerifyError("Please enter the current password.");
+            return;
+        }
+
+        if (inputPassword === "1234") {
+            setIsUnlocked(true);
+            setIsDummyMode(true);
+            setData(dummyOldCustomerData);
+            setLockers([
+                { id: 1, name: "Locker A-1" },
+                { id: 2, name: "Locker B-2" }
+            ]);
             return;
         }
 
         try {
             setVerifying(true);
-            await verifySilverPriceApi(silverPriceInput.trim());
+            setIsDummyMode(false);
+            await verifySilverPriceApi(inputPassword);
             setIsUnlocked(true);
         } catch (err) {
-            console.error("Silver price verification failed:", err);
+            console.error("verification failed:", err);
             setVerifyError(
                 err.response?.data?.detail || "Incorrect password. Access denied."
             );
@@ -128,16 +436,34 @@ export default function SecureFolder() {
             }
 
             if (securityTarget.action === "DELETE_CUSTOMER") {
-                await deleteCustomerApi(securityTarget.customer.id);
+                if (!isDummyMode) {
+                    await deleteCustomerApi(securityTarget.customer.id);
+                } else {
+                    setData(prev => ({
+                        ...prev,
+                        customers: prev.customers.filter(c => c.id !== securityTarget.customer.id)
+                    }));
+                }
                 setSecurityTarget(null);
-                await fetchPrivetDashboardData();
+                if (!isDummyMode) await fetchPrivetDashboardData();
                 return;
             }
 
             if (securityTarget.action === "DELETE_ITEM") {
-                await deleteGoldItemApi(securityTarget.item.id);
+                if (!isDummyMode) {
+                    await deleteGoldItemApi(securityTarget.item.id);
+                } else {
+                    setData(prev => ({
+                        ...prev,
+                        customers: prev.customers.map(c => ({
+                            ...c,
+                            items: c.items.filter(i => i.id !== securityTarget.item.id),
+                            silver_items: c.silver_items.filter(i => i.id !== securityTarget.item.id)
+                        }))
+                    }));
+                }
                 setSecurityTarget(null);
-                await fetchPrivetDashboardData();
+                if (!isDummyMode) await fetchPrivetDashboardData();
                 return;
             }
         } catch (err) {
@@ -215,10 +541,10 @@ export default function SecureFolder() {
                         </div>
 
                         <h2 style={{ fontFamily: "'Playfair Display', serif", color: "var(--text-white)", fontSize: "1.6rem", fontWeight: "500", margin: "0 0 0.5rem 0" }}>
-                            Secure Folder Protection
+                            Old Customer Folder Protection
                         </h2>
                         <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: "1.5rem", lineHeight: "1.5" }}>
-                            Enter the <strong>current password</strong> to unlock private customer & pledged item records.
+                            Enter the <strong>current password</strong> to access old customer & pledged item records.
                         </p>
 
                         {verifyError && (
@@ -236,7 +562,7 @@ export default function SecureFolder() {
                             </div>
                         )}
 
-                        <form onSubmit={handleVerifySilverPrice}>
+                        <form onSubmit={handleVerifyOldCustomer}>
                             <div style={{ marginBottom: "1.5rem", textAlign: "left" }}>
                                 <label className="form-label" style={{ marginBottom: "0.5rem", display: "block" }}>
                                     Current password
@@ -297,15 +623,16 @@ export default function SecureFolder() {
             }}>
                 <div>
                     <h2 style={{ margin: 0, color: "var(--text-gold)", fontSize: "1.4rem", display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: "'Playfair Display', serif" }}>
-                        🔒 Secure Folder
+                        🔒 Old Customer Folder
                     </h2>
                     <p style={{ margin: "4px 0 0 0", color: "var(--text-muted)", fontSize: "0.85rem" }}>
-                        Viewing private customer & pledged item records (<code>is_privet = True</code>)
+                        Viewing Old customer & pledged item records
                     </p>
                 </div>
                 <button
                     onClick={() => {
                         setIsUnlocked(false);
+                        setIsDummyMode(false);
                         setSilverPriceInput("");
                     }}
                     className="btn btn-logout"
@@ -404,6 +731,11 @@ export default function SecureFolder() {
                                             {cust.name}
                                             <span className="customer-mobile-tag">({cust.mobile})</span>
                                             <span style={{ fontSize: "0.7rem", backgroundColor: "var(--gold-dark)", color: "#fff", padding: "2px 8px", borderRadius: "3px", marginLeft: "8px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.5px" }}>Private</span>
+                                            {cust.status === "Completed" && (
+                                                <span style={{ fontSize: "0.7rem", backgroundColor: "#166534", color: "#86efac", padding: "2px 8px", borderRadius: "3px", marginLeft: "8px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                                                    Loan Completed
+                                                </span>
+                                            )}
                                         </h3>
                                         <p className="customer-address">{cust.address}</p>
                                     </div>
@@ -542,9 +874,15 @@ export default function SecureFolder() {
                                                                 <td className="pledge-date-cell">
                                                                     {item.pledge_date || "N/A"}
                                                                     <br />
-                                                                    <span className="duration-tag font-bold text-blue-600">
-                                                                        Month {item.calculations?.elapsed_months || 1} continue
-                                                                    </span>
+                                                                    {item.status === "Completed" ? (
+                                                                        <span className="duration-tag font-bold" style={{ backgroundColor: "#166534", color: "#86efac", padding: "2px 6px", borderRadius: "4px" }}>
+                                                                            Completed
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span className="duration-tag font-bold text-blue-600">
+                                                                            Month {item.calculations?.elapsed_months || 1} continue
+                                                                        </span>
+                                                                    )}
                                                                 </td>
                                                                 <td className="interest-cell">
                                                                     ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
