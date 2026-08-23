@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Settings from "./pages/Settings/Settings.jsx";
 import SecureFolder from "./pages/SecureFolder/SecureFolder.jsx";
 import GoldCalculator from "./pages/GoldCalculator/GoldCalculator.jsx";
+import UnsecuredLoan from "./pages/UnsecuredLoan/UnsecuredLoan.jsx";
 import SettingsAccessRoute from "./components/SettingsAccessRoute/SettingsAccessRoute";
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
                         <Route element={<ProtectedRoute />}>
                             <Route path="/dashboard" element={<Dashboard />} />
                             <Route path="/secure-folder" element={<SecureFolder />} />
+                            <Route path="/unsecured-loan" element={<UnsecuredLoan />} />
                             <Route element={<SettingsAccessRoute />}>
                                 <Route
                                     path="/settings"

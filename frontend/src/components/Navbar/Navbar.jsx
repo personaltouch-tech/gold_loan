@@ -22,6 +22,10 @@ export default function Navbar({
         {
             label: "Settings",
             path: "/settings"
+        },
+        {
+            label: "Unsecured Loan",
+            path: "/unsecured-loan"
         }
     ];
 

@@ -10,7 +10,7 @@ from app.calculations.silver_calc import calculate_silver_loan
 
 def get_locker_by_name(db: Session, locker_name: str):
     if not locker_name:
-        locker_name = "Locker A"
+        locker_name = "Locker A "
 
     locker = db.query(models.locker).filter(
         models.locker.name == locker_name.strip(),

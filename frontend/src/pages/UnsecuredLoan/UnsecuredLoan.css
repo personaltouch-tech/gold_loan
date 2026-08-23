@@ -1,0 +1,16 @@
+/* Unsecured Loan Specific Styles */
+
+.unsecured-loan-container {
+    min-height: 100vh;
+}
+
+.add-unsecured-modal {
+    max-width: 550px;
+    width: 100%;
+}
+
+@media (max-width: 768px) {
+    .add-unsecured-modal {
+        max-width: 100%;
+    }
+}
