@@ -16,6 +16,13 @@ class createUnseacuredLoan(BaseModel):
     pledge_date: date = Field(..., description="Date of pledge")
     today_date : date = Field(..., description="Date of today")
 
+class addUnsecuredLoan(BaseModel):
+    customer_id : int = Field(..., description="Customer ID")
+    loan_amount: float = Field(..., gt=0, description="Loan amount")
+    monthly_interest_rate: float = Field(..., ge=0, le=100, description="Monthly interest rate (%)")
+    pledge_date: date = Field(..., description="Date of pledge")
+    today_date : date = Field(..., description="Date of today")
+    
 class UnsecuredLoanResponse(BaseModel):
     customer_name : str = Field(..., description="Name of the customer")
     customer_mobile_number : str = Field(..., description="Mobile number of the customer")
@@ -35,3 +42,10 @@ class updateUnsecuredLoan(BaseModel):
 
 class deleteUnsecuredLoan(BaseModel):
     loan_id : int = Field(..., description="Loan ID")
+    
+class add_kishat(BaseModel):
+    customer_id : int = Field(..., description="Customer ID")
+    loan_id : int = Field(..., description="Loan ID")
+    amount_of_kishat : int = Field(..., description="Amount of kishat") 
+    today_date : date = Field(..., description="Date of today")
+    pendding_amount : int = Field(..., description="Pending amount")

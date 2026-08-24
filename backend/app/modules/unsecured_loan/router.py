@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends
-from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan
+from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, addUnsecuredLoan
 from app.modules.unsecured_loan import service
 from app.config.database import get_db
 from typing import Optional
@@ -27,4 +27,8 @@ def delete_unsecured_loan(loan_id: int, db = Depends(get_db)):
 
 @router.delete("/delete_customer/{customer_id}")
 def delete_unsecured_customer(customer_id: int, db = Depends(get_db)):
-    return service.deleteUnsecuredCustomer(customer_id, db)
+    return service.deleteUnsecuredCustomer(customer_id, db)
+
+@router.post("/add_unsecured_loan/")
+def add_unsecured_loan(payload : addUnsecuredLoan , db = Depends(get_db)):
+    return service.addUnsecuredLoan(payload, db)

@@ -4,7 +4,6 @@ import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import AddUnsecuredCustomerModal from "./AddUnsecuredCustomerModal";
 import EditUnsecuredLoanModal from "./EditUnsecuredLoanModal";
-import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 import {
     getUnsecuredLoansApi,
     deleteUnsecuredLoanApi,
@@ -35,7 +34,6 @@ export default function UnsecuredLoan() {
     const [expandedCustomers, setExpandedCustomers] = useState({});
     const [showAddModal, setShowAddModal] = useState(false);
     const [selectedLoanForEdit, setSelectedLoanForEdit] = useState(null);
-    const [securityTarget, setSecurityTarget] = useState(null);
     const [loading, setLoading] = useState(true);
 
     const fetchUnsecuredLoans = async () => {
@@ -61,35 +59,29 @@ export default function UnsecuredLoan() {
         }));
     };
 
-    const handleSecuritySuccess = async () => {
-        if (!securityTarget) return;
-
+    const handleDeleteLoan = async (loanId) => {
+        if (!window.confirm(`Are you sure you want to delete unsecured loan #${loanId}?`)) {
+            return;
+        }
         try {
-            if (securityTarget.action === "EDIT_UNSECURED_LOAN") {
-                const loan = securityTarget.loan;
-                setSecurityTarget(null);
-                setSelectedLoanForEdit(loan);
-                return;
-            }
-
-            if (securityTarget.action === "DELETE_UNSECURED_LOAN") {
-                await deleteUnsecuredLoanApi(securityTarget.loan.id);
-                setSecurityTarget(null);
-                await fetchUnsecuredLoans();
-                return;
-            }
-
-            if (securityTarget.action === "DELETE_UNSECURED_CUSTOMER") {
-                await deleteUnsecuredCustomerApi(securityTarget.customer.id);
-                setSecurityTarget(null);
-                await fetchUnsecuredLoans();
-                return;
-            }
+            await deleteUnsecuredLoanApi(loanId);
+            await fetchUnsecuredLoans();
         } catch (err) {
-            console.error("Security action failed:", err);
-            alert(
-                err.response?.data?.detail || "Action failed. Please try again."
-            );
+            console.error("Failed to delete loan:", err);
+            alert(err.response?.data?.detail || "Failed to delete loan.");
+        }
+    };
+
+    const handleDeleteCustomer = async (customerId, customerName) => {
+        if (!window.confirm(`Are you sure you want to delete customer "${customerName}" and all their loans?`)) {
+            return;
+        }
+        try {
+            await deleteUnsecuredCustomerApi(customerId);
+            await fetchUnsecuredLoans();
+        } catch (err) {
+            console.error("Failed to delete customer:", err);
+            alert(err.response?.data?.detail || "Failed to delete customer.");
         }
     };
 
@@ -214,10 +206,7 @@ export default function UnsecuredLoan() {
                                         {isExpanded && (
                                             <button
                                                 type="button"
-                                                onClick={() => setSecurityTarget({
-                                                    action: "DELETE_UNSECURED_CUSTOMER",
-                                                    customer: cust
-                                                })}
+                                                onClick={() => handleDeleteCustomer(cust.id, cust.name)}
                                                 className="btn-sub btn-delete-cust"
                                                 style={{
                                                     backgroundColor: "#dc2626",
@@ -291,21 +280,13 @@ export default function UnsecuredLoan() {
                                                                 </td>
                                                                 <td className="action-cell">
                                                                     <button
-                                                                        onClick={() => setSecurityTarget({
-                                                                            action: "EDIT_UNSECURED_LOAN",
-                                                                            loan: loan,
-                                                                            customer: cust
-                                                                        })}
+                                                                        onClick={() => setSelectedLoanForEdit(loan)}
                                                                         className="btn-action btn-edit-item"
                                                                     >
                                                                         Edit
                                                                     </button>
                                                                     <button
-                                                                        onClick={() => setSecurityTarget({
-                                                                            action: "DELETE_UNSECURED_LOAN",
-                                                                            loan: loan,
-                                                                            customer: cust
-                                                                        })}
+                                                                        onClick={() => handleDeleteLoan(loan.id)}
                                                                         className="btn-action btn-delete-item"
                                                                     >
                                                                         Delete
@@ -371,26 +352,6 @@ export default function UnsecuredLoan() {
                         />
                     </div>
                 </div>
-            )}
-
-            {/* 2-Step Verification Modal */}
-            {securityTarget && (
-                <SecurityPopup
-                    isOpen={!!securityTarget}
-                    action={securityTarget.action}
-                    title="Security Password Verification"
-                    message={
-                        securityTarget.action === "EDIT_UNSECURED_LOAN"
-                            ? `Enter your security password to edit unsecured loan #${securityTarget.loan?.id}.`
-                            : securityTarget.action === "DELETE_UNSECURED_LOAN"
-                                ? `Enter your security password to delete unsecured loan #${securityTarget.loan?.id}.`
-                                : securityTarget.action === "DELETE_UNSECURED_CUSTOMER"
-                                    ? `Enter your security password to delete customer ${securityTarget.customer?.name || ""}.`
-                                    : "Enter your security password to continue."
-                    }
-                    onSuccess={handleSecuritySuccess}
-                    onCancel={() => setSecurityTarget(null)}
-                />
             )}
 
             {/* Modular Footer */}

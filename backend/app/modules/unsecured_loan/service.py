@@ -1,6 +1,6 @@
 from datetime import date
 from sqlalchemy.orm import Session
-from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan
+from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan, addUnsecuredLoan, add_kishat
 from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoans, nested_kisht
 from app.calculations.unsecured_gold_loan import calculate_unsecured_loan
 
@@ -41,7 +41,34 @@ def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     db.commit()
     db.refresh(loan)
     return loan
-
+def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
+    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == payload.customer_id).first()
+    if not customer:
+        return {"Message" : "Customer Not Found"}
+    calc = calculate_unsecured_loan(
+        loan_amount=payload.loan_amount,
+        monthly_interest_rate=payload.monthly_interest_rate,
+        pledge_date=payload.pledge_date,
+        today_date=payload.today_date
+    )
+    loan = UnsecuredLoans(
+        customer_id=customer.id,
+        loan_amount=payload.loan_amount,
+        monthly_interest_rate=payload.monthly_interest_rate,
+        pledge_date=payload.pledge_date,
+        today_date=payload.today_date,
+        is_privet=getattr(payload, "is_privet", False),
+        total_months=calc["total_months"],
+        total_interest=calc["total_interest"],
+        total_payable_amount=calc["total_payable_amount"],
+        remaining_amount=calc["total_payable_amount"],
+        is_completed=False
+    )
+    db.add(loan)
+    db.commit()
+    db.refresh(loan)
+    return {"Message" : "New Loan added"}
+    
 def get_unsecured_loans(db: Session, today_date: date = None):
     if today_date is None:
         today_date = date.today()
@@ -74,6 +101,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "remaining_amount": loan.remaining_amount if loan.remaining_amount is not None else calc["total_payable_amount"],
                 "is_completed": loan.is_completed
             })
+            print(calc["total_interest"])
         result.append({
             "id": cust.id,
             "name": cust.customer_name,
@@ -122,3 +150,43 @@ def deleteUnsecuredCustomer(customer_id: int, db: Session):
         loan.is_active = False
     db.commit()
     return {"message": "Customer Deleted"}
+
+def add_kishat(loan_id : int , payload : add_kishat , db : Session):
+    loan = db.query(UnsecuredLoans).filter(UnsecuredLoans.id == loan_id, UnsecuredLoans.is_active == True).first()
+    if not loan:
+        return {"message" : "Loan Not Found"}
+    last_kishat = db.query(nested_kisht).filter(nested_kisht.loan_id == loan_id).order_by(nested_kisht.id.desc()).first()
+    calc = calculate_unsecured_loan(
+        loan_amount=payload.amount_of_kishat,
+        monthly_interest_rate=loan.monthly_interest_rate,
+        pledge_date=loan.pledge_date,
+        today_date=payload.today_date
+    )
+    if last_kishat:
+        new_pending_amount = last_kishat.pending_amount - (payload.amount_of_kishat - calc["total_interest"])
+    else:
+        new_pending_amount = loan.total_payable_amount - (payload.amount_of_kishat - calc["total_interest"])
+    
+    if new_pending_amount == 0:
+        loan.is_completed = True
+        db.commit()
+        db.refresh(loan)
+    loan.remaining_amount = new_pending_amount
+    db.commit()
+    db.refresh(loan)
+    new_kishat = nested_kisht(
+        customer_id=payload.customer_id,
+        loan_id=loan_id,
+        nested_kishat=payload.amount_of_kishat,
+        nested_kishat_date=payload.today_date,
+        pending_amount=new_pending_amount
+    )
+    db.add(new_kishat)
+    db.commit()
+    db.refresh(new_kishat)
+    
+    return {"message" : "Kishat Added"}
+
+    
+
+    
