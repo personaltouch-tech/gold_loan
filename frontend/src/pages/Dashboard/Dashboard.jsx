@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { getDashboardDataApi, deleteGoldItemApi, deleteCustomerApi, getLockersApi } from "../../service/customerService";
+import { useTranslation } from "react-i18next";
+import { getDashboardDataApi, deleteGoldItemApi, getLockersApi } from "../../service/customerService";
 import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
@@ -28,6 +29,7 @@ const EyeOffIcon = () => (
 
 export default function Dashboard() {
     const { user, todayGoldRate, simulationDate, logout } = useAuth();
+    const { t } = useTranslation();
     const navigate = useNavigate();
 
     const [data, setData] = useState(null);
@@ -126,18 +128,7 @@ export default function Dashboard() {
                 return;
             }
 
-            // =========================
-            // DELETE CUSTOMER
-            // =========================
-            if (securityTarget.action === "DELETE_CUSTOMER") {
-                await deleteCustomerApi(
-                    securityTarget.customer.id
-                );
 
-                setSecurityTarget(null);
-                await fetchDashboardData();
-                return;
-            }
 
             // =========================
             // DELETE ITEM
@@ -210,27 +201,27 @@ export default function Dashboard() {
             {/* Summary Cards */}
             <section className="metric-grid">
                 <div className="metric-card gold-border">
-                    <p className="metric-label">Today's Gold Rate (24K)</p>
+                    <p className="metric-label">{t("dashboard.goldRateCard")}</p>
                     <p className="metric-value text-gold">₹{Number(todayGoldRate || summary.today_gold_rate).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
-                    <p className="metric-label">Today's Silver Rate (24K/1Kg)</p>
+                    <p className="metric-label">{t("dashboard.silverRateCard")}</p>
                     <p className="metric-value" style={{ color: "#636363ff" }}>₹{Number(summary.today_silver_rate || 2330).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card blue-border">
-                    <p className="metric-label">Total Active Loans</p>
+                    <p className="metric-label">{t("dashboard.activeLoans")}</p>
                     <p className="metric-value">{summary.total_active_loans || 0}</p>
                 </div>
                 <div className="metric-card indigo-border">
-                    <p className="metric-label">Total Active Loan</p>
+                    <p className="metric-label">{t("dashboard.totalLoan")}</p>
                     <p className="metric-value">₹{Number(summary.total_loan_amount || 0).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card green-border">
-                    <p className="metric-label">Current Gold Value</p>
+                    <p className="metric-label">{t("dashboard.goldValue")}</p>
                     <p className="metric-value">₹{Number(summary.total_current_gold_value || 0).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card gray-border" style={{ borderColor: "#9ca3af" }}>
-                    <p className="metric-label">Current Silver Value</p>
+                    <p className="metric-label">{t("dashboard.silverValue")}</p>
                     <p className="metric-value" style={{ color: "#636363ff" }}>₹{Number(summary.total_current_silver_value || 0).toLocaleString("en-IN")}</p>
                 </div>
             </section>
@@ -240,7 +231,7 @@ export default function Dashboard() {
             <div className="search-bar-wrapper">
                 <input
                     type="text"
-                    placeholder="🔍 Search Customer by Name or Mobile Number..."
+                    placeholder={t("dashboard.searchPlaceholder")}
                     className="search-input"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
@@ -250,16 +241,16 @@ export default function Dashboard() {
                     value={selectedAssetFilter}
                     onChange={e => setSelectedAssetFilter(e.target.value)}
                 >
-                    <option value="all">Gold & Silver (All)</option>
-                    <option value="gold">Gold Only</option>
-                    <option value="silver">Silver Only</option>
+                    <option value="all">{t("dashboard.allAssets")}</option>
+                    <option value="gold">{t("dashboard.goldOnly")}</option>
+                    <option value="silver">{t("dashboard.silverOnly")}</option>
                 </select>
                 <select
                     className="asset-filter-select"
                     value={selectedLockerFilter}
                     onChange={e => setSelectedLockerFilter(e.target.value)}
                 >
-                    <option value="all">All Lockers</option>
+                    <option value="all">{t("dashboard.allLockers")}</option>
                     {lockers.map(l => (
                         <option key={l.id} value={l.name}>
                             {l.name}
@@ -297,17 +288,17 @@ export default function Dashboard() {
                                 <div className="customer-card-actions">
                                     {isRisk && (
                                         <span className="status-alert-badge">
-                                            ⚠️ RISK ALERT: Recoverable &gt; Total Value
+                                            {t("dashboard.riskAlert")}
                                         </span>
                                     )}
 
                                     {!isExpanded && (
                                         <div className="collapsed-totals">
                                             <span className="collapsed-total-item">
-                                                Total Loan: <strong>₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
+                                                {t("dashboard.totalLoanLabel")}: <strong>₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
                                             </span>
                                             <span className="collapsed-total-item">
-                                                Recoverable: <strong>₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                                                {t("dashboard.recoverableLabel")}: <strong>₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
                                             </span>
                                         </div>
                                     )}
@@ -316,10 +307,10 @@ export default function Dashboard() {
                                         type="button"
                                         className={`btn-action btn-view-details ${isExpanded ? "active" : ""}`}
                                         onClick={() => toggleCustomerExpand(cust.id)}
-                                        title={isExpanded ? "Hide Details" : "View Details"}
+                                        title={isExpanded ? t("dashboard.hideBtn") : t("dashboard.viewBtn")}
                                     >
                                         {isExpanded ? <EyeOffIcon /> : <EyeIcon />}
-                                        <span>{isExpanded ? "Hide" : "View"}</span>
+                                        <span>{isExpanded ? t("dashboard.hideBtn") : t("dashboard.viewBtn")}</span>
                                     </button>
 
                                     {isExpanded && (
@@ -330,21 +321,21 @@ export default function Dashboard() {
                                                     className={`filter-btn ${custFilter === "all" ? "active" : ""}`}
                                                     onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "all" }))}
                                                 >
-                                                    All
+                                                    {t("dashboard.allBtn")}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     className={`filter-btn gold-filter-btn ${custFilter === "gold" ? "active" : ""}`}
                                                     onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold" }))}
                                                 >
-                                                    Gold
+                                                    {t("dashboard.goldBtn")}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     className={`filter-btn silver-filter-btn ${custFilter === "silver" ? "active" : ""}`}
                                                     onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "silver" }))}
                                                 >
-                                                    Silver
+                                                    {t("dashboard.silverBtn")}
                                                 </button>
                                             </div>
                                             <button
@@ -356,24 +347,9 @@ export default function Dashboard() {
                                                 }
                                                 className="btn-sub btn-add-item"
                                             >
-                                                + Add 2nd/3rd Item
+                                                {t("dashboard.addItemBtn")}
                                             </button>
-                                            <button
-                                                onClick={() =>
-                                                    setSecurityTarget({
-                                                        action: "DELETE_CUSTOMER",
-                                                        customer: cust,
-                                                    })
-                                                }
-                                                className="btn-sub btn-delete-cust"
-                                                style={{
-                                                    backgroundColor: "#dc2626",
-                                                    color: "#fff",
-                                                    marginLeft: "8px",
-                                                }}
-                                            >
-                                                Delete Customer
-                                            </button>
+
                                         </>
                                     )}
                                 </div>
@@ -386,16 +362,16 @@ export default function Dashboard() {
                                         <table className="customer-items-table">
                                             <thead>
                                                 <tr>
-                                                    <th>Item Name</th>
-                                                    <th>Weight / Purity</th>
-                                                    <th>Pledge Value</th>
-                                                    <th>Loan Amount</th>
-                                                    <th>Pledge Date / Duration</th>
-                                                    <th>Accumulated Interest</th>
-                                                    <th>Recoverable</th>
-                                                    <th>Today's Value</th>
-                                                    <th>Locker</th>
-                                                    <th>Actions</th>
+                                                    <th>{t("dashboard.tableHeader.itemName")}</th>
+                                                    <th>{t("dashboard.tableHeader.weightPurity")}</th>
+                                                    <th>{t("dashboard.tableHeader.pledgeValue")}</th>
+                                                    <th>{t("dashboard.tableHeader.loanAmount")}</th>
+                                                    <th>{t("dashboard.tableHeader.pledgeDate")}</th>
+                                                    <th>{t("dashboard.tableHeader.accumulatedInterest")}</th>
+                                                    <th>{t("dashboard.tableHeader.recoverable")}</th>
+                                                    <th>{t("dashboard.tableHeader.todaysValue")}</th>
+                                                    <th>{t("dashboard.tableHeader.locker")}</th>
+                                                    <th>{t("dashboard.tableHeader.actions")}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -571,11 +547,9 @@ export default function Dashboard() {
                                 ? `Enter your security password to add an item for ${securityTarget.customer?.name || "the customer"}.`
                                 : securityTarget.action === "EDIT_ITEM"
                                     ? `Enter your security password to edit ${securityTarget.item?.item_name || "the item"}.`
-                                    : securityTarget.action === "DELETE_CUSTOMER"
-                                        ? `Enter your security password to delete ${securityTarget.customer?.name || "the customer"}.`
-                                        : securityTarget.action === "DELETE_ITEM"
-                                            ? `Enter your security password to delete ${securityTarget.item?.item_name || "the item"}.`
-                                            : "Enter your security password to continue."
+                                    : securityTarget.action === "DELETE_ITEM"
+                                        ? `Enter your security password to delete ${securityTarget.item?.item_name || "the item"}.`
+                                        : "Enter your security password to continue."
                     }
                     onSuccess={handleSecuritySuccess}
                     onCancel={() => setSecurityTarget(null)}

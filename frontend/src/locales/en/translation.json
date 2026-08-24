@@ -1,0 +1,195 @@
+{
+  "navbar": {
+    "title": "Gold Loan Risk Management",
+    "dashboard": "Dashboard",
+    "settings": "Settings",
+    "unsecuredLoan": "Unsecured Loan",
+    "createLocker": "Create Locker",
+    "addNewCustomer": "Add New Customer",
+    "lock": "Lock",
+    "logout": "Logout",
+    "loggedInAs": "Logged in as:"
+  },
+  "login": {
+    "brandTitle": "AURUM SYSTEM",
+    "heroTitle1": "Securing Wealth,",
+    "heroTitle2": "Empowering Growth.",
+    "heroSubtitle": "Access our premium gold loan and appraisal management platform. Built with security, transparency, and integrity.",
+    "systemSecure": "System Secure v1.0",
+    "prefix": "MAHAKALI JEWELLERS",
+    "signIn": "Sign In",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "enterOtp": "Enter 4 digit Otp",
+    "simulationDate": "Simulation / Today's Date",
+    "loginBtn": "Login & Start Session",
+    "signingIn": "Signing In...",
+    "loginFailed": "Login failed. Check server."
+  },
+  "calculator": {
+    "title": "⚖️ Gold Purity & Price Calculator",
+    "subtitle": "Calculate original 100% pure gold value based on current weight & purity rate.",
+    "goldValue": "Gold Value (₹)",
+    "goldValuePlaceholder": "Enter Gold Value (e.g. 10000)",
+    "purityRate": "Purity Rate (%)",
+    "purityRatePlaceholder": "Enter Purity Rate (e.g. 80)",
+    "resultLabel": "Original Pure Gold Price:",
+    "invalidInput": "Invalid Input"
+  },
+  "dashboard": {
+    "title": "Dashboard Overview",
+    "subtitle": "Track public customer records and current market rates",
+    "dummyMode": "DUMMY MODE (Simulated Backend)",
+    "liveMode": "LIVE MODE (Database Connected)",
+    "goldRate": "Gold Rate",
+    "silverRate": "Silver Rate",
+    "goldRateCard": "Today's Gold Rate (24K)",
+    "silverRateCard": "Today's Silver Rate (24K/1Kg)",
+    "activeLoans": "Total Active Loans",
+    "totalLoan": "Total Loan Amount",
+    "goldValue": "Current Gold Value",
+    "silverValue": "Current Silver Value",
+    "searchPlaceholder": "Search Customer by Name or Mobile Number...",
+    "allAssets": "Gold & Silver (All)",
+    "goldOnly": "Gold Only",
+    "silverOnly": "Silver Only",
+    "allLockers": "All Lockers",
+    "riskAlert": "⚠️ RISK ALERT: Recoverable > Total Value",
+    "totalLoanLabel": "Total Loan",
+    "recoverableLabel": "Recoverable",
+    "viewBtn": "View",
+    "hideBtn": "Hide",
+    "allBtn": "All",
+    "goldBtn": "Gold",
+    "silverBtn": "Silver",
+    "addItemBtn": "+ Add Item",
+    "tableHeader": {
+      "itemName": "Item Name",
+      "weightPurity": "Weight / Purity",
+      "pledgeValue": "Pledge Value",
+      "loanAmount": "Loan Amount",
+      "pledgeDate": "Pledge Date / Duration",
+      "accumulatedInterest": "Accumulated Interest",
+      "recoverable": "Recoverable",
+      "todaysValue": "Today's Value",
+      "locker": "Locker",
+      "actions": "Actions"
+    },
+    "showAll": "Show All",
+    "todayOnly": "Today's Customers Only",
+    "customerList": "Customer List",
+    "table": {
+      "name": "Customer Name",
+      "phone": "Phone Number",
+      "pan": "PAN Number",
+      "items": "Items Appraised",
+      "actions": "Actions"
+    },
+    "buttons": {
+      "addItem": "+ Add Item",
+      "editCustomer": "Edit Details",
+      "details": "Details",
+      "noItems": "No items added yet."
+    },
+    "noCustomers": "No customer records found."
+  },
+  "secureFolder": {
+    "title": "🔒 Old Customer Folder",
+    "subtitle": "Viewing Old customer & pledged item records",
+    "searchPlaceholder": "Search Private Customer by Name or Mobile Number...",
+    "createLocker": "+ Create Custom Locker",
+    "lockerHeader": "🔒 Lockers Repository",
+    "lockerName": "Locker Name",
+    "maxWeight": "Max Weight Capacity",
+    "currentWeight": "Current Asset Weight",
+    "status": "Status",
+    "actions": "Actions",
+    "addPrivateCustomer": "+ Add Private Customer",
+    "addPrivateItem": "+ Add Private Item",
+    "noLockers": "No lockers created yet.",
+    "noPrivateCustomers": "No private customer or item records found.",
+    "lockFolder": "🔒 Lock Folder",
+    "activeLoans": "Private Active Loans",
+    "totalLoan": "Total Private Loan Amount",
+    "goldValue": "Private Gold Value",
+    "silverValue": "Private Silver Value",
+    "loanCompleted": "Loan Completed"
+  },
+  "unsecuredLoan": {
+    "title": "Unsecured Loan Portfolio",
+    "subtitle": "Manage collateral-free loans, credit scores, risk levels and interest dues",
+    "totalCustomers": "Total Unsecured Customers",
+    "activeLoans": "Total Active Loans",
+    "totalLoan": "Total Loan Amount",
+    "totalInterest": "Total Interest Accumulated",
+    "totalPayable": "Total Payable Amount",
+    "searchPlaceholder": "Search Unsecured Customer by Name or Mobile Number...",
+    "loading": "Loading unsecured loans...",
+    "noLoans": "No unsecured loans found.",
+    "interestLabel": "Interest",
+    "payableLabel": "Payable",
+    "tableHeader": {
+      "loanId": "Loan ID",
+      "loanAmount": "Loan Amount",
+      "interestRate": "Interest Rate",
+      "pledgeDate": "Pledge Date",
+      "elapsedMonths": "Elapsed Months",
+      "accumulatedInterest": "Accumulated Interest",
+      "totalPayable": "Total Payable",
+      "remainingAmount": "Remaining Amount",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "totalOutstanding": "Total Outstanding Dues",
+    "riskLevel": "Average Portfolio Risk",
+    "newLoan": "+ Issue Unsecured Loan",
+    "table": {
+      "borrower": "Borrower Details",
+      "amount": "Principal Amount",
+      "rate": "Interest Rate",
+      "outstanding": "Total Outstanding",
+      "risk": "Risk Evaluation",
+      "actions": "Actions"
+    },
+    "payDues": "Pay Dues",
+    "closeLoan": "Close Loan"
+  },
+  "settings": {
+    "title": "Security Settings",
+    "subtitle": "Manage password protection for important actions.",
+    "secureFolder": "Secure Folder",
+    "vaultProtected": "Vault Protected",
+    "vaultDesc": "Access protected private customer & pledged item records.",
+    "openFolder": "Open Old Customer Folder →",
+    "actionSecurity": "Action Security",
+    "actionSecurityDesc": "Enable protection for an action and set a password.",
+    "loading": "Loading security settings...",
+    "actions": {
+      "ADD_CUSTOMER": {
+        "label": "Add Customer",
+        "description": "Require a password before adding a new customer."
+      },
+      "EDIT_CUSTOMER": {
+        "label": "Edit Customer",
+        "description": "Require a password before editing customer details."
+      },
+      "ADD_ITEM": {
+        "label": "Add Item",
+        "description": "Require a password before adding Gold/Silver items."
+      },
+      "EDIT_ITEM": {
+        "label": "Edit Item",
+        "description": "Require a password before editing a Gold/Silver item."
+      },
+      "DELETE_ITEM": {
+        "label": "Delete Item",
+        "description": "Require a password before deleting a Gold/Silver item."
+      },
+      "LOCKER_OPEN": {
+        "label": "Locker Open",
+        "description": "Require a password before opening the locker."
+      }
+    }
+  }
+}

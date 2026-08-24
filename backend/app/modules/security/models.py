@@ -3,7 +3,7 @@ from app.config.database import Base
 
 
 class SecuritySetting(Base):
-    __tablename__ = "security_settings"
+    __tablename__ = "security_settings" 
 
     id = Column(Integer, primary_key=True, index=True)
 

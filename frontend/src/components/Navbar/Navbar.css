@@ -67,3 +67,30 @@
   transform: translateY(0);
 }
 
+/* Language Selector styling */
+.lang-select {
+  background-color: transparent;
+  border: 1px solid var(--emerald-border);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.5rem 0.85rem;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.25s ease;
+  height: 38px;
+}
+
+.lang-select:hover, .lang-select:focus {
+  border-color: var(--gold-primary);
+  color: var(--text-gold);
+  background-color: rgba(212, 175, 55, 0.08);
+}
+
+.lang-select option {
+  background-color: #0d1e18;
+  color: var(--text-muted);
+}
+
+

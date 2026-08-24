@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
     getPrivetDashboardDataApi,
     verifySilverPriceApi,
     deleteGoldItemApi,
-    deleteCustomerApi,
     getLockersApi
 } from "../../service/customerService";
 import AddCustomer from "../addcustomer/AddCustomer";
@@ -34,6 +34,7 @@ const EyeOffIcon = () => (
 export default function SecureFolder() {
     const { todayGoldRate, simulationDate } = useAuth();
     const navigate = useNavigate();
+    const { t } = useTranslation();
 
     // Protection State (Always starts locked every single time page is opened)
     const [isUnlocked, setIsUnlocked] = useState(false);
@@ -435,20 +436,6 @@ export default function SecureFolder() {
                 return;
             }
 
-            if (securityTarget.action === "DELETE_CUSTOMER") {
-                if (!isDummyMode) {
-                    await deleteCustomerApi(securityTarget.customer.id);
-                } else {
-                    setData(prev => ({
-                        ...prev,
-                        customers: prev.customers.filter(c => c.id !== securityTarget.customer.id)
-                    }));
-                }
-                setSecurityTarget(null);
-                if (!isDummyMode) await fetchPrivetDashboardData();
-                return;
-            }
-
             if (securityTarget.action === "DELETE_ITEM") {
                 if (!isDummyMode) {
                     await deleteGoldItemApi(securityTarget.item.id);
@@ -623,10 +610,10 @@ export default function SecureFolder() {
             }}>
                 <div>
                     <h2 style={{ margin: 0, color: "var(--text-gold)", fontSize: "1.4rem", display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: "'Playfair Display', serif" }}>
-                        🔒 Old Customer Folder
+                        {t("secureFolder.title")}
                     </h2>
                     <p style={{ margin: "4px 0 0 0", color: "var(--text-muted)", fontSize: "0.85rem" }}>
-                        Viewing Old customer & pledged item records
+                        {t("secureFolder.subtitle")}
                     </p>
                 </div>
                 <button
@@ -638,34 +625,34 @@ export default function SecureFolder() {
                     className="btn btn-logout"
                     style={{ fontSize: "0.75rem", padding: "0.5rem 1rem" }}
                 >
-                    🔒 Lock Folder
+                    {t("secureFolder.lockFolder")}
                 </button>
             </div>
 
             {/* Summary Cards */}
             <section className="metric-grid">
                 <div className="metric-card">
-                    <p className="metric-label">Today's Gold Rate (24K)</p>
+                    <p className="metric-label">{t("dashboard.goldRateCard")}</p>
                     <p className="metric-value text-gold">₹{Number(todayGoldRate || summary.today_gold_rate).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card">
-                    <p className="metric-label">Today's Silver Rate (24K/1Kg)</p>
+                    <p className="metric-label">{t("dashboard.silverRateCard")}</p>
                     <p className="metric-value" style={{ color: "#9ca3af" }}>₹{Number(summary.today_silver_rate || 2330).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card">
-                    <p className="metric-label">Private Active Loans</p>
+                    <p className="metric-label">{t("secureFolder.activeLoans")}</p>
                     <p className="metric-value" style={{ color: "var(--text-gold)" }}>{summary.total_active_loans || 0}</p>
                 </div>
                 <div className="metric-card">
-                    <p className="metric-label">Total Private Loan Amount</p>
+                    <p className="metric-label">{t("secureFolder.totalLoan")}</p>
                     <p className="metric-value" style={{ color: "var(--blue-metric)" }}>₹{Number(summary.total_loan_amount || 0).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card">
-                    <p className="metric-label">Private Gold Value</p>
+                    <p className="metric-label">{t("secureFolder.goldValue")}</p>
                     <p className="metric-value" style={{ color: "var(--gold-light)" }}>₹{Number(summary.total_current_gold_value || 0).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card">
-                    <p className="metric-label">Private Silver Value</p>
+                    <p className="metric-label">{t("secureFolder.silverValue")}</p>
                     <p className="metric-value" style={{ color: "#cbd5e1" }}>₹{Number(summary.total_current_silver_value || 0).toLocaleString("en-IN")}</p>
                 </div>
             </section>
@@ -674,7 +661,7 @@ export default function SecureFolder() {
             <div className="search-bar-wrapper">
                 <input
                     type="text"
-                    placeholder="🔍 Search Private Customer by Name or Mobile Number..."
+                    placeholder={t("secureFolder.searchPlaceholder")}
                     className="search-input"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
@@ -684,16 +671,16 @@ export default function SecureFolder() {
                     value={selectedAssetFilter}
                     onChange={e => setSelectedAssetFilter(e.target.value)}
                 >
-                    <option value="all">Gold & Silver (All)</option>
-                    <option value="gold">Gold Only</option>
-                    <option value="silver">Silver Only</option>
+                    <option value="all">{t("dashboard.allAssets")}</option>
+                    <option value="gold">{t("dashboard.goldOnly")}</option>
+                    <option value="silver">{t("dashboard.silverOnly")}</option>
                 </select>
                 <select
                     className="asset-filter-select"
                     value={selectedLockerFilter}
                     onChange={e => setSelectedLockerFilter(e.target.value)}
                 >
-                    <option value="all">All Lockers</option>
+                    <option value="all">{t("dashboard.allLockers")}</option>
                     {lockers.map(l => (
                         <option key={l.id} value={l.name}>
                             {l.name}
@@ -706,7 +693,7 @@ export default function SecureFolder() {
             <div className="customer-list-wrapper">
                 {filteredCustomers.length === 0 ? (
                     <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-muted)", backgroundColor: "var(--emerald-panel)", border: "1px solid var(--emerald-border)" }}>
-                        <p style={{ fontSize: "1.1rem" }}>No private customer or item records found.</p>
+                        <p style={{ fontSize: "1.1rem" }}>{t("secureFolder.noPrivateCustomers")}</p>
                     </div>
                 ) : (
                     filteredCustomers.map((cust) => {
@@ -731,9 +718,9 @@ export default function SecureFolder() {
                                             {cust.name}
                                             <span className="customer-mobile-tag">({cust.mobile})</span>
                                             <span style={{ fontSize: "0.7rem", backgroundColor: "var(--gold-dark)", color: "#fff", padding: "2px 8px", borderRadius: "3px", marginLeft: "8px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.5px" }}>Private</span>
-                                            {cust.status === "Completed" && (
+                                            {cust.is_completed && (
                                                 <span style={{ fontSize: "0.7rem", backgroundColor: "#166534", color: "#86efac", padding: "2px 8px", borderRadius: "3px", marginLeft: "8px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                                                    Loan Completed
+                                                    {t("secureFolder.loanCompleted")}
                                                 </span>
                                             )}
                                         </h3>
@@ -742,17 +729,17 @@ export default function SecureFolder() {
                                     <div className="customer-card-actions">
                                         {isRisk && (
                                             <span className="status-alert-badge">
-                                                ⚠️ RISK ALERT: Recoverable &gt; Total Value
+                                                {t("dashboard.riskAlert")}
                                             </span>
                                         )}
 
                                         {!isExpanded && (
                                             <div className="collapsed-totals">
                                                 <span className="collapsed-total-item">
-                                                    Total Loan: <strong>₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
+                                                    {t("dashboard.totalLoanLabel")}: <strong>₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
                                                 </span>
                                                 <span className="collapsed-total-item">
-                                                    Recoverable: <strong>₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                                                    {t("dashboard.recoverableLabel")}: <strong>₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
                                                 </span>
                                             </div>
                                         )}
@@ -761,10 +748,10 @@ export default function SecureFolder() {
                                             type="button"
                                             className={`btn-action btn-view-details ${isExpanded ? "active" : ""}`}
                                             onClick={() => toggleCustomerExpand(cust.id)}
-                                            title={isExpanded ? "Hide Details" : "View Details"}
+                                            title={isExpanded ? t("dashboard.hideBtn") : t("dashboard.viewBtn")}
                                         >
                                             {isExpanded ? <EyeOffIcon /> : <EyeIcon />}
-                                            <span>{isExpanded ? "Hide" : "View"}</span>
+                                            <span>{isExpanded ? t("dashboard.hideBtn") : t("dashboard.viewBtn")}</span>
                                         </button>
 
                                         {isExpanded && (
@@ -775,21 +762,21 @@ export default function SecureFolder() {
                                                         className={`filter-btn ${custFilter === "all" ? "active" : ""}`}
                                                         onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "all" }))}
                                                     >
-                                                        All
+                                                        {t("dashboard.allBtn")}
                                                     </button>
                                                     <button
                                                         type="button"
                                                         className={`filter-btn gold-filter-btn ${custFilter === "gold" ? "active" : ""}`}
                                                         onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold" }))}
                                                     >
-                                                        Gold
+                                                        {t("dashboard.goldBtn")}
                                                     </button>
                                                     <button
                                                         type="button"
                                                         className={`filter-btn silver-filter-btn ${custFilter === "silver" ? "active" : ""}`}
                                                         onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "silver" }))}
                                                     >
-                                                        Silver
+                                                        {t("dashboard.silverBtn")}
                                                     </button>
                                                 </div>
                                                 <button
@@ -801,25 +788,9 @@ export default function SecureFolder() {
                                                     }
                                                     className="btn-sub btn-add-item"
                                                 >
-                                                    + Add Private Item
+                                                    {t("secureFolder.addPrivateItem")}
                                                 </button>
-                                                <button
-                                                    onClick={() =>
-                                                        setSecurityTarget({
-                                                            action: "DELETE_CUSTOMER",
-                                                            customer: cust,
-                                                        })
-                                                    }
-                                                    className="btn-sub btn-delete-cust"
-                                                    style={{
-                                                        backgroundColor: "var(--danger-bg)",
-                                                        color: "var(--danger)",
-                                                        border: "1px solid var(--danger)",
-                                                        marginLeft: "8px",
-                                                    }}
-                                                >
-                                                    Delete Customer
-                                                </button>
+
                                             </>
                                         )}
                                     </div>
@@ -832,16 +803,16 @@ export default function SecureFolder() {
                                             <table className="customer-items-table">
                                                 <thead>
                                                     <tr>
-                                                        <th>Item Name</th>
-                                                        <th>Weight / Purity</th>
-                                                        <th>Pledge Value</th>
-                                                        <th>Loan Amount</th>
-                                                        <th>Pledge Date / Duration</th>
-                                                        <th>Accumulated Interest</th>
-                                                        <th>Recoverable</th>
-                                                        <th>Today's Value</th>
-                                                        <th>Locker</th>
-                                                        <th>Actions</th>
+                                                        <th>{t("dashboard.tableHeader.itemName")}</th>
+                                                        <th>{t("dashboard.tableHeader.weightPurity")}</th>
+                                                        <th>{t("dashboard.tableHeader.pledgeValue")}</th>
+                                                        <th>{t("dashboard.tableHeader.loanAmount")}</th>
+                                                        <th>{t("dashboard.tableHeader.pledgeDate")}</th>
+                                                        <th>{t("dashboard.tableHeader.accumulatedInterest")}</th>
+                                                        <th>{t("dashboard.tableHeader.recoverable")}</th>
+                                                        <th>{t("dashboard.tableHeader.todaysValue")}</th>
+                                                        <th>{t("dashboard.tableHeader.locker")}</th>
+                                                        <th>{t("dashboard.tableHeader.actions")}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -1030,11 +1001,9 @@ export default function SecureFolder() {
                                 ? `Enter your security password to add a private item for ${securityTarget.customer?.name || "the customer"}.`
                                 : securityTarget.action === "EDIT_ITEM"
                                     ? `Enter your security password to edit ${securityTarget.item?.item_name || "the item"}.`
-                                    : securityTarget.action === "DELETE_CUSTOMER"
-                                        ? `Enter your security password to delete ${securityTarget.customer?.name || "the customer"}.`
-                                        : securityTarget.action === "DELETE_ITEM"
-                                            ? `Enter your security password to delete ${securityTarget.item?.item_name || "the item"}.`
-                                            : "Enter your security password to continue."
+                                    : securityTarget.action === "DELETE_ITEM"
+                                        ? `Enter your security password to delete ${securityTarget.item?.item_name || "the item"}.`
+                                        : "Enter your security password to continue."
                     }
                     onSuccess={handleSecuritySuccess}
                     onCancel={() => setSecurityTarget(null)}

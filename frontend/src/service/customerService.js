@@ -26,10 +26,10 @@ export const deleteGoldItemApi = async (itemId) => {
     return response.data;
 };
 
-export const deleteCustomerApi = async (customerId) => {
-    const response = await API.delete(`/customers/${customerId}`);
-    return response.data;
-};
+// export const deleteCustomerApi = async (customerId) => {
+//     const response = await API.delete(`/customers/${customerId}`);
+//     return response.data;
+// };
 
 export const getLockersApi = async () => {
     const response = await API.get("/customers/get_locker");
@@ -50,4 +50,4 @@ export const getPrivetDashboardDataApi = async (todayDate) => {
 export const verifySilverPriceApi = async (silverPrice) => {
     const response = await API.post("/customers/verify_silver_price", { silver_price: parseFloat(silverPrice) });
     return response.data;
-};
+};

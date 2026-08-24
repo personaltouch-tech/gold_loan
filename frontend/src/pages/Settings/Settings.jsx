@@ -5,6 +5,7 @@ import {
     updateSecuritySettingApi,
 } from "../../service/securityApi";
 import Navbar from "../../components/Navbar/Navbar";
+import { useTranslation } from "react-i18next";
 import "./Settings.css";
 
 
@@ -23,12 +24,12 @@ const SECURITY_OPTIONS = [
         description:
             "Require a password before editing customer details.",
     },
-    {
-        action: "DELETE_CUSTOMER",
-        label: "Delete Customer",
-        description:
-            "Require a password before deleting a customer.",
-    },
+    // {
+    //     action: "DELETE_CUSTOMER",
+    //     label: "Delete Customer",
+    //     description:
+    //         "Require a password before deleting a customer.",
+    // },
     {
         action: "ADD_ITEM",
         label: "Add Item",
@@ -57,6 +58,7 @@ const SECURITY_OPTIONS = [
 
 
 export default function Settings() {
+    const { t } = useTranslation();
 
     const [settings, setSettings] = useState({});
     const [passwords, setPasswords] = useState({});
@@ -298,7 +300,7 @@ export default function Settings() {
                         <div className="shimmer-circle"></div>
                         <div className="shimmer-line"></div>
                         <div className="shimmer-line short"></div>
-                        <p className="loading-text">Loading security settings...</p>
+                        <p className="loading-text">{t("settings.loading")}</p>
                     </div>
                 </div>
             </div>
@@ -324,12 +326,11 @@ export default function Settings() {
                     <div>
 
                         <h1>
-                            Security Settings
+                            {t("settings.title")}
                         </h1>
 
                         <p>
-                            Manage password protection
-                            for important actions.
+                            {t("settings.subtitle")}
                         </p>
 
                     </div>
@@ -367,14 +368,14 @@ export default function Settings() {
                             <div className="secure-vault-info">
                                 <div className="secure-vault-header-group">
                                     <h2 className="secure-vault-title">
-                                        Secure Folder
+                                        {t("settings.secureFolder")}
                                     </h2>
                                     <span className="secure-vault-badge">
-                                        Vault Protected
+                                        {t("settings.vaultProtected")}
                                     </span>
                                 </div>
                                 <p className="secure-vault-description">
-                                    Access protected private customer & pledged item records.
+                                    {t("settings.vaultDesc")}
                                 </p>
                             </div>
                         </div>
@@ -382,7 +383,7 @@ export default function Settings() {
                             to="/secure-folder"
                             className="secure-vault-btn"
                         >
-                            Open Old Customer Folder →
+                            {t("settings.openFolder")}
                         </Link>
                     </div>
                 </div>
@@ -396,12 +397,11 @@ export default function Settings() {
                     <div className="section-heading">
 
                         <h2>
-                            Action Security
+                            {t("settings.actionSecurity")}
                         </h2>
 
                         <p>
-                            Enable protection for an action
-                            and set a password.
+                            {t("settings.actionSecurityDesc")}
                         </p>
 
                     </div>
@@ -440,11 +440,11 @@ export default function Settings() {
                                         <div className="security-info">
 
                                             <h3>
-                                                {option.label}
+                                                {t(`settings.actions.${option.action}.label`, option.label)}
                                             </h3>
 
                                             <p>
-                                                {option.description}
+                                                {t(`settings.actions.${option.action}.description`, option.description)}
                                             </p>
 
                                             <div className="security-status-wrapper">
