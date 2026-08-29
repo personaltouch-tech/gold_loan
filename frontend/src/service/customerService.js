@@ -51,3 +51,24 @@ export const verifySilverPriceApi = async (silverPrice) => {
     const response = await API.post("/customers/verify_silver_price", { silver_price: parseFloat(silverPrice) });
     return response.data;
 };
+
+export const getLoanStackApi = async (itemType, itemId, todayDate) => {
+    const url = todayDate ? `/customers/loan-stack/${itemType}/${itemId}?today_date=${todayDate}` : `/customers/loan-stack/${itemType}/${itemId}`;
+    const response = await API.get(url);
+    return response.data;
+};
+
+export const addChildLoanApi = async (data) => {
+    const response = await API.post("/customers/child-loan", data);
+    return response.data;
+};
+
+export const makeLoanPaymentApi = async (data) => {
+    const response = await API.post("/customers/loan-payment", data);
+    return response.data;
+};
+
+export const updateLoanApi = async (loanId, data) => {
+    const response = await API.put(`/customers/loans/${loanId}`, data);
+    return response.data;
+};

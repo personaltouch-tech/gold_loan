@@ -70,3 +70,98 @@ class locker(Base):
     silver_items = relationship("SilverItem", back_populates="locker")
 
     is_privet = Column(Boolean, default=False)    
+
+
+
+class LoanAccount(Base):
+    __tablename__ = "loan_accounts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, nullable=False, index=True)
+    item_type = Column(String, nullable=False)  # gold / silver
+
+    parent_loan_id = Column(Integer, ForeignKey("loan_accounts.id"), nullable=True)
+    loan_type = Column(String, nullable=False, default="PARENT")
+    sequence_no = Column(Integer, nullable=False, default=0)
+
+    principal_amount = Column(Float, nullable=False)
+    outstanding_principal = Column(Float, nullable=False)
+    interest_rate = Column(Float, nullable=False, default=2.0)
+
+    start_date = Column(Date, nullable=False, default=date.today)
+    status = Column(String, nullable=False, default="OPEN")
+
+    parent_loan = relationship(
+        "LoanAccount",
+        remote_side=[id],
+        back_populates="child_loans"
+    )
+
+    child_loans = relationship(
+        "LoanAccount",
+        back_populates="parent_loan"
+    )
+
+    payments = relationship(
+        "LoanPayment",
+        back_populates="loan",
+        cascade="all, delete-orphan"
+    )
+
+
+class LoanPayment(Base):
+    __tablename__ = "loan_payments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    loan_id = Column(Integer, ForeignKey("loan_accounts.id"), nullable=False)
+    payment_date = Column(Date, nullable=False, default=date.today)
+
+    amount = Column(Float, nullable=False)
+    interest_paid = Column(Float, nullable=False, default=0.0)
+    principal_paid = Column(Float, nullable=False, default=0.0)
+
+    loan = relationship(
+        "LoanAccount",
+        back_populates="payments"
+    )    
+
+class LoanPaymentTransaction(Base):
+    __tablename__ = "loan_payment_transactions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    payment_date = Column(Date, nullable=False, default=date.today)
+    total_amount = Column(Float, nullable=False)
+
+    allocations = relationship(
+        "LoanPaymentAllocation",
+        back_populates="transaction",
+        cascade="all, delete-orphan"
+    )
+
+
+class LoanPaymentAllocation(Base):
+    __tablename__ = "loan_payment_allocations"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    transaction_id = Column(
+        Integer,
+        ForeignKey("loan_payment_transactions.id"),
+        nullable=False
+    )
+
+    loan_id = Column(
+        Integer,
+        ForeignKey("loan_accounts.id"),
+        nullable=False
+    )
+
+    interest_paid = Column(Float, nullable=False, default=0.0)
+    principal_paid = Column(Float, nullable=False, default=0.0)
+
+    transaction = relationship(
+        "LoanPaymentTransaction",
+        back_populates="allocations"
+    )
+
+    loan = relationship("LoanAccount")    

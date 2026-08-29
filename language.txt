@@ -67,7 +67,7 @@ Below is the list of files involved in the multi-language translation (English, 
 --------------------------------------------------------------------------------
 
 This section maps out how these files connect and interact with each other to complete the flows.
-
+   
 ================================================================================
 FLOW A: APPLICATION BOOT & LANGUAGE INITIALIZATION
 ================================================================================
