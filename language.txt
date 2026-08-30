@@ -1,0 +1,138 @@
+================================================================================
+AURUM GOLD LOAN SYSTEM - MULTI-LANGUAGE (i18n) ARCHITECTURE ROADMAP
+================================================================================
+
+This document details the multi-language localization structure, explaining:
+1. List of all language-related files.
+2. The specific usage and main work of each file.
+3. The connections between files and how the translation flows complete.
+
+--------------------------------------------------------------------------------
+1. LIST OF LANGUAGE-RELATED FILES
+--------------------------------------------------------------------------------
+Below is the list of files involved in the multi-language translation (English, Hindi, Gujarati) feature:
+
+[CORE SERVICE & ENTRY FILES]
+- i18n.js (Path: frontend/src/service/i18n.js)
+- main.jsx (Path: frontend/src/main.jsx)
+
+[LOCALIZATION DICTIONARIES (JSON)]
+- translation.json [EN] (Path: frontend/src/locales/en/translation.json)
+- translation.json [HI] (Path: frontend/src/locales/hi/translation.json)
+- translation.json [GU] (Path: frontend/src/locales/gu/translation.json)
+
+[NAVBAR SWITCHER FILES]
+- Navbar.jsx (Path: frontend/src/components/Navbar/Navbar.jsx)
+- Navbar.css (Path: frontend/src/components/Navbar/Navbar.css)
+
+[LOCALIZED VIEWS / PAGES]
+- Login.jsx (Path: frontend/src/pages/Login/Login.jsx)
+- GoldCalculator.jsx (Path: frontend/src/pages/GoldCalculator/GoldCalculator.jsx)
+- Dashboard.jsx (Path: frontend/src/pages/Dashboard/Dashboard.jsx)
+- SecureFolder.jsx (Path: frontend/src/pages/SecureFolder/SecureFolder.jsx)
+- UnsecuredLoan.jsx (Path: frontend/src/pages/UnsecuredLoan/UnsecuredLoan.jsx)
+- Settings.jsx (Path: frontend/src/pages/Settings/Settings.jsx)
+
+--------------------------------------------------------------------------------
+2. SPECIFIC USAGE AND MAIN ROLE OF EACH FILE
+--------------------------------------------------------------------------------
+
+1. i18n.js
+   - MAIN ROLE: The "Internationalization Setup & Configuration Manager".
+   - SPECIFIC USAGE: Imports the three language JSON files. Sets up the `i18next` instance with `initReactI18next`, detects the user's preferred language from `localStorage` (`app_lang`), and defines English (`en`) as the fallback language.
+
+2. main.jsx
+   - MAIN ROLE: The "Application Entry Point Loader".
+   - SPECIFIC USAGE: Imports `service/i18n` at the top of the file, forcing the translation engine to initialize and boot up before the React application renders.
+
+3. locales/{en|hi|gu}/translation.json
+   - MAIN ROLE: The "Translation Key-Value Dictionaries".
+   - SPECIFIC USAGE: Stores static mappings between unique keys and localized text:
+     - `en/translation.json`: English texts.
+     - `hi/translation.json`: Hindi texts (स्वर्ण ऋण जोखिम प्रबंधन, सेटिंग्स, etc.).
+     - `gu/translation.json`: Gujarati texts (ગોલ્ડ લોન જોખમ સંચાલન, સેટિંગ્સ, etc.).
+
+4. Navbar.jsx & Navbar.css
+   - MAIN ROLE: The "Language Switcher Controller & Style Panel".
+   - SPECIFIC USAGE: 
+     - `Navbar.jsx` renders a custom `<select>` dropdown inside the header actions. When the selection changes, it calls `i18n.changeLanguage(newLang)` and updates the `localStorage` key.
+     - `Navbar.css` styles the dropdown menu with a premium dark-gold background.
+
+5. Login.jsx / GoldCalculator.jsx / Dashboard.jsx / etc.
+   - MAIN ROLE: The "Localized User Interfaces".
+   - SPECIFIC USAGE: Use the `useTranslation()` hook to load the `t` translator function. They replace static texts (like "Sign In" or "Gold Value") with dynamic keys (like `t("login.signIn")` or `t("calculator.goldValue")`).
+
+--------------------------------------------------------------------------------
+3. FILE CONNECTIONS & COMPLETE TRANSLATION FLOWS
+--------------------------------------------------------------------------------
+
+This section maps out how these files connect and interact with each other to complete the flows.
+
+================================================================================
+FLOW A: APPLICATION BOOT & LANGUAGE INITIALIZATION
+================================================================================
+
+    ┌─────────────────────────┐
+    │       main.jsx          │  ◄── Boots up React
+    └────────────┬────────────┘
+                 │ (Imports)
+                 ▼
+    ┌─────────────────────────┐
+    │        i18n.js          │  ◄── Loads configuration & libraries
+    └────────────┬────────────┘
+                 │
+                 ├──► Reads current choice: `localStorage.getItem("app_lang")`
+                 │
+                 ├──► Imports JSON dictionaries:
+                 │      ├─► locales/en/translation.json
+                 │      ├─► locales/hi/translation.json
+                 │      └─► locales/gu/translation.json
+                 ▼
+    ┌─────────────────────────┐
+    │     react-i18next       │  ◄── Configures react providers with target dictionary
+    └────────────┬────────────┘
+                 │
+                 ▼
+    ┌─────────────────────────┐
+    │    App.jsx Rendering    │  ◄── Render components with correct active language
+    └─────────────────────────┘
+
+================================================================================
+FLOW B: USER CHANGES LANGUAGE (DROPDOWN SWITCH)
+================────────────────────────────────────────────────================
+
+                                    [ FRONTEND ]
+    ┌─────────────────────────┐
+    │ User selects Gujarati   │ (in Navbar dropdown)
+    └────────────┬────────────┘
+                 │
+                 ▼
+    ┌─────────────────────────┐
+    │       Navbar.jsx        │  ◄── Captures `onChange` event trigger
+    └────────────┬────────────┘
+                 │
+                 ├──► Saves choice: `localStorage.setItem("app_lang", "gu")`
+                 │
+                 ▼
+    ┌─────────────────────────┐
+    │    i18n.changeLanguage  │  ◄── Notifies react-i18next library instance
+    └────────────┬────────────┘
+                 │
+                 ▼
+    ┌─────────────────────────┐
+    │     react-i18next       │  ◄── Swaps translation context dynamically
+    └────────────┬────────────┘
+                 │
+                 ▼ (Triggers React re-render of active components)
+    ┌─────────────────────────────────────────────────────────────────┐
+    │  Re-evaluates translation tags `t("key")` in active page views: │
+    │    - `Login.jsx`          (Reads gu/translation.json)           │
+    │    - `Dashboard.jsx`      (Reads gu/translation.json)           │
+    │    - `SecureFolder.jsx`   (Reads gu/translation.json)           │
+    │    - `UnsecuredLoan.jsx`  (Reads gu/translation.json)           │
+    └────────────────────────────┬────────────────────────────────────┘
+                                 │
+                                 ▼ (DOM updates instantly)
+    ┌─────────────────────────────────────────────────────────────────┐
+    │ Screen text dynamically changes to Gujarati. Zero page refresh. │
+    └────────────────────────────────================─────────────────┘

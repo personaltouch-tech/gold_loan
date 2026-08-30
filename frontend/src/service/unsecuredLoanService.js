@@ -23,9 +23,9 @@ export const deleteUnsecuredLoanApi = async (loanId) => {
     return response.data;
 };
 
-export const deleteUnsecuredCustomerApi = async (customerId) => {
-    const response = await API.delete(`/unsecured-loans/delete_customer/${customerId}`);
-    return response.data;
-};
+// export const deleteUnsecuredCustomerApi = async (customerId) => {
+//     const response = await API.delete(`/unsecured-loans/delete_customer/${customerId}`);
+//     return response.data;
+// };
 
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginApi } from "../../service/api";
 import { useAuth } from "../../context/AuthContext";
+import { useTranslation } from "react-i18next";
 import "./Login.css";
 
 const getTodayString = () => {
@@ -24,6 +25,7 @@ export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
+    const { t } = useTranslation();
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -67,21 +69,21 @@ export default function Login() {
             <div className="branding-section">
                 <div className="branding-logo-wrapper">
                     <div className="branding-logo-icon">A</div>
-                    <div className="branding-logo-text">AURUM SYSTEM</div>
+                    <div className="branding-logo-text">{t("login.brandTitle")}</div>
                 </div>
 
                 <div className="branding-hero-content">
                     <h1 className="branding-hero-title">
-                        <span>Securing Wealth,</span>
-                        <span>Empowering Growth.</span>
+                        <span>{t("login.heroTitle1")}</span>
+                        <span>{t("login.heroTitle2")}</span>
                     </h1>
                     <p className="branding-hero-subtitle">
-                        Access our premium gold loan and appraisal management platform. Built with security, transparency, and integrity.
+                        {t("login.heroSubtitle")}
                     </p>
                 </div>
 
                 <div className="branding-footer">
-                    <div className="system-status">System Secure v1.0</div>
+                    <div className="system-status">{t("login.systemSecure")}</div>
                 </div>
             </div>
 
@@ -92,8 +94,8 @@ export default function Login() {
 
                 <div className="login-card">
                     <div className="login-header" style={{ position: "relative" }}>
-                        <span className="login-title-prefix">MAHAKALI JEWELLERS</span>
-                        <h2 className="login-title">Sign In</h2>
+                        <span className="login-title-prefix">{t("login.prefix")}</span>
+                        <h2 className="login-title">{t("login.signIn")}</h2>
                     </div>
 
                     {error && (
@@ -117,7 +119,7 @@ export default function Login() {
                                 required
                             />
                             <label htmlFor="username" className="input-label">
-                                Username
+                                {t("login.username")}
                             </label>
                         </div>
 
@@ -135,7 +137,7 @@ export default function Login() {
                                     required
                                 />
                                 <label htmlFor="password" className="input-label">
-                                    Password
+                                    {t("login.password")}
                                 </label>
                                 <button
                                     type="button"
@@ -163,7 +165,7 @@ export default function Login() {
                                     <svg viewBox="0 0 24 24">
                                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z" />
                                     </svg>
-                                    Confirm Password
+                                    {t("login.confirmPassword")}
                                 </h3>
                             </div>
                             <div className="gold-rate-input-group">
@@ -181,7 +183,7 @@ export default function Login() {
                         <div className="gold-rate-card" style={{ marginTop: "1rem" }}>
                             <div className="gold-rate-header">
                                 <h3 className="gold-rate-title">
-                                    Enter 4 digit Otp
+                                    {t("login.enterOtp")}
                                 </h3>
                             </div>
 
@@ -204,7 +206,7 @@ export default function Login() {
                                     <svg viewBox="0 0 24 24" style={{ fill: "#eab308", marginRight: "8px", width: "20px", height: "20px" }}>
                                         <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5H7v2h5v-2z" />
                                     </svg>
-                                    Simulation / Today's Date
+                                    {t("login.simulationDate")}
                                 </h3>
                             </div>
                             <div className="gold-rate-input-group" style={{ paddingLeft: "8px" }}>
@@ -229,7 +231,7 @@ export default function Login() {
                         </div>
 
                         <button type="submit" className="submit-btn">
-                            Login & Start Session
+                            {t("login.loginBtn")}
                         </button>
                     </form>
                 </div>

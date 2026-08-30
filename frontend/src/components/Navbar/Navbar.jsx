@@ -1,7 +1,8 @@
 import React from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
-import { useNavigate, NavLink } from "react-router-dom";
+import { useNavigate, NavLink, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import "./Navbar.css";
 
 export default function Navbar({
@@ -13,18 +14,20 @@ export default function Navbar({
     const { user, logout } = useAuth();
     const { theme, toggleTheme } = useTheme();
     const navigate = useNavigate();
+    const location = useLocation();
+    const { t, i18n } = useTranslation();
 
     const defaultNavLinks = [
         {
-            label: "Dashboard",
+            label: t("navbar.dashboard"),
             path: "/dashboard"
         },
         {
-            label: "Settings",
+            label: t("navbar.settings"),
             path: "/settings"
         },
         {
-            label: "Unsecured Loan",
+            label: t("navbar.unsecuredLoan"),
             path: "/unsecured-loan"
         }
     ];
@@ -39,7 +42,7 @@ export default function Navbar({
             <div className="header-info">
 
                 <h1 className="dashboard-title">
-                    Gold Loan Risk Management
+                    {t("navbar.title")}
                 </h1>
 
                 <nav className="nav-navigation-links">
@@ -62,7 +65,7 @@ export default function Navbar({
                 </nav>
 
                 <p className="user-profile">
-                    Logged in as:{" "}
+                    {t("navbar.loggedInAs")}{" "}
                     <strong className="username">
                         {user}
                     </strong>
@@ -82,7 +85,7 @@ export default function Navbar({
                         <span className="btn-icon">
                             +
                         </span>
-                        Create Locker
+                        {t("navbar.createLocker")}
                     </button>
                 )}
 
@@ -100,9 +103,36 @@ export default function Navbar({
                         className="btn btn-add"
                     >
                         <span className="btn-icon">+</span>
-                        Add New Customer
+                        {t("navbar.addNewCustomer")}
                     </button>
                 )}
+
+                <button
+                    onClick={() => {
+                        navigate("/calculator", { state: { lockedFrom: location.pathname } });
+                    }}
+                    className="btn-lock"
+                    title="Lock Screen"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="btn-icon">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    {t("navbar.lock")}
+                </button>
+
+                <select
+                    className="lang-select"
+                    onChange={(e) => {
+                        i18n.changeLanguage(e.target.value);
+                        localStorage.setItem("app_lang", e.target.value);
+                    }}
+                    value={i18n.language}
+                >
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी (Hindi)</option>
+                    <option value="gu">ગુજરાતી (Gujarati)</option>
+                </select>
 
                 <button
                     onClick={() => {
@@ -111,7 +141,7 @@ export default function Navbar({
                     }}
                     className="btn btn-logout"
                 >
-                    Logout
+                    {t("navbar.logout")}
                 </button>
             </div>
 

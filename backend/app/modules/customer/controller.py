@@ -410,16 +410,16 @@ def delete_single_item(db: Session, item_id: int):
     return {"message": "Item deleted successfully"}
 
 
-def delete_customer_and_items(db: Session, customer_id: int):
-    customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
-    if not customer:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+# def delete_customer_and_items(db: Session, customer_id: int):
+#     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
+#     if not customer:
+#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
 
-    db.query(models.GoldItem).filter(models.GoldItem.customer_id == customer_id).delete()
-    db.query(models.SilverItem).filter(models.SilverItem.customer_id == customer_id).delete()
-    db.delete(customer)
-    db.commit()
-    return {"message": "Customer and associated items deleted successfully"}
+#     db.query(models.GoldItem).filter(models.GoldItem.customer_id == customer_id).delete()
+#     db.query(models.SilverItem).filter(models.SilverItem.customer_id == customer_id).delete()
+#     db.delete(customer)
+#     db.commit()
+#     return {"message": "Customer and associated items deleted successfully"}
 
 
 def fetch_dashboard_summary(db: Session, today_date: date = None):

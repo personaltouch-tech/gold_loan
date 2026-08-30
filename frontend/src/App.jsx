@@ -18,11 +18,13 @@ export default function App() {
                 <BrowserRouter>
                     <Routes>
                         {/* Default Landing Route: Calculator acts as Security Cover */}
-                        <Route path="/" element={<GoldCalculator />} />
-                        <Route path="/login" element={<Login />} />
+                        {/* <Route path="/" element={<GoldCalculator />} /> */}
+                        <Route path="/" element={<Login />} />
 
                         {/* Protected Routes */}
                         <Route element={<ProtectedRoute />}>
+                            <Route path="/calculator" element={<GoldCalculator />} />
+
                             <Route path="/dashboard" element={<Dashboard />} />
                             <Route path="/secure-folder" element={<SecureFolder />} />
                             <Route path="/unsecured-loan" element={<UnsecuredLoan />} />

@@ -28,7 +28,3 @@ def delete_unsecured_loan(loan_id: int, db = Depends(get_db)):
 @router.delete("/delete_customer/{customer_id}")
 def delete_unsecured_customer(customer_id: int, db = Depends(get_db)):
     return service.deleteUnsecuredCustomer(customer_id, db)
-
-@router.post("/add_unsecured_loan/")
-def add_unsecured_loan(payload : addUnsecuredLoan , db = Depends(get_db)):
-    return service.addUnsecuredLoan(payload, db)

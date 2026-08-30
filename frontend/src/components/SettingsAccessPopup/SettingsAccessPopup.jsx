@@ -28,7 +28,7 @@ export default function SettingsAccessPopup({
     const handleVerify = async () => {
         const numericRate = parseFloat(goldRate);
         if (!goldRate.trim() || isNaN(numericRate)) {
-            setError("Please enter a valid numeric Gold Rate.");
+            setError("Please enter the password.");
             return;
         }
 
@@ -45,7 +45,7 @@ export default function SettingsAccessPopup({
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
-                "Incorrect Gold Rate / Password."
+                "Incorrect Password."
             );
         } finally {
             setLoading(false);

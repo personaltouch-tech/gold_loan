@@ -1,0 +1,194 @@
+================================================================================
+AURUM GOLD LOAN SYSTEM - SECURITY AND SETTINGS ARCHITECTURE ROADMAP
+================================================================================
+
+This document details the security and settings structure, explaining:
+1. List of all security-related files.
+2. The specific usage and main work of each file.
+3. The connections between files and how the control flows complete.
+
+--------------------------------------------------------------------------------
+1. LIST OF SECURITY-RELATED FILES
+--------------------------------------------------------------------------------
+Below is the list of all files involved in the security operations of the application, categorized by Frontend and Backend:
+
+[FRONTEND FILES]
+- SettingsAccessRoute.jsx (Path: frontend/src/components/SettingsAccessRoute/SettingsAccessRoute.jsx)
+- SettingsAccessPopup.jsx (Path: frontend/src/components/SettingsAccessPopup/SettingsAccessPopup.jsx)
+- Settings.jsx (Path: frontend/src/pages/Settings/Settings.jsx)
+- SecurityPopup.jsx (Path: frontend/src/components/SecurityPopup/SecurityPopup.jsx)
+- securityApi.js (Path: frontend/src/service/securityApi.js)
+
+[BACKEND FILES]
+- models.py (Path: backend/app/modules/security/models.py)
+- schema.py (Path: backend/app/modules/security/schema.py)
+- router.py (Path: backend/app/modules/security/router.py)
+- service.py (Path: backend/app/modules/security/service.py)
+
+--------------------------------------------------------------------------------
+2. SPECIFIC USAGE AND MAIN ROLE OF EACH FILE
+--------------------------------------------------------------------------------
+
+A. FRONTEND SECURITY FILES:
+
+1. SettingsAccessRoute.jsx
+   - MAIN ROLE: It acts as the "Gatekeeper Interceptor" for the settings panel.
+   - SPECIFIC USAGE: Whenever a user clicks on the Settings button or attempts to visit the /settings URL directly, this file stops the route. It prevents Settings.jsx from loading and instead mounts the SettingsAccessPopup asking for verification.
+
+2. SettingsAccessPopup.jsx
+   - MAIN ROLE: It is the "Gold Rate Verification Dialog".
+   - SPECIFIC USAGE: Prompts the user with a stylized dialog input asking to input today's active 24K gold rate. It takes the value, passes it to securityApi.js, and monitors validation success/failure.
+
+3. Settings.jsx
+   - MAIN ROLE: The "Settings Page & Security Control Room".
+   - SPECIFIC USAGE: Houses the settings interface. Fetches active operational controls from the backend and maps them to interactive toggles. Allows the user to turn password protection ON or OFF for each individual action (e.g. ADD_CUSTOMER, EDIT_ITEM, DELETE_ITEM) and assign or update their passwords.
+
+4. SecurityPopup.jsx
+   - MAIN ROLE: The "Action Protection Lock Box".
+   - SPECIFIC USAGE: A reusable security prompt. When a user clicks a protected button (e.g. edit item or add customer), the parent page calls this popup. It displays the password prompt and validates the entered password with the backend before allowing the action to proceed.
+
+5. securityApi.js
+   - MAIN ROLE: The "API Communications Service".
+   - SPECIFIC USAGE: Contains Axios endpoints wrapper to execute security API checks:
+     - `settingsAccess()`: Validates gold rate settings access.
+     - `getSecuritySettingsApi()`: Fetch configuration lists.
+     - `updateSecuritySettingApi()`: Save settings configuration toggles and passwords.
+     - `verifySecurity()`: Verifies operational password.
+
+---
+
+B. BACKEND SECURITY FILES:
+
+1. models.py
+   - MAIN ROLE: The "Database Schema definition".
+   - SPECIFIC USAGE: Maps the SQLAlchemy database class `SecuritySetting` to the `security_settings` table, storing columns for the unique action identifier, boolean flag (is_enabled), and the hashed password string.
+
+2. schema.py
+   - MAIN ROLE: The "API Request & Response Data Validator".
+   - SPECIFIC USAGE: Houses Pydantic schemas validating that request payloads conform to the correct fields (e.g. checks that payload has password string or boolean values) before the router process is called.
+
+3. router.py
+   - MAIN ROLE: The "API HTTP Endpoint Router".
+   - SPECIFIC USAGE: Connects the HTTP path routes (GET /security/settings, PUT /security/settings/{action}, POST /security/verify, and POST /security/settings-access) directly to their respective service layer functions.
+
+4. service.py
+   - MAIN ROLE: The "Core Security Engine & Password Cryptographer".
+   - SPECIFIC USAGE: Contains the business logic: checks today's GoldRate database record for settings access verification, saves configuration settings, and hashes/verifies password strings.
+
+--------------------------------------------------------------------------------
+3. FILE CONNECTIONS & COMPLETE OPERATION FLOWS
+--------------------------------------------------------------------------------
+
+This section maps out how these files connect and interact with each other to complete the flows.
+
+================================================================================
+FLOW A: SETTINGS PAGE ACCESS FLOW
+================================================================================
+
+                                    [ FRONTEND ]
+    ┌─────────────────────────┐
+    │  User clicks Settings   │
+    └────────────┬────────────┘
+                 │
+                 ▼
+    ┌─────────────────────────┐
+    │  SettingsAccessRoute    │  ◄── Guard wrapper intercepts route access
+    └────────────┬────────────┘
+                 │ (Triggers)
+                 ▼
+    ┌─────────────────────────┐
+    │  SettingsAccessPopup    │  ◄── Renders popup & requests today's Gold Rate
+    └────────────┬────────────┘
+                 │ (Forwards gold rate input)
+                 ▼
+    ┌─────────────────────────┐
+    │      securityApi.js     │  ◄── Calls settingsAccess(goldRate)
+    └────────────┬────────────┘
+                 │
+                 │                    [ BACKEND ]
+                 │ (HTTP POST /security/settings-access)
+                 └───────────────────────────────┐
+                                                 │
+                                                 ▼
+                                  ┌─────────────────────────────┐
+                                  │          router.py          │
+                                  └──────────────┬──────────────┘
+                                                 │ (Passes request schema)
+                                                 ▼
+                                  ┌─────────────────────────────┐
+                                  │          service.py         │
+                                  └──────────────┬──────────────┘
+                                                 │
+                                                 ▼ (Queries Database)
+                                  ┌─────────────────────────────┐
+                                  │      models.py (GoldRate)   │
+                                  └──────────────┬──────────────┘
+                                                 │
+                             ┌───────────────────┴───────────────────┐
+                             ▼ (Matches)                             ▼ (Mismatch)
+                  ┌─────────────────────┐                 ┌─────────────────────┐
+                  │   Returns Success   │                 │   Returns Failure   │
+                  └──────────┬──────────┘                 └──────────┬──────────┘
+                             │                                       │
+     ┌───────────────────────┘                                       └───────────────────────┐
+     │                                                                                       │
+     ▼ (Allows entry)                                                                        ▼ (Blocks entry)
+┌─────────────────────────────┐                                                         ┌─────────────────────────────┐
+│        Settings.jsx         │                                                         │   Access Denied view        │
+│   (Control Panel Loads)     │                                                         │    (Try Again button)       │
+└─────────────────────────────┘                                                         └─────────────────────────────┘
+
+================================================================================
+FLOW B: ACTION PASSWORD VERIFICATION FLOW
+================================================================================
+
+                                    [ FRONTEND ]
+    ┌─────────────────────────┐
+    │ User clicks Add Customer│ (or any protected button)
+    └────────────┬────────────┘
+                 │
+                 ▼
+    ┌─────────────────────────┐
+    │  Dashboard/SecureFolder │  ◄── Checks Settings config. Is ADD_CUSTOMER ON?
+    └────────────┬────────────┘
+                 │
+         ┌───────┴────────────────────────┐
+         ▼ (OFF - No Protection)          ▼ (ON - Protected)
+    ┌─────────────────────────┐     ┌─────────────────────────┐
+    │ Opens Add Customer form │     │      SecurityPopup      │ ◄── Intercepts click &
+    └─────────────────────────┘     └────────────┬────────────┘      requests password
+                                                 │
+                                                 ▼ (Input Password)
+                                    ┌─────────────────────────┐
+                                    │      securityApi.js     │ ◄── Calls verifySecurity(password)
+                                    └────────────┬────────────┘
+                                                 │
+                                                 │                    [ BACKEND ]
+                                                 │ (HTTP POST /security/verify)
+                                                 └───────────────────────────────┐
+                                                                                 │
+                                                                                 ▼
+                                                                  ┌─────────────────────────────┐
+                                                                  │          router.py          │
+                                                                  └──────────────┬──────────────┘
+                                                                                 │
+                                                                                 ▼
+                                                                  ┌─────────────────────────────┐
+                                                                  │          service.py         │
+                                                                  └──────────────┬──────────────┘
+                                                                                 │
+                                                                                 ▼ (Decrypts / Verifies)
+                                                                  ┌─────────────────────────────┐
+                                                                  │   models.py (SecuritySetting)│
+                                                                  └──────────────┬──────────────┘
+                                                                                 │
+                                                             ┌───────────────────┴───────────────────┐
+                                                             ▼ (Password Correct)                    ▼ (Incorrect)
+                                                  ┌─────────────────────┐                 ┌─────────────────────┐
+                                                  │   Returns Success   │                 │   Returns Failure   │
+                                                  └──────────┬──────────┘                 └──────────┬──────────┘
+                                                             │                                       │
+                                                             ▼ (Closes popup)                        ▼ (Keeps popup open)
+                                                  ┌─────────────────────┐                 ┌─────────────────────┐
+                                                  │ Opens Customer Form │                 │ Displays Error Msg  │
+                                                  └─────────────────────┘                 └─────────────────────┘

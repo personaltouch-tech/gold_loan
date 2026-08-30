@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import AddUnsecuredCustomerModal from "./AddUnsecuredCustomerModal";
@@ -7,7 +8,7 @@ import EditUnsecuredLoanModal from "./EditUnsecuredLoanModal";
 import {
     getUnsecuredLoansApi,
     deleteUnsecuredLoanApi,
-    deleteUnsecuredCustomerApi
+    // deleteUnsecuredCustomerApi
 } from "../../service/unsecuredLoanService";
 import "../Dashboard/Dashboard.css";
 import "./UnsecuredLoan.css";
@@ -28,6 +29,7 @@ const EyeOffIcon = () => (
 
 export default function UnsecuredLoan() {
     const { simulationDate } = useAuth();
+    const { t } = useTranslation();
 
     const [customers, setCustomers] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
@@ -59,26 +61,30 @@ export default function UnsecuredLoan() {
         }));
     };
 
-    const handleDeleteLoan = async (loanId) => {
-        if (!window.confirm(`Are you sure you want to delete unsecured loan #${loanId}?`)) {
-            return;
-        }
-        try {
-            await deleteUnsecuredLoanApi(loanId);
-            await fetchUnsecuredLoans();
-        } catch (err) {
-            console.error("Failed to delete loan:", err);
-            alert(err.response?.data?.detail || "Failed to delete loan.");
-        }
-    };
+    const handleSecuritySuccess = async () => {
+        if (!securityTarget) return;
 
-    const handleDeleteCustomer = async (customerId, customerName) => {
-        if (!window.confirm(`Are you sure you want to delete customer "${customerName}" and all their loans?`)) {
-            return;
-        }
         try {
-            await deleteUnsecuredCustomerApi(customerId);
-            await fetchUnsecuredLoans();
+            if (securityTarget.action === "EDIT_UNSECURED_LOAN") {
+                const loan = securityTarget.loan;
+                setSecurityTarget(null);
+                setSelectedLoanForEdit(loan);
+                return;
+            }
+
+            if (securityTarget.action === "DELETE_UNSECURED_LOAN") {
+                await deleteUnsecuredLoanApi(securityTarget.loan.id);
+                setSecurityTarget(null);
+                await fetchUnsecuredLoans();
+                return;
+            }
+
+            if (securityTarget.action === "DELETE_UNSECURED_CUSTOMER") {
+                await deleteUnsecuredCustomerApi(securityTarget.customer.id);
+                setSecurityTarget(null);
+                await fetchUnsecuredLoans();
+                return;
+            }
         } catch (err) {
             console.error("Failed to delete customer:", err);
             alert(err.response?.data?.detail || "Failed to delete customer.");
@@ -117,23 +123,23 @@ export default function UnsecuredLoan() {
             {/* Summary Cards Section (Calculated on Frontend) */}
             <section className="metric-grid">
                 <div className="metric-card gold-border">
-                    <p className="metric-label">Total Unsecured Customers</p>
+                    <p className="metric-label">{t("unsecuredLoan.totalCustomers")}</p>
                     <p className="metric-value text-gold">{totalCustomers}</p>
                 </div>
                 <div className="metric-card blue-border">
-                    <p className="metric-label">Total Active Loans</p>
+                    <p className="metric-label">{t("unsecuredLoan.activeLoans")}</p>
                     <p className="metric-value">{totalActiveLoans}</p>
                 </div>
                 <div className="metric-card indigo-border">
-                    <p className="metric-label">Total Loan Amount</p>
+                    <p className="metric-label">{t("unsecuredLoan.totalLoan")}</p>
                     <p className="metric-value">₹{Math.round(totalLoanAmount).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card green-border">
-                    <p className="metric-label">Total Interest Accumulated</p>
+                    <p className="metric-label">{t("unsecuredLoan.totalInterest")}</p>
                     <p className="metric-value">₹{Math.round(totalInterest).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="metric-card gray-border" style={{ borderColor: "#c5a028" }}>
-                    <p className="metric-label">Total Payable Amount</p>
+                    <p className="metric-label">{t("unsecuredLoan.totalPayable")}</p>
                     <p className="metric-value" style={{ color: "#e6c666" }}>₹{Math.round(totalPayableAmount).toLocaleString("en-IN")}</p>
                 </div>
             </section>
@@ -142,7 +148,7 @@ export default function UnsecuredLoan() {
             <div className="search-bar-wrapper">
                 <input
                     type="text"
-                    placeholder="🔍 Search Unsecured Customer by Name or Mobile Number..."
+                    placeholder={t("unsecuredLoan.searchPlaceholder")}
                     className="search-input"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
@@ -153,11 +159,11 @@ export default function UnsecuredLoan() {
             <div className="customer-list-wrapper">
                 {loading ? (
                     <div style={{ textAlign: "center", padding: "2rem", color: "var(--text-muted)" }}>
-                        Loading unsecured loans...
+                        {t("unsecuredLoan.loading")}
                     </div>
                 ) : filteredCustomers.length === 0 ? (
                     <div style={{ textAlign: "center", padding: "2rem", color: "var(--text-muted)" }}>
-                        No unsecured loans found.
+                        {t("unsecuredLoan.noLoans")}
                     </div>
                 ) : (
                     filteredCustomers.map((cust) => {
@@ -182,13 +188,13 @@ export default function UnsecuredLoan() {
                                         {!isExpanded && (
                                             <div className="collapsed-totals">
                                                 <span className="collapsed-total-item">
-                                                    Total Loan: <strong>₹{Math.round(custTotalLoan).toLocaleString("en-IN")}</strong>
+                                                    {t("dashboard.totalLoanLabel")}: <strong>₹{Math.round(custTotalLoan).toLocaleString("en-IN")}</strong>
                                                 </span>
                                                 <span className="collapsed-total-item">
-                                                    Interest: <strong>₹{Math.round(custTotalInterest).toLocaleString("en-IN")}</strong>
+                                                    {t("unsecuredLoan.interestLabel")}: <strong>₹{Math.round(custTotalInterest).toLocaleString("en-IN")}</strong>
                                                 </span>
                                                 <span className="collapsed-total-item">
-                                                    Payable: <strong>₹{Math.round(custTotalPayable).toLocaleString("en-IN")}</strong>
+                                                    {t("unsecuredLoan.payableLabel")}: <strong>₹{Math.round(custTotalPayable).toLocaleString("en-IN")}</strong>
                                                 </span>
                                             </div>
                                         )}
@@ -197,13 +203,13 @@ export default function UnsecuredLoan() {
                                             type="button"
                                             className={`btn-action btn-view-details ${isExpanded ? "active" : ""}`}
                                             onClick={() => toggleCustomerExpand(cust.id)}
-                                            title={isExpanded ? "Hide Details" : "View Details"}
+                                            title={isExpanded ? t("dashboard.hideBtn") : t("dashboard.viewBtn")}
                                         >
                                             {isExpanded ? <EyeOffIcon /> : <EyeIcon />}
-                                            <span>{isExpanded ? "Hide" : "View"}</span>
+                                            <span>{isExpanded ? t("dashboard.hideBtn") : t("dashboard.viewBtn")}</span>
                                         </button>
 
-                                        {isExpanded && (
+                                        {/* {isExpanded && (
                                             <button
                                                 type="button"
                                                 onClick={() => handleDeleteCustomer(cust.id, cust.name)}
@@ -216,7 +222,7 @@ export default function UnsecuredLoan() {
                                             >
                                                 Delete Customer
                                             </button>
-                                        )}
+                                        )} */}
                                     </div>
                                 </div>
 
@@ -227,16 +233,16 @@ export default function UnsecuredLoan() {
                                             <table className="customer-items-table">
                                                 <thead>
                                                     <tr>
-                                                        <th>Loan ID</th>
-                                                        <th>Loan Amount</th>
-                                                        <th>Interest Rate</th>
-                                                        <th>Pledge Date</th>
-                                                        <th>Elapsed Months</th>
-                                                        <th>Accumulated Interest</th>
-                                                        <th>Total Payable</th>
-                                                        <th>Remaining Amount</th>
-                                                        <th>Status</th>
-                                                        <th>Actions</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.loanId")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.loanAmount")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.interestRate")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.pledgeDate")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.elapsedMonths")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.accumulatedInterest")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.totalPayable")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.remainingAmount")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.status")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.actions")}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -280,13 +286,21 @@ export default function UnsecuredLoan() {
                                                                 </td>
                                                                 <td className="action-cell">
                                                                     <button
-                                                                        onClick={() => setSelectedLoanForEdit(loan)}
+                                                                        onClick={() => setSecurityTarget({
+                                                                            action: "EDIT_UNSECURED_LOAN",
+                                                                            loan: loan,
+                                                                            customer: cust
+                                                                        })}
                                                                         className="btn-action btn-edit-item"
                                                                     >
                                                                         Edit
                                                                     </button>
                                                                     <button
-                                                                        onClick={() => handleDeleteLoan(loan.id)}
+                                                                        onClick={() => setSecurityTarget({
+                                                                            action: "DELETE_UNSECURED_LOAN",
+                                                                            loan: loan,
+                                                                            customer: cust
+                                                                        })}
                                                                         className="btn-action btn-delete-item"
                                                                     >
                                                                         Delete
