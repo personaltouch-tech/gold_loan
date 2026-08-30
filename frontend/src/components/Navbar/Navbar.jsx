@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { useNavigate, NavLink, useLocation } from "react-router-dom";
@@ -16,6 +16,7 @@ export default function Navbar({
     const navigate = useNavigate();
     const location = useLocation();
     const { t, i18n } = useTranslation();
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const defaultNavLinks = [
         {
@@ -32,54 +33,78 @@ export default function Navbar({
         }
     ];
 
-
-
     const linksToRender = navLinks || defaultNavLinks;
 
     return (
         <header className="dashboard-header nav-component">
 
             <div className="header-info">
+                <div className="title-row">
+                    <h1 className="dashboard-title">
+                        {t("navbar.title")}
+                    </h1>
 
-                <h1 className="dashboard-title">
-                    {t("navbar.title")}
-                </h1>
+                    <button
+                        className="mobile-menu-toggle"
+                        onClick={() => setMobileMenuOpen(prev => !prev)}
+                        aria-label="Toggle Navigation Menu"
+                    >
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            {mobileMenuOpen ? (
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                            ) : (
+                                <line x1="3" y1="12" x2="21" y2="12"></line>
+                            )}
+                            {mobileMenuOpen ? (
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            ) : (
+                                <>
+                                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                                </>
+                            )}
+                        </svg>
+                    </button>
+                </div>
 
-                <nav className="nav-navigation-links">
+                <div className={`nav-collapse ${mobileMenuOpen ? "mobile-open" : ""}`}>
+                    <nav className="nav-navigation-links">
+                        {linksToRender.map((link, idx) => (
+                            <NavLink
+                                key={idx}
+                                to={link.path}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className={({ isActive }) =>
+                                    `nav-link ${isActive
+                                        ? "nav-link-active"
+                                        : ""
+                                    }`
+                                }
+                            >
+                                {link.label}
+                            </NavLink>
+                        ))}
+                    </nav>
 
-                    {linksToRender.map((link, idx) => (
-                        <NavLink
-                            key={idx}
-                            to={link.path}
-                            className={({ isActive }) =>
-                                `nav-link ${isActive
-                                    ? "nav-link-active"
-                                    : ""
-                                }`
-                            }
-                        >
-                            {link.label}
-                        </NavLink>
-                    ))}
-
-                </nav>
-
-                <p className="user-profile">
-                    {t("navbar.loggedInAs")}{" "}
-                    <strong className="username">
-                        {user}
-                    </strong>
-                </p>
-
+                    <p className="user-profile">
+                        {t("navbar.loggedInAs")}{" "}
+                        <strong className="username">
+                            {user}
+                        </strong>
+                    </p>
+                </div>
             </div>
 
-            <div className="header-actions">
+            <div className={`header-actions ${mobileMenuOpen ? "mobile-actions-open" : ""}`}>
 
                 {onCreateLocker && (
                     <button
-                        onClick={() => onSecurityAction({
-                            action: "LOCKER_OPEN"
-                        })}
+                        onClick={() => {
+                            setMobileMenuOpen(false);
+                            onSecurityAction({
+                                action: "LOCKER_OPEN"
+                            });
+                        }}
                         className="btn btn-add"
                     >
                         <span className="btn-icon">
@@ -92,6 +117,7 @@ export default function Navbar({
                 {onAddNewCustomer && (
                     <button
                         onClick={() => {
+                            setMobileMenuOpen(false);
                             if (onSecurityAction) {
                                 onSecurityAction({
                                     action: "ADD_CUSTOMER"
@@ -109,6 +135,7 @@ export default function Navbar({
 
                 <button
                     onClick={() => {
+                        setMobileMenuOpen(false);
                         navigate("/calculator", { state: { lockedFrom: location.pathname } });
                     }}
                     className="btn-lock"
@@ -136,6 +163,7 @@ export default function Navbar({
 
                 <button
                     onClick={() => {
+                        setMobileMenuOpen(false);
                         logout();
                         navigate("/");
                     }}

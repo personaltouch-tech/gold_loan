@@ -170,7 +170,7 @@ export default function Login() {
                             </div>
                             <div className="gold-rate-input-group">
                                 <input
-                                    type="text"
+                                    type="number"
                                     name="today_gold_rate"
                                     id="today_gold_rate"
                                     value={formData.today_gold_rate}

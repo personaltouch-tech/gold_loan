@@ -46,6 +46,10 @@ class deleteUnsecuredLoan(BaseModel):
 class add_kishat(BaseModel):
     customer_id : int = Field(..., description="Customer ID")
     loan_id : int = Field(..., description="Loan ID")
-    amount_of_kishat : int = Field(..., description="Amount of kishat") 
+    amount_of_kishat : float = Field(..., description="Amount of kishat") 
     today_date : date = Field(..., description="Date of today")
-    pendding_amount : int = Field(..., description="Pending amount")
+    pendding_amount : Optional[float] = Field(None, description="Pending amount")
+
+class KishatResponse(BaseModel):
+    status: str
+    message: str

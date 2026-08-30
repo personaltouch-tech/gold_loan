@@ -5,6 +5,8 @@ import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import AddUnsecuredCustomerModal from "./AddUnsecuredCustomerModal";
 import EditUnsecuredLoanModal from "./EditUnsecuredLoanModal";
+import AddKishtModal from "./AddKishtModal";
+import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 import {
     getUnsecuredLoansApi,
     deleteUnsecuredLoanApi,
@@ -36,6 +38,8 @@ export default function UnsecuredLoan() {
     const [expandedCustomers, setExpandedCustomers] = useState({});
     const [showAddModal, setShowAddModal] = useState(false);
     const [selectedLoanForEdit, setSelectedLoanForEdit] = useState(null);
+    const [selectedLoanForKisht, setSelectedLoanForKisht] = useState(null);
+    const [securityTarget, setSecurityTarget] = useState(null);
     const [loading, setLoading] = useState(true);
 
     const fetchUnsecuredLoans = async () => {
@@ -285,6 +289,15 @@ export default function UnsecuredLoan() {
                                                                     </span>
                                                                 </td>
                                                                 <td className="action-cell">
+                                                                    {!loan.is_completed && (
+                                                                        <button
+                                                                            onClick={() => setSelectedLoanForKisht({ loan, customer: cust })}
+                                                                            className="btn-action btn-add-item"
+                                                                            style={{ backgroundColor: "#2563eb", color: "#fff" }}
+                                                                        >
+                                                                            Pay Kisht
+                                                                        </button>
+                                                                    )}
                                                                     <button
                                                                         onClick={() => setSecurityTarget({
                                                                             action: "EDIT_UNSECURED_LOAN",
@@ -366,6 +379,41 @@ export default function UnsecuredLoan() {
                         />
                     </div>
                 </div>
+            )}
+
+            {selectedLoanForKisht && (
+                <div className="modal-backdrop">
+                    <div className="modal-container">
+                        <button onClick={() => setSelectedLoanForKisht(null)} className="modal-close-btn">✕</button>
+                        <AddKishtModal
+                            loan={selectedLoanForKisht.loan}
+                            customer={selectedLoanForKisht.customer}
+                            onClose={() => setSelectedLoanForKisht(null)}
+                            onSuccess={() => {
+                                setSelectedLoanForKisht(null);
+                                fetchUnsecuredLoans();
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {/* 2-Step Verification Security Modal */}
+            {securityTarget && (
+                <SecurityPopup
+                    isOpen={!!securityTarget}
+                    action={securityTarget.action}
+                    title="Security Password Verification"
+                    message={
+                        securityTarget.action === "EDIT_UNSECURED_LOAN"
+                            ? "Enter your security password to edit this loan."
+                            : securityTarget.action === "DELETE_UNSECURED_LOAN"
+                                ? "Enter your security password to delete this loan."
+                                : "Enter your security password to continue."
+                    }
+                    onSuccess={handleSecuritySuccess}
+                    onCancel={() => setSecurityTarget(null)}
+                />
             )}
 
             {/* Modular Footer */}

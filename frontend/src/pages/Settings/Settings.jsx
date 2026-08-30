@@ -54,6 +54,18 @@ const SECURITY_OPTIONS = [
         description:
             "Require a password before opening the locker.",
     },
+    {
+        action: "EDIT_UNSECURED_LOAN",
+        label: "Edit Unsecured Loan",
+        description:
+            "Require a password before editing an unsecured loan.",
+    },
+    {
+        action: "DELETE_UNSECURED_LOAN",
+        label: "Delete Unsecured Loan",
+        description:
+            "Require a password before deleting an unsecured loan.",
+    },
 ];
 
 
