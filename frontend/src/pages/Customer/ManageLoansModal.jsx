@@ -7,9 +7,9 @@ import {
     updateLoanApi
 } from "../../service/customerService";
 
-export default function ManageLoansModal({ item, onClose, onSuccess }) {
+export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode }) {
     const { simulationDate } = useAuth();
-    
+
     const [loanStack, setLoanStack] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -40,8 +40,32 @@ export default function ManageLoansModal({ item, onClose, onSuccess }) {
         setLoading(true);
         setError(null);
         try {
-            const data = await getLoanStackApi(item.item_type || "gold", item.id, simulationDate);
-            setLoanStack(data);
+            if (isDummyMode) {
+                // Return a mock loan stack
+                const mockLoanStack = {
+                    item_id: item.id,
+                    item_type: item.item_type || "gold",
+                    loans: [
+                        {
+                            id: 99001,
+                            parent_id: null,
+                            loan_type: "PARENT",
+                            principal_amount: item.calculations?.loan_amount || 5000,
+                            outstanding_principal: item.status === "Completed" ? 0 : (item.calculations?.loan_amount || 5000),
+                            interest_rate: 2.0,
+                            start_date: item.pledge_date || "2023-01-01",
+                            status: item.status === "Completed" ? "CLOSED" : "OPEN",
+                            elapsed_months: item.calculations?.elapsed_months || 1,
+                            accrued_interest: item.calculations?.total_interest || 0,
+                            recoverable_amount: item.calculations?.recoverable_amount || 0
+                        }
+                    ]
+                };
+                setLoanStack(mockLoanStack);
+            } else {
+                const data = await getLoanStackApi(item.item_type || "gold", item.id, simulationDate);
+                setLoanStack(data);
+            }
         } catch (err) {
             console.error("Failed to load loan stack:", err);
             setError(err.response?.data?.detail || "Failed to load loan stack details.");
@@ -73,18 +97,41 @@ export default function ManageLoansModal({ item, onClose, onSuccess }) {
         }
 
         try {
-            await addChildLoanApi({
-                item_id: item.id,
-                item_type: item.item_type || "gold",
-                amount: parseFloat(kistAmount),
-                interest_rate: parseFloat(kistRate),
-                start_date: kistDate || null
-            });
-            setActionSuccess("Kist / Child loan added successfully!");
-            setKistAmount("");
-            await fetchLoanStack();
-            setActiveTab("view");
-            if (onSuccess) onSuccess();
+            if (isDummyMode) {
+                const newChild = {
+                    id: Math.floor(Math.random() * 100000),
+                    parent_id: 99001,
+                    loan_type: "CHILD",
+                    principal_amount: parseFloat(kistAmount),
+                    outstanding_principal: parseFloat(kistAmount),
+                    interest_rate: parseFloat(kistRate),
+                    start_date: kistDate,
+                    status: "OPEN",
+                    elapsed_months: 0,
+                    accrued_interest: 0,
+                    recoverable_amount: parseFloat(kistAmount)
+                };
+                setLoanStack(prev => ({
+                    ...prev,
+                    loans: [...prev.loans, newChild]
+                }));
+                setActionSuccess("Simulated: Kist / Child loan added successfully!");
+                setKistAmount("");
+                setActiveTab("view");
+            } else {
+                await addChildLoanApi({
+                    item_id: item.id,
+                    item_type: item.item_type || "gold",
+                    amount: parseFloat(kistAmount),
+                    interest_rate: parseFloat(kistRate),
+                    start_date: kistDate || null
+                });
+                setActionSuccess("Kist / Child loan added successfully!");
+                setKistAmount("");
+                await fetchLoanStack();
+                setActiveTab("view");
+                if (onSuccess) onSuccess();
+            }
         } catch (err) {
             console.error("Failed to add child loan:", err);
             setActionError(err.response?.data?.detail || "Failed to add child loan.");
@@ -110,17 +157,37 @@ export default function ManageLoansModal({ item, onClose, onSuccess }) {
         }
 
         try {
-            const res = await makeLoanPaymentApi({
-                loan_id: targetLoan.id,
-                amount: parseFloat(payAmount),
-                payment_date: payDate || null
-            });
-            
-            setActionSuccess(`Payment of ₹${res.total_payment.toLocaleString("en-IN")} processed successfully! Allocated Interest: ₹${res.interest_paid.toLocaleString("en-IN")}, Allocated Principal: ₹${res.principal_paid.toLocaleString("en-IN")}`);
-            setPayAmount("");
-            await fetchLoanStack();
-            setActiveTab("view");
-            if (onSuccess) onSuccess();
+            if (isDummyMode) {
+                setActionSuccess(`Simulated payment of ₹${parseFloat(payAmount).toLocaleString("en-IN")} processed successfully!`);
+                setPayAmount("");
+                setLoanStack(prev => {
+                    const updatedLoans = prev.loans.map(l => {
+                        if (l.loan_type === "PARENT") {
+                            const newOutstanding = Math.max(0, l.outstanding_principal - parseFloat(payAmount));
+                            return {
+                                ...l,
+                                outstanding_principal: newOutstanding,
+                                status: newOutstanding === 0 ? "CLOSED" : "OPEN"
+                            };
+                        }
+                        return l;
+                    });
+                    return { ...prev, loans: updatedLoans };
+                });
+                setActiveTab("view");
+            } else {
+                const res = await makeLoanPaymentApi({
+                    loan_id: targetLoan.id,
+                    amount: parseFloat(payAmount),
+                    payment_date: payDate || null
+                });
+
+                setActionSuccess(`Payment of ₹${res.total_payment.toLocaleString("en-IN")} processed successfully! Allocated Interest: ₹${res.interest_paid.toLocaleString("en-IN")}, Allocated Principal: ₹${res.principal_paid.toLocaleString("en-IN")}`);
+                setPayAmount("");
+                await fetchLoanStack();
+                setActiveTab("view");
+                if (onSuccess) onSuccess();
+            }
         } catch (err) {
             console.error("Repayment failed:", err);
             setActionError(err.response?.data?.detail || "Repayment failed.");
@@ -152,18 +219,40 @@ export default function ManageLoansModal({ item, onClose, onSuccess }) {
         }
 
         try {
-            await updateLoanApi(editingLoan.id, {
-                principal_amount: parseFloat(editPrincipal),
-                outstanding_principal: parseFloat(editOutstanding),
-                interest_rate: parseFloat(editRate),
-                start_date: editStartDate,
-                status: editStatus
-            });
-            setActionSuccess("Loan account updated successfully!");
-            setEditingLoan(null);
-            await fetchLoanStack();
-            setActiveTab("view");
-            if (onSuccess) onSuccess();
+            if (isDummyMode) {
+                setActionSuccess("Simulated: Loan account updated successfully!");
+                setEditingLoan(null);
+                setLoanStack(prev => {
+                    const updatedLoans = prev.loans.map(l => {
+                        if (l.id === editingLoan.id) {
+                            return {
+                                ...l,
+                                principal_amount: parseFloat(editPrincipal),
+                                outstanding_principal: parseFloat(editOutstanding),
+                                interest_rate: parseFloat(editRate),
+                                start_date: editStartDate,
+                                status: editStatus
+                            };
+                        }
+                        return l;
+                    });
+                    return { ...prev, loans: updatedLoans };
+                });
+                setActiveTab("view");
+            } else {
+                await updateLoanApi(editingLoan.id, {
+                    principal_amount: parseFloat(editPrincipal),
+                    outstanding_principal: parseFloat(editOutstanding),
+                    interest_rate: parseFloat(editRate),
+                    start_date: editStartDate,
+                    status: editStatus
+                });
+                setActionSuccess("Loan account updated successfully!");
+                setEditingLoan(null);
+                await fetchLoanStack();
+                setActiveTab("view");
+                if (onSuccess) onSuccess();
+            }
         } catch (err) {
             console.error("Failed to update loan account:", err);
             setActionError(err.response?.data?.detail || "Failed to update loan account.");
@@ -366,7 +455,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess }) {
                     {activeTab === "add" && loanStack && (
                         <form onSubmit={handleAddKist} style={{ backgroundColor: "#1f2937", padding: "15px", borderRadius: "8px" }}>
                             <h3 style={{ color: "#fbbf24", marginBottom: "15px" }}>Borrow Additional Amount (Kist)</h3>
-                            
+
                             {/* Loan Limits Info */}
                             <div style={{ backgroundColor: "#111827", padding: "12px", borderRadius: "6px", marginBottom: "15px", fontSize: "0.85rem" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
@@ -445,7 +534,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess }) {
                     {activeTab === "pay" && loanStack && (
                         <form onSubmit={handlePayment} style={{ backgroundColor: "#1f2937", padding: "15px", borderRadius: "8px" }}>
                             <h3 style={{ color: "#34d399", marginBottom: "15px" }}>Make Loan Repayment</h3>
-                            
+
                             {/* Outstanding Debt Info */}
                             <div style={{ backgroundColor: "#111827", padding: "12px", borderRadius: "6px", marginBottom: "15px", fontSize: "0.85rem" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>

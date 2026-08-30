@@ -12,4 +12,9 @@ export const loginApi = async (credentials) => {
     return response.data;
 };
 
+export const verifyUserPasswordApi = async (username, password) => {
+    const response = await API.post("/auth/verify-password", { username, password });
+    return response.data;
+};
+
 export default API;

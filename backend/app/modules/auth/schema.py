@@ -36,3 +36,8 @@ class LoginResponse(BaseModel):
     today_gold_rate: float
     today_silver_rate: float
     simulation_date: date
+
+
+class VerifyPasswordRequest(BaseModel):
+    username: str
+    password: str

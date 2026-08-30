@@ -11,6 +11,7 @@ import {
 import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
+import ManageLoansModal from "../Customer/ManageLoansModal";
 import CreateLockerModal from "../../components/Locker/CreateLockerModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -54,6 +55,7 @@ export default function SecureFolder() {
     const [showCreateLockerModal, setShowCreateLockerModal] = useState(false);
     const [selectedCustomerForNewItem, setSelectedCustomerForNewItem] = useState(null);
     const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
+    const [activeLoanItem, setActiveLoanItem] = useState(null);
     const [expandedCustomers, setExpandedCustomers] = useState({});
 
     // Security Verification Popup State
@@ -873,6 +875,13 @@ export default function SecureFolder() {
                                                                 <td className="locker-cell">{item.locker}</td>
                                                                 <td className="action-cell">
                                                                     <button
+                                                                        onClick={() => setActiveLoanItem(item)}
+                                                                        className="btn-action btn-edit-item"
+                                                                        style={{ backgroundColor: "#3b82f6", color: "#fff", marginRight: "5px" }}
+                                                                    >
+                                                                        Loans
+                                                                    </button>
+                                                                    <button
                                                                         onClick={() =>
                                                                             setSecurityTarget({
                                                                                 action: "EDIT_ITEM",
@@ -983,6 +992,20 @@ export default function SecureFolder() {
                             item={selectedItemForEdit}
                             onClose={() => setSelectedItemForEdit(null)}
                             onSuccess={() => { setSelectedItemForEdit(null); fetchPrivetDashboardData(); }}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {activeLoanItem && (
+                <div className="modal-backdrop">
+                    <div className="modal-container">
+                        <button onClick={() => setActiveLoanItem(null)} className="modal-close-btn">✕</button>
+                        <ManageLoansModal
+                            item={activeLoanItem}
+                            onClose={() => setActiveLoanItem(null)}
+                            onSuccess={() => { fetchPrivetDashboardData(); }}
+                            isDummyMode={isDummyMode}
                         />
                     </div>
                 </div>

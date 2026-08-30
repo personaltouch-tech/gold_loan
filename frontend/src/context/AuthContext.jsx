@@ -35,6 +35,7 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.setItem("today_gold_rate", data.today_gold_rate);
     sessionStorage.setItem("today_silver_rate", data.today_silver_rate);
     sessionStorage.setItem("simulation_date", data.simulation_date || "");
+    sessionStorage.setItem("dashboard_unlocked", "true");
   };
 
   const logout = () => {
