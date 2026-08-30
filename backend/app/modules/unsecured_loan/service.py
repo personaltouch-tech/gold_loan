@@ -1,6 +1,7 @@
 from datetime import date
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan
+from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan, addUnsecuredLoan, add_kishat
 from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoans, nested_kisht
 from app.calculations.unsecured_gold_loan import calculate_unsecured_loan
 
@@ -41,7 +42,34 @@ def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     db.commit()
     db.refresh(loan)
     return loan
-
+def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
+    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == payload.customer_id).first()
+    if not customer:
+        return {"Message" : "Customer Not Found"}
+    calc = calculate_unsecured_loan(
+        loan_amount=payload.loan_amount,
+        monthly_interest_rate=payload.monthly_interest_rate,
+        pledge_date=payload.pledge_date,
+        today_date=payload.today_date
+    )
+    loan = UnsecuredLoans(
+        customer_id=customer.id,
+        loan_amount=payload.loan_amount,
+        monthly_interest_rate=payload.monthly_interest_rate,
+        pledge_date=payload.pledge_date,
+        today_date=payload.today_date,
+        is_privet=getattr(payload, "is_privet", False),
+        total_months=calc["total_months"],
+        total_interest=calc["total_interest"],
+        total_payable_amount=calc["total_payable_amount"],
+        remaining_amount=calc["total_payable_amount"],
+        is_completed=False
+    )
+    db.add(loan)
+    db.commit()
+    db.refresh(loan)
+    return {"Message" : "New Loan added"}
+    
 def get_unsecured_loans(db: Session, today_date: date = None):
     if today_date is None:
         today_date = date.today()
@@ -113,12 +141,47 @@ def deleteUnsecuredLoan(loan_id: int, db: Session):
     db.commit()
     return {"message": "Loan Deleted"}
 
-# def deleteUnsecuredCustomer(customer_id: int, db: Session):
-#     customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == customer_id).first()
-#     if not customer:
-#         return {"message": "Customer Not Found"}
-#     customer.is_active = False
-#     for loan in (customer.unseacuredLoans or []):
-#         loan.is_active = False
-#     db.commit()
-#     return {"message": "Customer Deleted"}
+def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
+    loan = db.query(UnsecuredLoans).filter(UnsecuredLoans.id == loan_id, UnsecuredLoans.is_active == True).first()
+    if not loan:
+        raise HTTPException(status_code=404, detail="Loan Not Found")
+    
+    last_kishat = db.query(nested_kisht).filter(nested_kisht.loan_id == loan_id).order_by(nested_kisht.id.desc()).first()
+    current_pending = loan.remaining_amount
+    
+    if last_kishat:
+        current_pending = last_kishat.pendding_amount
+        if payload.amount_of_kishat > last_kishat.pendding_amount:
+            print("hiii", last_kishat.pendding_amount, payload.amount_of_kishat)
+            raise HTTPException(status_code=400, detail="Invalid Amount: Installment exceeds remaining pending amount.")
+    else:
+        if payload.amount_of_kishat > loan.total_payable_amount:
+            print("hello", loan.total_payable_amount, payload.amount_of_kishat)
+            raise HTTPException(status_code=400, detail="Invalid Amount: Installment exceeds remaining pending amount.")
+
+    new_pending_amount = current_pending - payload.amount_of_kishat 
+    
+    if new_pending_amount <= 0:
+        loan.is_completed = True
+        new_pending_amount = 0
+        
+    loan.remaining_amount = new_pending_amount
+    db.commit()
+    db.refresh(loan)
+    
+    new_kishat = nested_kisht(
+        customer_id=payload.customer_id,
+        loan_id=loan_id,
+        nested_kisht=payload.amount_of_kishat,
+        nested_kisht_date=payload.today_date,
+        pendding_amount=new_pending_amount
+    )
+    db.add(new_kishat)
+    db.commit()
+    db.refresh(new_kishat)
+    
+    return {"message": "Kisht Added Successfully", "remaining_amount": new_pending_amount, "is_completed": loan.is_completed}
+
+    
+
+    

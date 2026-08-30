@@ -5,6 +5,7 @@ import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import AddUnsecuredCustomerModal from "./AddUnsecuredCustomerModal";
 import EditUnsecuredLoanModal from "./EditUnsecuredLoanModal";
+import AddKishtModal from "./AddKishtModal";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 import {
     getUnsecuredLoansApi,
@@ -37,6 +38,7 @@ export default function UnsecuredLoan() {
     const [expandedCustomers, setExpandedCustomers] = useState({});
     const [showAddModal, setShowAddModal] = useState(false);
     const [selectedLoanForEdit, setSelectedLoanForEdit] = useState(null);
+    const [selectedLoanForKisht, setSelectedLoanForKisht] = useState(null);
     const [securityTarget, setSecurityTarget] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -67,31 +69,29 @@ export default function UnsecuredLoan() {
         if (!securityTarget) return;
 
         try {
-            if (securityTarget.action === "EDIT_ITEM") {
+            if (securityTarget.action === "EDIT_UNSECURED_LOAN") {
                 const loan = securityTarget.loan;
                 setSecurityTarget(null);
                 setSelectedLoanForEdit(loan);
                 return;
             }
 
-            if (securityTarget.action === "DELETE_ITEM") {
+            if (securityTarget.action === "DELETE_UNSECURED_LOAN") {
                 await deleteUnsecuredLoanApi(securityTarget.loan.id);
                 setSecurityTarget(null);
                 await fetchUnsecuredLoans();
                 return;
             }
 
-            // if (securityTarget.action === "DELETE_UNSECURED_CUSTOMER") {
-            //     await deleteUnsecuredCustomerApi(securityTarget.customer.id);
-            //     setSecurityTarget(null);
-            //     await fetchUnsecuredLoans();
-            //     return;
-            // }
+            if (securityTarget.action === "DELETE_UNSECURED_CUSTOMER") {
+                await deleteUnsecuredCustomerApi(securityTarget.customer.id);
+                setSecurityTarget(null);
+                await fetchUnsecuredLoans();
+                return;
+            }
         } catch (err) {
-            console.error("Security action failed:", err);
-            alert(
-                err.response?.data?.detail || "Action failed. Please try again."
-            );
+            console.error("Failed to delete customer:", err);
+            alert(err.response?.data?.detail || "Failed to delete customer.");
         }
     };
 
@@ -216,10 +216,7 @@ export default function UnsecuredLoan() {
                                         {/* {isExpanded && (
                                             <button
                                                 type="button"
-                                                onClick={() => setSecurityTarget({
-                                                    action: "DELETE_UNSECURED_CUSTOMER",
-                                                    customer: cust
-                                                })}
+                                                onClick={() => handleDeleteCustomer(cust.id, cust.name)}
                                                 className="btn-sub btn-delete-cust"
                                                 style={{
                                                     backgroundColor: "#dc2626",
@@ -292,9 +289,18 @@ export default function UnsecuredLoan() {
                                                                     </span>
                                                                 </td>
                                                                 <td className="action-cell">
+                                                                    {!loan.is_completed && (
+                                                                        <button
+                                                                            onClick={() => setSelectedLoanForKisht({ loan, customer: cust })}
+                                                                            className="btn-action btn-add-item"
+                                                                            style={{ backgroundColor: "#2563eb", color: "#fff" }}
+                                                                        >
+                                                                            Pay Kisht
+                                                                        </button>
+                                                                    )}
                                                                     <button
                                                                         onClick={() => setSecurityTarget({
-                                                                            action: "EDIT_ITEM",
+                                                                            action: "EDIT_UNSECURED_LOAN",
                                                                             loan: loan,
                                                                             customer: cust
                                                                         })}
@@ -304,7 +310,7 @@ export default function UnsecuredLoan() {
                                                                     </button>
                                                                     <button
                                                                         onClick={() => setSecurityTarget({
-                                                                            action: "DELETE_ITEM",
+                                                                            action: "DELETE_UNSECURED_LOAN",
                                                                             loan: loan,
                                                                             customer: cust
                                                                         })}
@@ -375,7 +381,24 @@ export default function UnsecuredLoan() {
                 </div>
             )}
 
-            {/* 2-Step Verification Modal */}
+            {selectedLoanForKisht && (
+                <div className="modal-backdrop">
+                    <div className="modal-container">
+                        <button onClick={() => setSelectedLoanForKisht(null)} className="modal-close-btn">✕</button>
+                        <AddKishtModal
+                            loan={selectedLoanForKisht.loan}
+                            customer={selectedLoanForKisht.customer}
+                            onClose={() => setSelectedLoanForKisht(null)}
+                            onSuccess={() => {
+                                setSelectedLoanForKisht(null);
+                                fetchUnsecuredLoans();
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {/* 2-Step Verification Security Modal */}
             {securityTarget && (
                 <SecurityPopup
                     isOpen={!!securityTarget}
@@ -383,12 +406,10 @@ export default function UnsecuredLoan() {
                     title="Security Password Verification"
                     message={
                         securityTarget.action === "EDIT_UNSECURED_LOAN"
-                            ? `Enter your security password to edit unsecured loan #${securityTarget.loan?.id}.`
+                            ? "Enter your security password to edit this loan."
                             : securityTarget.action === "DELETE_UNSECURED_LOAN"
-                                ? `Enter your security password to delete unsecured loan #${securityTarget.loan?.id}.`
-                                : securityTarget.action === "DELETE_UNSECURED_CUSTOMER"
-                                    ? `Enter your security password to delete customer ${securityTarget.customer?.name || ""}.`
-                                    : "Enter your security password to continue."
+                                ? "Enter your security password to delete this loan."
+                                : "Enter your security password to continue."
                     }
                     onSuccess={handleSecuritySuccess}
                     onCancel={() => setSecurityTarget(null)}
