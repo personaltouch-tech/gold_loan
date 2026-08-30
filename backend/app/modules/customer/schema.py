@@ -1,6 +1,6 @@
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
 from datetime import date
-from typing import Optional
+from typing import Optional, Literal
 
 class ItemCreate(BaseModel):
     asset_type: str = "gold"  # "gold" | "silver"
@@ -35,3 +35,25 @@ class createLocker(BaseModel):
 class SilverPriceVerify(BaseModel):
     silver_price: float
 
+
+class LoanPaymentCreate(BaseModel):
+    loan_id: int
+    amount: float = Field(..., gt=0)
+    payment_date: date | None = None              
+
+
+class ChildLoanCreate(BaseModel):
+    item_id: int
+    item_type: Literal["gold", "silver"]
+    amount: float = Field(..., gt=0)
+    interest_rate: float = Field(default=2.0, gt=0)
+    start_date: date | None = None
+
+
+class LoanUpdate(BaseModel):
+    principal_amount: float = Field(..., gt=0)
+    outstanding_principal: float = Field(..., ge=0)
+    interest_rate: float = Field(..., gt=0)
+    start_date: date
+    status: Literal["OPEN", "CLOSED"] = "OPEN"
+    

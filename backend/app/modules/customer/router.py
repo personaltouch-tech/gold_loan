@@ -87,3 +87,49 @@ def add_item_to_customer(customer_id: int, item: schema.ItemCreate, db: Session 
 @router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
 def delete_customer(customer_id: int, db: Session = Depends(get_db)):
     return controller.delete_customer_and_items(db=db, customer_id=customer_id)
+
+@router.get("/loan-stack/{item_type}/{item_id}")
+def get_loan_stack(
+    item_type: str,
+    item_id: int,
+    today_date: date = None,
+    db: Session = Depends(get_db)
+):
+    return controller.get_loan_stack(
+        db=db,
+        item_id=item_id,
+        item_type=item_type,
+        today_date=today_date
+    )
+
+@router.post("/loan-payment")
+def make_loan_payment(
+    payload: schema.LoanPaymentCreate,
+    db: Session = Depends(get_db)
+):
+    return controller.make_loan_payment(
+        db=db,
+        loan_id=payload.loan_id,
+        amount=payload.amount,
+        payment_date=payload.payment_date
+    )
+
+@router.post("/child-loan", status_code=status.HTTP_201_CREATED)
+def add_child_loan(
+    payload: schema.ChildLoanCreate,
+    db: Session = Depends(get_db)
+):
+    return controller.add_child_loan(
+        db=db,
+        item_id=payload.item_id,
+        item_type=payload.item_type,
+        amount=payload.amount,
+        interest_rate=payload.interest_rate,
+        start_date=payload.start_date
+    )
+
+
+@router.put("/loans/{loan_id}", status_code=status.HTTP_200_OK)
+def update_loan(loan_id: int, payload: schema.LoanUpdate, db: Session = Depends(get_db)):
+    return controller.update_loan_account(db=db, loan_id=loan_id, payload=payload)
+    
