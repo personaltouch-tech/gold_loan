@@ -133,3 +133,6 @@ def add_child_loan(
 def update_loan(loan_id: int, payload: schema.LoanUpdate, db: Session = Depends(get_db)):
     return controller.update_loan_account(db=db, loan_id=loan_id, payload=payload)
     
+@router.post("/daily-snapshot")
+def create_snapshot(today_date: date | None = None, db: Session = Depends(get_db)):
+    return controller.calculate_risk(db, today_date=today_date)

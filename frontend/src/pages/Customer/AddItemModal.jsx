@@ -110,8 +110,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
             alert("Error adding item. Check server logs.");
         }
     };
-    console.log("Gold Rate:", todayGoldRate);
-    console.log("Silver Rate:", todaySilverRate);
+
     return (
         <div className="add-customer-container" style={{ padding: "1.5rem", maxHeight: "85vh", overflowY: "auto" }}>
             <h3 className="form-title">Add Additional Item</h3>
