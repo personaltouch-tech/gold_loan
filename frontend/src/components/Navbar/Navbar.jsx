@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate, NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "../../context/ThemeContext";
+import { getDailySnapshotApi } from "../../service/customerService";
 import "./Navbar.css";
 
 export default function Navbar({
@@ -10,15 +12,37 @@ export default function Navbar({
     onSecurityAction,
     navLinks
 }) {
-    const { user, logout } = useAuth();
+    const { user, logout, simulationDate } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const { t, i18n } = useTranslation();
+    const { theme, toggleTheme } = useTheme();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [riskyCount, setRiskyCount] = useState(0);
+
+    useEffect(() => {
+        let isMounted = true;
+        const fetchRiskyCount = async () => {
+            try {
+                const data = await getDailySnapshotApi(simulationDate);
+                if (isMounted && data) {
+                    const goldCount = data.original_risky_gold_item?.length || 0;
+                    const silverCount = data.original_risky_silver_item?.length || 0;
+                    setRiskyCount(goldCount + silverCount);
+                }
+            } catch (err) {
+                console.error("Failed to fetch risky count for navbar badge:", err);
+            }
+        };
+        fetchRiskyCount();
+        return () => {
+            isMounted = false;
+        };
+    }, [simulationDate]);
 
     const defaultNavLinks = [
         { label: t("navbar.dashboard"), path: "/dashboard" },
-        { label: t("navbar.riskAssessment", "Risk Assessment"), path: "/risk-assessment" },
+        { label: t("navbar.riskAssessment", "Risk Assessment"), path: "/risk-assessment", badge: riskyCount },
         { label: t("navbar.settings"), path: "/settings" },
         { label: t("navbar.unsecuredLoan"), path: "/unsecured-loan" }
     ];
@@ -41,7 +65,7 @@ export default function Navbar({
                         </div>
                     </div>
 
-                    {/* Actions Cluster (Right): User, Lock, Language, Logout */}
+                    {/* Actions Cluster (Right): User, Lock, Theme, Language, Logout */}
                     <div className="obsidian-actions-cluster">
                         <div className="user-obsidian-card">
                             <span className="pulse-indicator"></span>
@@ -71,6 +95,15 @@ export default function Navbar({
                                 + {t("navbar.addNewCustomer")}
                             </button>
                         )}
+
+                        <button
+                            onClick={toggleTheme}
+                            className="obsidian-btn obsidian-btn-icon obsidian-theme-toggle"
+                            title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                            aria-label="Toggle theme"
+                        >
+                            {theme === "dark" ? "☀️" : "🌙"}
+                        </button>
 
                         <button
                             onClick={() => navigate("/calculator", { state: { lockedFrom: location.pathname } })}
@@ -106,8 +139,9 @@ export default function Navbar({
                         <button
                             className="obsidian-menu-trigger"
                             onClick={() => setMobileMenuOpen(prev => !prev)}
+                            aria-label="Toggle mobile menu"
                         >
-                            ☰
+                            {mobileMenuOpen ? "✕" : "☰"}
                         </button>
                     </div>
                 </div>
@@ -124,6 +158,9 @@ export default function Navbar({
                                 }
                             >
                                 <span className="tab-label">{link.label}</span>
+                                {Boolean(link.badge) && (
+                                    <span className="navbar-risk-badge">{link.badge}</span>
+                                )}
                                 <span className="active-glow-bar"></span>
                             </NavLink>
                         ))}
@@ -143,7 +180,10 @@ export default function Navbar({
                                 `obsidian-mobile-link ${isActive ? "active" : ""}`
                             }
                         >
-                            {link.label}
+                            <span className="mobile-link-label">{link.label}</span>
+                            {Boolean(link.badge) && (
+                                <span className="navbar-risk-badge mobile-badge">{link.badge}</span>
+                            )}
                         </NavLink>
                     ))}
                 </div>

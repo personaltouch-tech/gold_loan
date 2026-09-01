@@ -1136,19 +1136,6 @@ def delete_single_item(db: Session, item_id: int):
     db.commit()
     return {"message": "Item deleted successfully"}
 
-
-# def delete_customer_and_items(db: Session, customer_id: int):
-#     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
-#     if not customer:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
-
-#     db.query(models.GoldItem).filter(models.GoldItem.customer_id == customer_id).delete()
-#     db.query(models.SilverItem).filter(models.SilverItem.customer_id == customer_id).delete()
-#     db.delete(customer)
-#     db.commit()
-#     return {"message": "Customer and associated items deleted successfully"}
-
-
 def fetch_dashboard_summary(db: Session, today_date: date = None):
     if today_date is None:
         today_date = date.today()
@@ -1602,16 +1589,29 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     db.commit()
     db.refresh(loan)
     return {"message": "Loan account updated successfully"}
-def actual_value_calculation(gross_weight : float, stone_weight : float, purity_percentage : float, current_matel_value : float):
+    
+def actual_gold_value_calculation(gross_weight : float, stone_weight : float, purity_percentage : float, current_matel_value : float):
+
     product_Weight = gross_weight - stone_weight
     gram_value = ((current_matel_value * purity_percentage) / 100) / 10
     net_value = product_Weight * gram_value
+
+    return net_value
+
+def actual_silver_value_calculation(gross_weight : float, stone_weight : float, purity_percentage : float, current_matel_value : float):
+
+    product_Weight = gross_weight - stone_weight
+    gram_value = ((current_matel_value * purity_percentage) / 100) / 1000
+    net_value = product_Weight * gram_value
+
     return net_value
 def calculate_risk(db: Session, today_date: date | None = None):
+
     if today_date is None:
         today_date = date.today()
         
     rate_record = db.query(GoldRate).filter(GoldRate.date == today_date).first()
+
     if not rate_record:
         rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
         
@@ -1629,10 +1629,13 @@ def calculate_risk(db: Session, today_date: date | None = None):
     original_risky_silver_item = []
     
     for r in risky_gold_item:
-        calc_amount = actual_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
+
+        calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
         calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
+
         if calc["recoverable_amount"] >= calc_amount:
             cust = r.customer
+
             original_risky_gold_item.append({
                 "id": r.id,
                 "customer_id": r.customer_id,
@@ -1658,10 +1661,13 @@ def calculate_risk(db: Session, today_date: date | None = None):
             })
             
     for r in risky_silver_item:
-        calc_amount = actual_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_silver_value)
+
+        calc_amount = actual_silver_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_silver_value)
         calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
+
         if calc["recoverable_amount"] >= calc_amount:
             cust = r.customer
+
             original_risky_silver_item.append({
                 "id": r.id,
                 "customer_id": r.customer_id,
