@@ -1589,7 +1589,7 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     db.commit()
     db.refresh(loan)
     return {"message": "Loan account updated successfully"}
-    
+
 def actual_gold_value_calculation(gross_weight : float, stone_weight : float, purity_percentage : float, current_matel_value : float):
 
     product_Weight = gross_weight - stone_weight
@@ -1632,8 +1632,8 @@ def calculate_risk(db: Session, today_date: date | None = None):
 
         calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
         calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
-
-        if calc["recoverable_amount"] >= calc_amount:
+        
+        if  (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
             cust = r.customer
 
             original_risky_gold_item.append({
@@ -1661,11 +1661,10 @@ def calculate_risk(db: Session, today_date: date | None = None):
             })
             
     for r in risky_silver_item:
-
         calc_amount = actual_silver_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_silver_value)
         calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
 
-        if calc["recoverable_amount"] >= calc_amount:
+        if (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
             cust = r.customer
 
             original_risky_silver_item.append({

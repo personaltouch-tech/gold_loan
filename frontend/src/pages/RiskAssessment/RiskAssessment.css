@@ -299,20 +299,32 @@
     font-size: 0.875rem;
 }
 
-/* Enhanced Risk Delta UI Badge */
+/* Enhanced Risk Delta UI Badges */
 .risk-delta-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    background: linear-gradient(135deg, rgba(220, 38, 38, 0.2), rgba(185, 28, 28, 0.1));
-    color: #fca5a5;
-    border: 1px solid #ef4444;
-    padding: 0.3rem 0.65rem;
+    padding: 0.35rem 0.7rem;
     border-radius: 6px;
     font-weight: 800;
     font-size: 0.825rem;
-    box-shadow: 0 0 10px rgba(239, 68, 68, 0.25);
     letter-spacing: 0.5px;
+}
+
+/* Plus (+) Positive Risk Delta: Dark Danger Red */
+.risk-delta-badge.risk-delta-positive {
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(185, 28, 28, 0.15));
+    color: #fca5a5;
+    border: 1px solid #dc2626;
+    box-shadow: 0 0 10px rgba(220, 38, 38, 0.35);
+}
+
+/* Minus (-) Negative Risk Delta: Bright Orange Box */
+.risk-delta-badge.risk-delta-negative {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.3), rgba(234, 88, 12, 0.2));
+    color: #ffedd5;
+    border: 1px solid #f97316;
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.45);
 }
 
 .risk-icon {

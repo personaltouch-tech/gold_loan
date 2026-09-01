@@ -233,9 +233,12 @@ export default function RiskAssessment() {
                                                         ₹{Math.round(item.current_value).toLocaleString("en-IN")}
                                                     </td>
                                                     <td>
-                                                        <span className="risk-delta-badge">
-                                                            <span className="risk-icon">⚠️</span>
-                                                            +₹{Math.round(item.risk_delta).toLocaleString("en-IN")}
+                                                        <span className={`risk-delta-badge ${item.risk_delta < 0 ? "risk-delta-negative" : "risk-delta-positive"}`}>
+                                                            <span className="risk-icon">{item.risk_delta < 0 ? "⚡" : "⚠️"}</span>
+                                                            {item.risk_delta < 0 
+                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}` 
+                                                                : `+₹${Math.round(item.risk_delta).toLocaleString("en-IN")}`
+                                                            }
                                                         </span>
                                                     </td>
                                                     <td>{item.pledge_date || "N/A"}</td>
@@ -302,9 +305,12 @@ export default function RiskAssessment() {
                                                         ₹{Math.round(item.current_value).toLocaleString("en-IN")}
                                                     </td>
                                                     <td>
-                                                        <span className="risk-delta-badge">
-                                                            <span className="risk-icon">⚠️</span>
-                                                            +₹{Math.round(item.risk_delta).toLocaleString("en-IN")}
+                                                        <span className={`risk-delta-badge ${item.risk_delta < 0 ? "risk-delta-negative" : "risk-delta-positive"}`}>
+                                                            <span className="risk-icon">{item.risk_delta < 0 ? "⚡" : "⚠️"}</span>
+                                                            {item.risk_delta < 0 
+                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}` 
+                                                                : `+₹${Math.round(item.risk_delta).toLocaleString("en-IN")}`
+                                                            }
                                                         </span>
                                                     </td>
                                                     <td>{item.pledge_date || "N/A"}</td>
