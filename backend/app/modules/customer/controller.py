@@ -1,3 +1,4 @@
+from pydantic import HttpUrl
 from datetime import date
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
@@ -1129,19 +1130,6 @@ def delete_single_item(db: Session, item_id: int):
     db.commit()
     return {"message": "Item deleted successfully"}
 
-
-# def delete_customer_and_items(db: Session, customer_id: int):
-#     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
-#     if not customer:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
-
-#     db.query(models.GoldItem).filter(models.GoldItem.customer_id == customer_id).delete()
-#     db.query(models.SilverItem).filter(models.SilverItem.customer_id == customer_id).delete()
-#     db.delete(customer)
-#     db.commit()
-#     return {"message": "Customer and associated items deleted successfully"}
-
-
 def fetch_dashboard_summary(db: Session, today_date: date = None):
     if today_date is None:
         today_date = date.today()
@@ -1596,3 +1584,108 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     db.refresh(loan)
     return {"message": "Loan account updated successfully"}
 
+def actual_gold_value_calculation(gross_weight : float, stone_weight : float, purity_percentage : float, current_matel_value : float):
+
+    product_Weight = gross_weight - stone_weight
+    gram_value = ((current_matel_value * purity_percentage) / 100) / 10
+    net_value = product_Weight * gram_value
+
+    return net_value
+
+def actual_silver_value_calculation(gross_weight : float, stone_weight : float, purity_percentage : float, current_matel_value : float):
+
+    product_Weight = gross_weight - stone_weight
+    gram_value = ((current_matel_value * purity_percentage) / 100) / 1000
+    net_value = product_Weight * gram_value
+
+    return net_value
+def calculate_risk(db: Session, today_date: date | None = None):
+
+    if today_date is None:
+        today_date = date.today()
+        
+    rate_record = db.query(GoldRate).filter(GoldRate.date == today_date).first()
+
+    if not rate_record:
+        rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
+        
+    today_gold_value = rate_record.rate_24k if rate_record and rate_record.rate_24k else 145000.0
+    today_silver_value = rate_record.rate_silver if rate_record and rate_record.rate_silver else 233000.0
+    
+    risky_gold_item = db.query(models.GoldItem).filter(
+        models.GoldItem.buy_gold_rate >= today_gold_value
+    ).all()
+    risky_silver_item = db.query(models.SilverItem).filter(
+        models.SilverItem.buy_silver_rate >= today_silver_value
+    ).all()
+    
+    original_risky_gold_item = []
+    original_risky_silver_item = []
+    
+    for r in risky_gold_item:
+
+        calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
+        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
+        
+        if  (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
+            cust = r.customer
+
+            original_risky_gold_item.append({
+                "id": r.id,
+                "customer_id": r.customer_id,
+                "customer_name": cust.name if cust else "N/A",
+                "customer_mobile": cust.mobile if cust else "N/A",
+                "customer_address": cust.address if cust else "N/A",
+                "item_name": r.item_name,
+                "gross_weight": r.gross_weight,
+                "stone_weight": r.stone_weight,
+                "purity_percentage": r.purity_percentage,
+                "security_percentage": r.security_percentage,
+                "monthly_interest_rate": r.monthly_interest_rate,
+                "pledge_date": str(r.pledge_date) if r.pledge_date else None,
+                "months": r.months,
+                "actual_loan_amount": r.actual_loan_amount,
+                "locker_id": r.locker_id,
+                "buy_gold_rate": r.buy_gold_rate,
+                "today_gold_rate": today_gold_value,
+                "current_value": round(calc_amount, 2),
+                "recoverable_amount": round(calc["recoverable_amount"], 2),
+                "risk_delta": round(calc["recoverable_amount"] - calc_amount, 2),
+                "is_privet": r.is_privet
+            })
+            
+    for r in risky_silver_item:
+        calc_amount = actual_silver_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_silver_value)
+        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
+
+        if (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
+            cust = r.customer
+
+            original_risky_silver_item.append({
+                "id": r.id,
+                "customer_id": r.customer_id,
+                "customer_name": cust.name if cust else "N/A",
+                "customer_mobile": cust.mobile if cust else "N/A",
+                "customer_address": cust.address if cust else "N/A",
+                "item_name": r.item_name,
+                "gross_weight": r.gross_weight,
+                "stone_weight": r.stone_weight,
+                "purity_percentage": r.purity_percentage,
+                "security_percentage": r.security_percentage,
+                "monthly_interest_rate": r.monthly_interest_rate,
+                "pledge_date": str(r.pledge_date) if r.pledge_date else None,
+                "months": r.months,
+                "actual_loan_amount": r.actual_loan_amount,
+                "locker_id": r.locker_id,
+                "buy_silver_rate": r.buy_silver_rate,
+                "today_silver_rate": today_silver_value,
+                "current_value": round(calc_amount, 2),
+                "recoverable_amount": round(calc["recoverable_amount"], 2),
+                "risk_delta": round(calc["recoverable_amount"] - calc_amount, 2),
+                "is_privet": r.is_privet
+            })
+            
+    return {
+        "original_risky_gold_item": original_risky_gold_item,
+        "original_risky_silver_item": original_risky_silver_item
+    }

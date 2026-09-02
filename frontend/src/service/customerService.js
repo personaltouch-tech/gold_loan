@@ -72,3 +72,9 @@ export const updateLoanApi = async (loanId, data) => {
     const response = await API.put(`/customers/loans/${loanId}`, data);
     return response.data;
 };
+
+export const getDailySnapshotApi = async (todayDate) => {
+    const url = todayDate ? `/customers/daily-snapshot?today_date=${todayDate}` : "/customers/daily-snapshot";
+    const response = await API.post(url);
+    return response.data;
+};
