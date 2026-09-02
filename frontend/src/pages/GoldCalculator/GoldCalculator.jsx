@@ -42,6 +42,7 @@ export default function GoldCalculator() {
             setPurity("");
             setResult(null);
 
+            sessionStorage.setItem("dashboard_unlocked", "true");
             const redirectTo = location.state?.lockedFrom || "/dashboard";
             navigate(redirectTo);
             return;
