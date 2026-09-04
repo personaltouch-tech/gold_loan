@@ -21,7 +21,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         monthly_interest_rate: "3.0",
         months: "12",
         actual_loan_amount: "",
-        locker: "Locker A",
+        locker: "",
         buy_gold_rate: "",
         buy_silver_rate: "",
         is_privet: isSecureFolder ? true : false

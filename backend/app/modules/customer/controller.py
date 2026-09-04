@@ -435,7 +435,7 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
             loan_recoverable = interest_data["recoverable_amount"]
             
             total_interest += loan_interest
-            total_recoverable += loan_recoverable
+            total_recoverable += loan_recoverable   
             total_monthly_interest += interest_data["monthly_interest"]
             
             if loan.loan_type == "PARENT":
@@ -448,12 +448,7 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
     difference = round(current_asset_value - total_recoverable, 2)
     margin_10_percent = round(current_asset_value * 0.90, 2)
     
-    if total_recoverable > current_asset_value:
-        status = "HIGH RISK"
-    elif total_recoverable >= margin_10_percent:
-        status = "WARNING"
-    else:
-        status = "SAFE"
+ 
         
     risk_percentage = round((total_recoverable / current_asset_value) * 100.0, 2) if current_asset_value > 0 else 0.0
 
@@ -462,7 +457,6 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
     calc["monthly_interest"] = round(total_monthly_interest, 2)
     calc["recoverable_amount"] = round(total_recoverable, 2)
     calc["difference"] = difference
-    calc["risk_percentage"] = risk_percentage
     calc["status"] = status
     calc["elapsed_months"] = parent_elapsed_months
     calc["days_elapsed"] = parent_days_elapsed
