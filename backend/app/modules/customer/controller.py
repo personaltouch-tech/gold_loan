@@ -1201,7 +1201,6 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             total_current_gold_value += calc["current_gold_value"]
             total_pledge_gold_value += calc["pledge_gold_value"]
             total_recoverable_amount += calc["recoverable_amount"]
-
             cust_total_loan += calc["loan_amount"]
             cust_total_gold_value += calc["current_gold_value"]
             cust_total_pledge_gold_value += calc["pledge_gold_value"]
@@ -1433,7 +1432,6 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
             cust_total_silver_value += calc["current_silver_value"]
             cust_total_pledge_silver_value += calc["pledge_silver_value"]
             cust_total_recoverable += calc["recoverable_amount"]
-
             formatted_pledge_date = s.pledge_date.strftime("%Y-%m-%d") if s.pledge_date else date.today().strftime("%Y-%m-%d")
 
             silver_items_data.append({
@@ -1631,8 +1629,7 @@ def calculate_risk(db: Session, today_date: date | None = None):
     for r in risky_gold_item:
 
         calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
-        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
-        
+        calc = calculate_gold_loan(today_gold_value, r.buy_gold_rate, r.gross_weight, r.stone_weight, r.purity_percentage, r.security_percentage, r.monthly_interest_rate, r.pledge_date, r.actual_loan_amount, today_date)
         if  (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
             cust = r.customer
 
@@ -1662,7 +1659,7 @@ def calculate_risk(db: Session, today_date: date | None = None):
             
     for r in risky_silver_item:
         calc_amount = actual_silver_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_silver_value)
-        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date)
+        calc = calculate_silver_loan(today_silver_value, r.buy_silver_rate, r.gross_weight, r.stone_weight, r.purity_percentage, r.security_percentage, r.monthly_interest_rate, r.pledge_date, r.actual_loan_amount, today_date)
 
         if (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
             cust = r.customer

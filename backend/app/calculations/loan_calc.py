@@ -61,8 +61,7 @@ def calculate_loan_interest(
         total_interest,
         2
     )
-
-    return {
+    return {    
         "principal": outstanding_principal,
         "interest_rate": interest_rate,
         "start_date": start_date,
