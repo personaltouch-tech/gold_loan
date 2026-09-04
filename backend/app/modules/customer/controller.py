@@ -447,7 +447,12 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
         current_asset_value = 0.0
     difference = round(current_asset_value - total_recoverable, 2)
     margin_10_percent = round(current_asset_value * 0.90, 2)
-    
+    if total_recoverable > current_asset_value:
+        loan_status = "HIGH RISK"
+    elif total_recoverable >= margin_10_percent:
+        loan_status = "WARNING"
+    else:
+        loan_status = "SAFE"
  
         
     risk_percentage = round((total_recoverable / current_asset_value) * 100.0, 2) if current_asset_value > 0 else 0.0
@@ -457,7 +462,7 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
     calc["monthly_interest"] = round(total_monthly_interest, 2)
     calc["recoverable_amount"] = round(total_recoverable, 2)
     calc["difference"] = difference
-    calc["status"] = status
+    calc["status"] = loan_status
     calc["elapsed_months"] = parent_elapsed_months
     calc["days_elapsed"] = parent_days_elapsed
     
@@ -1190,7 +1195,9 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 today_date=today_date
             )
             calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
-
+            for k, v in calc.items():
+                if not isinstance(v, (int, float, str, bool, type(None))):
+                    print("SUSPECT:", k, type(v), v)
             total_loan_amount += calc["loan_amount"]
             total_current_gold_value += calc["current_gold_value"]
             total_pledge_gold_value += calc["pledge_gold_value"]
