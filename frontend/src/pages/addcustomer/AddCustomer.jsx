@@ -13,7 +13,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         name: "",
         mobile: "",
         address: "",
-        item_name: "Gold Ring",
+        item_name: "",
         gross_weight: "5.0",
         stone_weight: "0.0",
         purity_percentage: "84.0",

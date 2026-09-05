@@ -42,6 +42,7 @@ export default function Navbar({
 
     const defaultNavLinks = [
         { label: t("navbar.dashboard"), path: "/dashboard" },
+        { label: t("navbar.analytics", "Investment Analytics"), path: "/analytics" },
         { label: t("navbar.riskAssessment", "Risk Assessment"), path: "/risk-assessment", badge: riskyCount },
         { label: t("navbar.settings"), path: "/settings" },
         { label: t("navbar.unsecuredLoan"), path: "/unsecured-loan" }

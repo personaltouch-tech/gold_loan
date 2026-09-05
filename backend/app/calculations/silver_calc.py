@@ -20,12 +20,20 @@ def calculate_silver_loan(
     if pledge_date is None:
         pledge_date = today_date
 
-    # Calculate days & dynamic months (Minimum 1 month charge on Day 1)
-    days_elapsed = (today_date - pledge_date).days
-    if days_elapsed <= 0:    
+    # Calculate days & calendar months (Handles 28, 29, 30, and 31-day months)
+    days_elapsed = max(0, (today_date - pledge_date).days)
+    
+    if today_date <= pledge_date:
         elapsed_months = 1
     else:
-        elapsed_months = math.ceil(days_elapsed / 30.0)
+        # Calculate raw calendar month difference
+        months_diff = (today_date.year - pledge_date.year) * 12 + (today_date.month - pledge_date.month)
+        
+        # If today's day of the month has passed the pledge day, enter the next month cycle
+        if today_date.day > pledge_date.day:
+            months_diff += 1
+            
+        elapsed_months = max(1, months_diff)
 
     # Price Per Gram & Pure silver Value (at purchase/pledge time)
     # buy_silver_rate is provided per 1kg (1000g), so 1g price = buy_silver_rate / 1000.0

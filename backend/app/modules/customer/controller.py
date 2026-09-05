@@ -1,3 +1,4 @@
+from app.calculations import gold_calc
 from pydantic import HttpUrl
 from datetime import date
 from sqlalchemy.orm import Session
@@ -462,10 +463,10 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
     calc["monthly_interest"] = round(total_monthly_interest, 2)
     calc["recoverable_amount"] = round(total_recoverable, 2)
     calc["difference"] = difference
-    calc["status"] = loan_status
+    calc["status"] = "OPEN" if total_outstanding > 0 else "CLOSED"
     calc["elapsed_months"] = parent_elapsed_months
     calc["days_elapsed"] = parent_days_elapsed
-    
+        
     return calc
 
 
@@ -1181,7 +1182,6 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             if getattr(g, "is_privet", False):
                 continue
 
-            total_active_loans += 1
             calc = calculate_gold_loan(
                 today_rate_24k=rate_24k,
                 buy_gold_rate=g.buy_gold_rate,
@@ -1195,9 +1195,10 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 today_date=today_date
             )
             calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
-            for k, v in calc.items():
-                if not isinstance(v, (int, float, str, bool, type(None))):
-                    print("SUSPECT:", k, type(v), v)
+
+            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+                total_active_loans += 1
+
             total_loan_amount += calc["loan_amount"]
             total_current_gold_value += calc["current_gold_value"]
             total_pledge_gold_value += calc["pledge_gold_value"]
@@ -1231,7 +1232,6 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             if getattr(s, "is_privet", False):
                 continue
 
-            total_active_loans += 1
             buy_rate = getattr(s, "buy_silver_rate", 233000.0)
             calc = calculate_silver_loan(
                 today_silver_rate=today_silver_rate,
@@ -1246,6 +1246,9 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 today_date=today_date
             )
             calc = override_item_calculations_with_loan_stack(db, s.id, "silver", calc, today_date)
+
+            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+                total_active_loans += 1
 
             total_loan_amount += calc["loan_amount"]
             total_current_silver_value += calc["current_silver_value"]
@@ -1359,7 +1362,6 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
             if not getattr(g, "is_privet", False):
                 continue
 
-            total_active_loans += 1
             calc = calculate_gold_loan(
                 today_rate_24k=rate_24k,
                 buy_gold_rate=g.buy_gold_rate,
@@ -1373,6 +1375,9 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
                 today_date=today_date
             )
             calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
+
+            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+                total_active_loans += 1
 
             total_loan_amount += calc["loan_amount"]
             total_current_gold_value += calc["current_gold_value"]
@@ -1408,7 +1413,6 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
             if not getattr(s, "is_privet", False):
                 continue
 
-            total_active_loans += 1
             buy_rate = getattr(s, "buy_silver_rate", 233000.0)
             calc = calculate_silver_loan(
                 today_silver_rate=today_silver_rate,
@@ -1423,6 +1427,9 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
                 today_date=today_date
             )
             calc = override_item_calculations_with_loan_stack(db, s.id, "silver", calc, today_date)
+
+            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+                total_active_loans += 1
 
             total_loan_amount += calc["loan_amount"]
             total_current_silver_value += calc["current_silver_value"]
@@ -1492,7 +1499,14 @@ def create_locker(db: Session, payload: schema.createLocker):
     locker = db.query(models.locker).filter(
         models.locker.name == payload.name.strip()
     ).first()
-    if not locker:
+    
+    if locker:
+        locker.is_activate = payload.is_activate
+        locker.status = payload.status
+        locker.name = payload.name.strip()
+        db.commit()
+        db.refresh(locker)
+    else:
         locker = models.locker(
             name=payload.name.strip(),
             status=payload.status,
@@ -1630,7 +1644,8 @@ def calculate_risk(db: Session, today_date: date | None = None):
     for r in risky_gold_item:
 
         calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
-        calc = calculate_gold_loan(today_gold_value, r.buy_gold_rate, r.gross_weight, r.stone_weight, r.purity_percentage, r.security_percentage, r.monthly_interest_rate, r.pledge_date, r.actual_loan_amount, today_date)
+        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date, today_date=today_date)
+        
         if  (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
             cust = r.customer
 
@@ -1660,7 +1675,7 @@ def calculate_risk(db: Session, today_date: date | None = None):
             
     for r in risky_silver_item:
         calc_amount = actual_silver_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_silver_value)
-        calc = calculate_silver_loan(today_silver_value, r.buy_silver_rate, r.gross_weight, r.stone_weight, r.purity_percentage, r.security_percentage, r.monthly_interest_rate, r.pledge_date, r.actual_loan_amount, today_date)
+        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date, today_date=today_date)
 
         if (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
             cust = r.customer

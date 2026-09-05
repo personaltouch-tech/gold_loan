@@ -2,6 +2,102 @@
 
 .unsecured-loan-container {
     min-height: 100vh;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dark) var(--emerald-deep);
+}
+
+/* Unsecured Loan Customer List Scrollbar */
+.unsecured-loan-container .customer-list-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    margin-bottom: 3rem;
+    max-height: 72vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 0.75rem;
+    padding-left: 0.15rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-primary) var(--emerald-panel);
+}
+
+.unsecured-loan-container .customer-list-wrapper::-webkit-scrollbar {
+    width: 8px;
+}
+
+.unsecured-loan-container .customer-list-wrapper::-webkit-scrollbar-track {
+    background: var(--emerald-panel);
+    border-radius: 4px;
+    border: 1px solid var(--emerald-border);
+}
+
+.unsecured-loan-container .customer-list-wrapper::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--gold-primary), var(--gold-dark));
+    border-radius: 4px;
+}
+
+.unsecured-loan-container .customer-list-wrapper::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, var(--gold-light), var(--gold-primary));
+}
+
+/* Unsecured Loans Items Table Scrollbar */
+.unsecured-loan-container .table-wrapper {
+    overflow-x: auto;
+    max-height: 420px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dark) var(--emerald-deep);
+    position: relative;
+    border-radius: 4px;
+}
+
+.unsecured-loan-container .table-wrapper::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.unsecured-loan-container .table-wrapper::-webkit-scrollbar-track {
+    background: var(--emerald-deep);
+    border-radius: 3px;
+}
+
+.unsecured-loan-container .table-wrapper::-webkit-scrollbar-thumb {
+    background: var(--gold-dark);
+    border-radius: 3px;
+}
+
+.unsecured-loan-container .table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: var(--gold-primary);
+}
+
+.unsecured-loan-container .customer-items-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+    font-size: 0.85rem;
+}
+
+.unsecured-loan-container .customer-items-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.unsecured-loan-container .customer-items-table th {
+    background-color: var(--emerald-panel);
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 1.5px;
+    padding: 0.85rem 1rem;
+    border-bottom: 1.5px solid var(--emerald-border);
+    position: sticky;
+    top: 0;
+    z-index: 5;
 }
 
 .add-unsecured-modal,

@@ -1,0 +1,386 @@
+/* =========================================================
+   INVESTMENT ANALYTICS GRAPH & MASTER SKETCH BOX STYLES
+========================================================= */
+
+.investment-analytics-component {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+/* Header & Toggle */
+.analytics-comp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.analytics-comp-title {
+    margin: 0 0 4px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-gold, #d4af37);
+    letter-spacing: -0.01em;
+}
+
+.analytics-comp-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted, #94a3b8);
+}
+
+/* Metal Switcher Buttons */
+.metal-toggle-switch {
+    display: flex;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+}
+
+.metal-toggle-btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #94a3b8);
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.metal-toggle-btn.active-gold {
+    background: linear-gradient(135deg, #d4af37 0%, #a37c15 100%);
+    color: #0c1015;
+    box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+}
+
+.metal-toggle-btn.active-silver {
+    background: linear-gradient(135deg, #cbd5e1 0%, #64748b 100%);
+    color: #0f172a;
+    box-shadow: 0 2px 10px rgba(203, 213, 225, 0.3);
+}
+
+.metal-toggle-btn.active-combined {
+    background: linear-gradient(135deg, #38bdf8 0%, #1e40af 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(56, 189, 248, 0.3);
+}
+
+.metal-toggle-btn:hover:not(.active-gold):not(.active-silver):not(.active-combined) {
+    color: #f1f5f9;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* 2. Graph Card */
+.chart-wrapper-card {
+    background: var(--card-bg, #111827);
+    border: 1px solid var(--border-color, #1e293b);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.chart-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.chart-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary, #f8fafc);
+}
+
+.chart-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--text-secondary, #94a3b8);
+}
+
+.legend-indicator {
+    width: 12px;
+    height: 12px;
+    background: #eab308;
+    border-radius: 3px;
+}
+
+.no-chart-data {
+    text-align: center;
+    padding: 48px 20px;
+    color: #64748b;
+    font-size: 0.95rem;
+}
+
+/* Vertical Bar Chart Container */
+.bars-graph-container {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 8px;
+}
+
+.bars-flex-track {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 24px;
+    min-height: 220px;
+    padding: 10px 10px 0;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.bar-column-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    width: 68px;
+    flex-shrink: 0;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s ease;
+}
+
+.bar-column-wrapper:hover {
+    transform: translateY(-3px);
+}
+
+.bar-val-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+    margin-bottom: 6px;
+    white-space: nowrap;
+}
+
+.bar-track-vertical {
+    width: 38px;
+    height: 170px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 6px 6px 0 0;
+}
+
+.bar-pillar {
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    position: relative;
+    transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1), filter 0.2s ease;
+}
+
+.pillar-gold {
+    background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+    box-shadow: 0 0 12px rgba(234, 179, 8, 0.3);
+}
+
+.pillar-silver {
+    background: linear-gradient(180deg, #e2e8f0 0%, #64748b 100%);
+    box-shadow: 0 0 12px rgba(203, 213, 225, 0.3);
+}
+
+.bar-column-wrapper.bar-selected .bar-pillar {
+    filter: brightness(1.25);
+    outline: 2px solid #ffffff;
+}
+
+.bar-month-label {
+    margin-top: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary, #94a3b8);
+    text-align: center;
+}
+
+/* Tooltip on Hover */
+.pillar-tooltip {
+    display: none;
+    position: absolute;
+    bottom: 105%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    color: #f8fafc;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    z-index: 100;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+    line-height: 1.4;
+    text-align: left;
+}
+
+.tooltip-month {
+    font-weight: 800;
+    color: #facc15;
+    margin-bottom: 3px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 2px;
+}
+
+.bar-column-wrapper:hover .pillar-tooltip {
+    display: block;
+}
+
+/* 3. Selected Month Detail Box */
+.month-detail-calc-box {
+    background: rgba(234, 179, 8, 0.06);
+    border: 1px solid rgba(234, 179, 8, 0.3);
+    border-radius: 12px;
+    padding: 16px 20px;
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.month-calc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+    color: #facc15;
+}
+
+.close-month-btn {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.close-month-btn:hover {
+    color: #f8fafc;
+}
+
+.month-calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.calc-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.85rem;
+}
+
+.calc-item span {
+    color: var(--text-secondary, #94a3b8);
+}
+
+.calc-item strong {
+    font-size: 1.05rem;
+    color: var(--text-primary, #f8fafc);
+}
+
+/* 4. Single Bottom Box (Exact User Sketch Box) */
+.master-sketch-box {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+    align-items: center;
+    background: var(--card-bg, #111827);
+    border: 2px solid var(--border-color, #d4af37);
+    border-radius: 14px;
+    padding: 24px 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.sketch-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0 12px;
+    gap: 6px;
+}
+
+.sketch-label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary, #94a3b8);
+}
+
+.sketch-value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.sketch-sub {
+    font-size: 0.78rem;
+    color: var(--text-secondary, #64748b);
+}
+
+.sketch-divider {
+    width: 1px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.text-accent {
+    color: #fbbf24 !important;
+}
+
+.text-white {
+    color: #f8fafc !important;
+}
+
+.text-profit {
+    color: #4ade80 !important;
+}
+
+.text-safe {
+    color: #4ade80 !important;
+}
+
+.text-loss {
+    color: #f87171 !important;
+}
+
+.text-blue {
+    color: #38bdf8 !important;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .master-sketch-box {
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    .sketch-divider {
+        display: none;
+    }
+}
+
+@media (max-width: 540px) {
+    .master-sketch-box {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+}
