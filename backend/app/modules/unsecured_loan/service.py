@@ -43,7 +43,7 @@ def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     db.refresh(loan)
     return loan
 def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
-    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == payload.customer_id).first()
+    customer = db.query(UnsecuredLoanCustomer, UnsecuredLoans).filter(UnsecuredLoanCustomer.id == payload.customer_id).first()
     if not customer:
         return {"Message" : "Customer Not Found"}
     calc = calculate_unsecured_loan(
@@ -82,12 +82,14 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             if not getattr(loan, 'is_active', True):
                 continue
             pledge_dt = loan.pledge_date.date() if hasattr(loan.pledge_date, 'date') else loan.pledge_date
-            calc = calculate_unsecured_loan(
-                loan_amount=loan.loan_amount,
-                monthly_interest_rate=loan.monthly_interest_rate,
-                pledge_date=pledge_dt,
-                today_date=today_date
-            )
+            calc = None
+            if loan.is_completed == False: 
+                calc = calculate_unsecured_loan(
+                    loan_amount=loan.loan_amount,
+                    monthly_interest_rate=loan.monthly_interest_rate,
+                    pledge_date=pledge_dt,
+                    today_date=today_date
+                )
             loans_data.append({
                 "id": loan.id,
                 "customer_id": loan.customer_id,
@@ -96,10 +98,10 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "pledge_date": pledge_dt.strftime("%Y-%m-%d") if pledge_dt else None,
                 "today_date": today_date.strftime("%Y-%m-%d") if today_date else None,
                 "is_privet": loan.is_privet,
-                "total_months": calc["total_months"],
-                "total_interest": calc["total_interest"],
-                "total_payable_amount": calc["total_payable_amount"],
-                "remaining_amount": loan.remaining_amount if loan.remaining_amount is not None else calc["total_payable_amount"],
+                "total_months": calc["total_months"] if calc else 0,
+                "total_interest": calc["total_interest"] if calc else 0,
+                "total_payable_amount": calc["total_payable_amount"] if calc else 0,
+                "remaining_amount": loan.remaining_amount if loan.remaining_amount is not None else calc["total_payable_amount"] | 0,
                 "is_completed": loan.is_completed
             })
         result.append({

@@ -45,50 +45,54 @@ export default function AddKishtModal({ loan, customer, onClose, onSuccess }) {
     };
 
     return (
-        <div style={{ padding: "1.5rem", color: "var(--text-white, #fff)", width: "100%", maxWidth: "480px" }}>
-            <h2 style={{ marginBottom: "0.4rem", color: "var(--gold-primary, #c5a028)", fontSize: "1.4rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <div className="pay-kisht-modal">
+            <h2 className="unsecured-modal-title">
                 💳 Pay Installment (Kisht)
             </h2>
-            <p style={{ color: "var(--text-muted, #9ca3af)", fontSize: "0.85rem", marginBottom: "1.2rem" }}>
-                Loan #{loan.id} &bull; <span style={{ color: "#fff", fontWeight: "600" }}>{customer?.name}</span>
+            <p className="unsecured-modal-subtitle">
+                Loan #{loan.id} &bull; <strong>{customer?.name}</strong>
             </p>
 
             {error && (
-                <div style={{
-                    backgroundColor: "rgba(220, 38, 38, 0.2)",
-                    border: "1px solid #dc2626",
-                    color: "#f87171",
-                    padding: "0.75rem",
-                    borderRadius: "6px",
-                    marginBottom: "1rem",
-                    fontSize: "0.85rem"
-                }}>
-                    {error}
+                <div className="unsecured-alert-error">
+                    ⚠️ {error}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                <div style={{
-                    backgroundColor: "rgba(255, 255, 255, 0.03)",
-                    border: "1px solid var(--border-color, rgba(255, 255, 255, 0.1))",
-                    padding: "1rem",
-                    borderRadius: "8px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "0.6rem"
-                }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.9rem" }}>
-                        <span style={{ color: "var(--text-muted, #9ca3af)" }}>Total Loan Amount:</span>
-                        <strong style={{ color: "#fff" }}>₹{Math.round(loan.loan_amount || 0).toLocaleString("en-IN")}</strong>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.9rem" }}>
-                        <span style={{ color: "var(--text-muted, #9ca3af)" }}>Current Pending Amount:</span>
-                        <strong style={{ color: "var(--gold-primary, #c5a028)", fontSize: "1.05rem" }}>₹{Math.round(currentPending).toLocaleString("en-IN")}</strong>
-                    </div>
+            {/* Metrics Breakdown Grid */}
+            <div className="unsecured-metrics-grid">
+                <div className="unsecured-metric-box">
+                    <span className="unsecured-metric-label">Total Loan Amount</span>
+                    <strong className="unsecured-metric-value">
+                        ₹{Math.round(loan.loan_amount || 0).toLocaleString("en-IN")}
+                    </strong>
                 </div>
 
-                <div>
-                    <label style={{ display: "block", marginBottom: "0.3rem", fontSize: "0.85rem", color: "var(--text-muted, #9ca3af)" }}>
+                <div className="unsecured-metric-box">
+                    <span className="unsecured-metric-label">Interest Rate</span>
+                    <strong className="unsecured-metric-value highlight-gold">
+                        {loan.monthly_interest_rate ?? 0}% / month
+                    </strong>
+                </div>
+
+                <div className="unsecured-metric-box">
+                    <span className="unsecured-metric-label">Interest Amount</span>
+                    <strong className="unsecured-metric-value highlight-gold">
+                        ₹{Math.round(loan.total_interest || 0).toLocaleString("en-IN")}
+                    </strong>
+                </div>
+
+                <div className="unsecured-metric-box">
+                    <span className="unsecured-metric-label">Current Pending</span>
+                    <strong className="unsecured-metric-value highlight-green">
+                        ₹{Math.round(currentPending).toLocaleString("en-IN")}
+                    </strong>
+                </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="unsecured-form">
+                <div className="unsecured-form-group">
+                    <label className="unsecured-form-label">
                         Installment Amount (₹) *
                     </label>
                     <input
@@ -104,70 +108,35 @@ export default function AddKishtModal({ loan, customer, onClose, onSuccess }) {
                         }}
                         autoFocus
                         required
-                        style={{
-                            width: "100%",
-                            padding: "0.65rem 0.85rem",
-                            borderRadius: "6px",
-                            border: "1px solid var(--border-color, #374151)",
-                            backgroundColor: "var(--emerald-card, #1e293b)",
-                            color: "#fff",
-                            fontSize: "0.95rem",
-                            boxSizing: "border-box"
-                        }}
+                        className="unsecured-form-input"
                     />
                 </div>
 
-                <div>
-                    <label style={{ display: "block", marginBottom: "0.3rem", fontSize: "0.85rem", color: "var(--text-muted, #9ca3af)" }}>
+                <div className="unsecured-form-group">
+                    <label className="unsecured-form-label">
                         Payment Date
                     </label>
                     <input
                         type="date"
                         value={today}
                         disabled
-                        style={{
-                            width: "100%",
-                            padding: "0.65rem 0.85rem",
-                            borderRadius: "6px",
-                            border: "1px solid var(--border-color, #374151)",
-                            backgroundColor: "rgba(30, 41, 59, 0.5)",
-                            color: "var(--text-muted, #9ca3af)",
-                            cursor: "not-allowed",
-                            fontSize: "0.95rem",
-                            boxSizing: "border-box"
-                        }}
+                        className="unsecured-form-input"
                     />
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.8rem", marginTop: "1rem" }}>
+                <div className="unsecured-modal-actions">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={loading}
-                        style={{
-                            padding: "0.6rem 1.2rem",
-                            borderRadius: "6px",
-                            border: "1px solid var(--border-color, #4b5563)",
-                            backgroundColor: "transparent",
-                            color: "#d1d5db",
-                            cursor: "pointer"
-                        }}
+                        className="btn-unsecured-cancel"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={loading}
-                        style={{
-                            padding: "0.6rem 1.4rem",
-                            borderRadius: "6px",
-                            border: "none",
-                            backgroundColor: "var(--gold-primary, #c5a028)",
-                            color: "#000",
-                            fontWeight: "bold",
-                            cursor: loading ? "not-allowed" : "pointer",
-                            opacity: loading ? 0.7 : 1
-                        }}
+                        className="btn-unsecured-submit"
                     >
                         {loading ? "Processing..." : "Submit Installment"}
                     </button>
@@ -176,3 +145,4 @@ export default function AddKishtModal({ loan, customer, onClose, onSuccess }) {
         </div>
     );
 }
+

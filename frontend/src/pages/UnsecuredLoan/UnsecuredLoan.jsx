@@ -299,12 +299,15 @@ export default function UnsecuredLoan() {
                                                                         </button>
                                                                     )}
                                                                     <button
-                                                                        onClick={() => setSecurityTarget({
+                                                                        disabled={loan.is_completed}
+                                                                        onClick={() => !loan.is_completed && setSecurityTarget({
                                                                             action: "EDIT_UNSECURED_LOAN",
                                                                             loan: loan,
                                                                             customer: cust
                                                                         })}
                                                                         className="btn-action btn-edit-item"
+                                                                        style={loan.is_completed ? { opacity: 0.5, cursor: "not-allowed" } : {}}
+                                                                        title={loan.is_completed ? "Completed loans cannot be edited" : "Edit loan details"}
                                                                     >
                                                                         Edit
                                                                     </button>
