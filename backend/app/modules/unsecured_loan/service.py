@@ -43,7 +43,7 @@ def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     db.refresh(loan)
     return loan
 def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
-    customer = db.query(UnsecuredLoanCustomer, UnsecuredLoans).filter(UnsecuredLoanCustomer.id == payload.customer_id).first()
+    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == payload.customer_id).first()
     if not customer:
         return {"Message" : "Customer Not Found"}
     calc = calculate_unsecured_loan(
@@ -90,6 +90,18 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                     pledge_date=pledge_dt,
                     today_date=today_date
                 )
+            # Fetch kisht history for this loan
+            kisht_records = db.query(nested_kisht).filter(nested_kisht.loan_id == loan.id, nested_kisht.is_active == True).order_by(nested_kisht.id.asc()).all()
+            kisht_history = [
+                {
+                    "id": k.id,
+                    "amount": k.nested_kisht,
+                    "date": k.nested_kisht_date.strftime("%Y-%m-%d") if hasattr(k.nested_kisht_date, 'strftime') and k.nested_kisht_date else (str(k.nested_kisht_date).split(" ")[0] if k.nested_kisht_date else None),
+                    "pending_amount": k.pendding_amount
+                }
+                for k in kisht_records
+            ]
+
             loans_data.append({
                 "id": loan.id,
                 "customer_id": loan.customer_id,
@@ -102,7 +114,8 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "total_interest": calc["total_interest"] if calc else 0,
                 "total_payable_amount": calc["total_payable_amount"] if calc else 0,
                 "remaining_amount": loan.remaining_amount if loan.remaining_amount is not None else calc["total_payable_amount"] | 0,
-                "is_completed": loan.is_completed
+                "is_completed": loan.is_completed,
+                "kisht_history": kisht_history
             })
         result.append({
             "id": cust.id,

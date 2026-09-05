@@ -1154,8 +1154,8 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
     )
     customers = db.query(models.Customer).filter(
         or_(
-            models.Customer.gold_items.any(and_(models.GoldItem.is_privet == False, models.GoldItem.is_active == True)),
-            models.Customer.silver_items.any(and_(models.SilverItem.is_privet == False, models.SilverItem.is_active == True))
+            models.Customer.gold_items.any(and_(models.GoldItem.is_privet == False)),
+            models.Customer.silver_items.any(and_(models.SilverItem.is_privet == False))
         )
     ).all()
     customer_list = []
@@ -1181,7 +1181,8 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
         for g in c.gold_items:
             if getattr(g, "is_privet", False):
                 continue
-
+            if not g.is_active:
+                continue
             calc = calculate_gold_loan(
                 today_rate_24k=rate_24k,
                 buy_gold_rate=g.buy_gold_rate,
@@ -1209,7 +1210,6 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             cust_total_recoverable += calc["recoverable_amount"]
 
             formatted_pledge_date = g.pledge_date.strftime("%Y-%m-%d") if g.pledge_date else date.today().strftime("%Y-%m-%d")
-
             items_data.append({
                 "id": g.id,
                 "item_type": "gold",
@@ -1231,7 +1231,8 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
         for s in getattr(c, "silver_items", []):
             if getattr(s, "is_privet", False):
                 continue
-
+            if not s.is_active:
+                continue
             buy_rate = getattr(s, "buy_silver_rate", 233000.0)
             calc = calculate_silver_loan(
                 today_silver_rate=today_silver_rate,
@@ -1361,7 +1362,8 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
         for g in c.gold_items:
             if not getattr(g, "is_privet", False):
                 continue
-
+            if not g.is_active:
+                continue
             calc = calculate_gold_loan(
                 today_rate_24k=rate_24k,
                 buy_gold_rate=g.buy_gold_rate,
@@ -1412,7 +1414,8 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
         for s in getattr(c, "silver_items", []):
             if not getattr(s, "is_privet", False):
                 continue
-
+            if not s.is_active:
+                continue
             buy_rate = getattr(s, "buy_silver_rate", 233000.0)
             calc = calculate_silver_loan(
                 today_silver_rate=today_silver_rate,
@@ -1537,7 +1540,7 @@ def get_locker_id(db: Session, locker_name: str):
     return locker
 
 def update_locker(db: Session, locker_id: int, payload: schema.createLocker):
-    locker = db.query(models.locker).filter(models.locker.id == locker_id).first()
+    locker = db.query(models.locker).filter(models.locker.id == locker_id, models.locker.is_activate == True).first()
     if not locker:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Locker not found")
     locker.name = payload.name.strip()
@@ -1632,10 +1635,10 @@ def calculate_risk(db: Session, today_date: date | None = None):
     today_silver_value = rate_record.rate_silver if rate_record and rate_record.rate_silver else 233000.0
     
     risky_gold_item = db.query(models.GoldItem).filter(
-        models.GoldItem.buy_gold_rate >= today_gold_value
+        models.GoldItem.buy_gold_rate >= today_gold_value, models.GoldItem.is_active == True
     ).all()
     risky_silver_item = db.query(models.SilverItem).filter(
-        models.SilverItem.buy_silver_rate >= today_silver_value
+        models.SilverItem.buy_silver_rate >= today_silver_value, models.SilverItem.is_active == True
     ).all()
     
     original_risky_gold_item = []

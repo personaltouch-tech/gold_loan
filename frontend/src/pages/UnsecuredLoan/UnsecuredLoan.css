@@ -302,3 +302,50 @@
     }
 }
 
+/* Kisht History Chips & Sub-row styling */
+.kisht-history-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.kisht-history-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--gold-primary, #c5a028);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.kisht-history-chips {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.kisht-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 0.25rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+}
+
+.kisht-chip-date {
+    color: #9ca3af;
+}
+
+.kisht-chip-amount {
+    color: #10b981;
+    font-weight: 700;
+}
+
+.kisht-chip-pending {
+    color: #6b7280;
+    font-size: 0.7rem;
+}
+

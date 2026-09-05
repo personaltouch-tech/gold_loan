@@ -86,7 +86,7 @@ def add_item_to_customer(customer_id: int, item: schema.ItemCreate, db: Session 
 
 @router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
 def delete_customer(customer_id: int, db: Session = Depends(get_db)):
-    return controller.delete_customer_and_items(db=db, customer_id=customer_id)
+    return controller.delete_single_item(db, customer_id)
 
 @router.get("/loan-stack/{item_type}/{item_id}")
 def get_loan_stack(

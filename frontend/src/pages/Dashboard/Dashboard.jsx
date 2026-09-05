@@ -136,6 +136,8 @@ export default function Dashboard() {
             // DELETE ITEM
             // =========================
             if (securityTarget.action === "DELETE_ITEM") {
+                console.log("delete row", securityTarget.item.id);
+
                 await deleteGoldItemApi(
                     securityTarget.item.id
                 );
