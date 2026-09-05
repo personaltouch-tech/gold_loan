@@ -42,4 +42,6 @@ class nested_kisht(Base):
     nested_kisht_date = Column(DateTime)
     pendding_amount = Column(Float, default=0.0)
 
+    is_active = Column(Boolean, default=True)
+
     unsecured_loan = Relationship("UnsecuredLoanCustomer", back_populates="nested_kisht")

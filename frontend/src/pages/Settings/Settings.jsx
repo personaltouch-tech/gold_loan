@@ -24,12 +24,12 @@ const SECURITY_OPTIONS = [
         description:
             "Require a password before editing customer details.",
     },
-    // {
-    //     action: "DELETE_CUSTOMER",
-    //     label: "Delete Customer",
-    //     description:
-    //         "Require a password before deleting a customer.",
-    // },
+    {
+        action: "DELETE_CUSTOMER",
+        label: "Delete Customer",
+        description:
+            "Require a password before deleting a customer.",
+    },
     {
         action: "ADD_ITEM",
         label: "Add Item",

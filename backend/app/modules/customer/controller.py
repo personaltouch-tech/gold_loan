@@ -2,7 +2,7 @@ from app.calculations import gold_calc
 from pydantic import HttpUrl
 from datetime import date
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, and_
 from fastapi import HTTPException, status
 from app.modules.customer import schema, models
 from app.modules.auth.models import GoldRate
@@ -1132,7 +1132,7 @@ def delete_single_item(db: Session, item_id: int):
     if not item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
 
-    db.delete(item)
+    item.is_active = False
     db.commit()
     return {"message": "Item deleted successfully"}
 
@@ -1154,8 +1154,8 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
     )
     customers = db.query(models.Customer).filter(
         or_(
-            models.Customer.gold_items.any(models.GoldItem.is_privet == False),
-            models.Customer.silver_items.any(models.SilverItem.is_privet == False)
+            models.Customer.gold_items.any(and_(models.GoldItem.is_privet == False, models.GoldItem.is_active == True)),
+            models.Customer.silver_items.any(and_(models.SilverItem.is_privet == False, models.SilverItem.is_active == True))
         )
     ).all()
     customer_list = []
