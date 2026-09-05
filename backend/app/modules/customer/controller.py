@@ -448,7 +448,12 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
         current_asset_value = 0.0
     difference = round(current_asset_value - total_recoverable, 2)
     margin_10_percent = round(current_asset_value * 0.90, 2)
-    
+    if total_recoverable > current_asset_value:
+        loan_status = "HIGH RISK"
+    elif total_recoverable >= margin_10_percent:
+        loan_status = "WARNING"
+    else:
+        loan_status = "SAFE"
  
         
     risk_percentage = round((total_recoverable / current_asset_value) * 100.0, 2) if current_asset_value > 0 else 0.0
@@ -1198,7 +1203,6 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             total_current_gold_value += calc["current_gold_value"]
             total_pledge_gold_value += calc["pledge_gold_value"]
             total_recoverable_amount += calc["recoverable_amount"]
-
             cust_total_loan += calc["loan_amount"]
             cust_total_gold_value += calc["current_gold_value"]
             cust_total_pledge_gold_value += calc["pledge_gold_value"]
@@ -1436,7 +1440,6 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
             cust_total_silver_value += calc["current_silver_value"]
             cust_total_pledge_silver_value += calc["pledge_silver_value"]
             cust_total_recoverable += calc["recoverable_amount"]
-
             formatted_pledge_date = s.pledge_date.strftime("%Y-%m-%d") if s.pledge_date else date.today().strftime("%Y-%m-%d")
 
             silver_items_data.append({

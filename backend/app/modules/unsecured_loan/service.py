@@ -152,11 +152,9 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     if last_kishat:
         current_pending = last_kishat.pendding_amount
         if payload.amount_of_kishat > last_kishat.pendding_amount:
-            print("hiii", last_kishat.pendding_amount, payload.amount_of_kishat)
             raise HTTPException(status_code=400, detail="Invalid Amount: Installment exceeds remaining pending amount.")
     else:
         if payload.amount_of_kishat > loan.total_payable_amount:
-            print("hello", loan.total_payable_amount, payload.amount_of_kishat)
             raise HTTPException(status_code=400, detail="Invalid Amount: Installment exceeds remaining pending amount.")
 
     new_pending_amount = current_pending - payload.amount_of_kishat 
