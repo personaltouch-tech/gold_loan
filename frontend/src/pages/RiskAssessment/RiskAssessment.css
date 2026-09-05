@@ -251,24 +251,59 @@
 
 .risk-table-container {
     overflow-x: auto;
+    max-height: 520px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dark) var(--emerald-deep);
+    position: relative;
+    border-radius: 8px;
+}
+
+.risk-table-container::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.risk-table-container::-webkit-scrollbar-track {
+    background: var(--emerald-deep);
+    border-radius: 3px;
+}
+
+.risk-table-container::-webkit-scrollbar-thumb {
+    background: var(--gold-dark);
+    border-radius: 3px;
+}
+
+.risk-table-container::-webkit-scrollbar-thumb:hover {
+    background: var(--gold-primary);
 }
 
 .risk-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 0.875rem;
     text-align: left;
 }
 
+.risk-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
 .risk-table th {
-    background: var(--emerald-deep);
+    background: var(--emerald-panel, #0d1715);
     color: var(--text-muted);
     padding: 0.85rem 1rem;
     font-size: 0.775rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    border-bottom: 1px solid var(--emerald-border);
+    border-bottom: 1.5px solid var(--emerald-border);
     white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 5;
 }
 
 .risk-table td {

@@ -10,6 +10,7 @@ import SecureFolder from "./pages/SecureFolder/SecureFolder.jsx";
 import GoldCalculator from "./pages/GoldCalculator/GoldCalculator.jsx";
 import UnsecuredLoan from "./pages/UnsecuredLoan/UnsecuredLoan.jsx";
 import RiskAssessment from "./pages/RiskAssessment/RiskAssessment.jsx";
+import Analytics from "./pages/Analytics/Analytics.jsx";
 import SettingsAccessRoute from "./components/SettingsAccessRoute/SettingsAccessRoute";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
                             <Route path="/calculator" element={<GoldCalculator />} />
 
                             <Route path="/dashboard" element={<Dashboard />} />
+                            <Route path="/analytics" element={<Analytics />} />
                             <Route path="/risk-assessment" element={<RiskAssessment />} />
                             <Route path="/secure-folder" element={<SecureFolder />} />
                             <Route path="/unsecured-loan" element={<UnsecuredLoan />} />

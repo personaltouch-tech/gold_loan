@@ -80,7 +80,7 @@ class LoanAccount(Base):
     item_id = Column(Integer, nullable=False, index=True)
     item_type = Column(String, nullable=False)  # gold / silver
 
-    parent_loan_id = Column(Integer, ForeignKey("loan_accounts.id"), nullable=True)
+    parent_loan_id = Column(Integer, ForeignKey("loan_accounts.id"), nullable=True) 
     loan_type = Column(String, nullable=False, default="PARENT")
     sequence_no = Column(Integer, nullable=False, default=0)
 

@@ -286,34 +286,53 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                     View Loan Stack
                 </button>
                 <button
-                    onClick={() => { setActiveTab("add"); setActionError(null); setActionSuccess(null); }}
+                    onClick={() => {
+                        const isClosed = loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED"));
+                        if (!isClosed && (loanStack?.available_amount || 0) > 0) {
+                            setActiveTab("add");
+                            setActionError(null);
+                            setActionSuccess(null);
+                        }
+                    }}
+                    disabled={loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED") || (loanStack?.available_amount || 0) <= 0)}
                     style={{
                         padding: "8px 16px",
                         borderRadius: "6px",
                         border: "none",
                         backgroundColor: activeTab === "add" ? "#eab308" : "#374151",
                         color: activeTab === "add" ? "#000" : "#fff",
-                        cursor: "pointer",
+                        cursor: (loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED") || (loanStack?.available_amount || 0) <= 0)) ? "not-allowed" : "pointer",
+                        opacity: (loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED") || (loanStack?.available_amount || 0) <= 0)) ? 0.45 : 1,
                         fontWeight: "6px",
                         transition: "all 0.2s ease"
                     }}
+                    title={loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED")) ? "Loan is closed. Cannot add new kist." : (loanStack?.available_amount || 0) <= 0 ? "No available limit for kist" : "Add Kist / Child Loan"}
                 >
-                    Add Kist / Child Loan
+                    Add Kist / Child Loan {loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED")) ? "(Closed)" : ""}
                 </button>
                 <button
-                    onClick={() => { setActiveTab("pay"); setActionError(null); setActionSuccess(null); }}
+                    onClick={() => {
+                        if (loanStack?.total_outstanding > 0) {
+                            setActiveTab("pay");
+                            setActionError(null);
+                            setActionSuccess(null);
+                        }
+                    }}
+                    disabled={loanStack?.total_outstanding <= 0}
                     style={{
                         padding: "8px 16px",
                         borderRadius: "6px",
                         border: "none",
                         backgroundColor: activeTab === "pay" ? "#eab308" : "#374151",
                         color: activeTab === "pay" ? "#000" : "#fff",
-                        cursor: "pointer",
+                        cursor: loanStack?.total_outstanding <= 0 ? "not-allowed" : "pointer",
+                        opacity: loanStack?.total_outstanding <= 0 ? 0.45 : 1,
                         fontWeight: "6px",
                         transition: "all 0.2s ease"
                     }}
+                    title={loanStack?.total_outstanding <= 0 ? "Loan is already fully repaid" : "Make Repayment"}
                 >
-                    Repay / Payment
+                    Repay / Payment {loanStack?.total_outstanding <= 0 ? "(Paid)" : ""}
                 </button>
                 {activeTab === "edit" && (
                     <button
@@ -427,21 +446,27 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                                     </span>
                                                 </td>
                                                 <td style={{ padding: "10px 5px", textAlign: "center" }}>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleStartEdit(loan)}
-                                                        style={{
-                                                            background: "none",
-                                                            border: "none",
-                                                            color: "#fbbf24",
-                                                            cursor: "pointer",
-                                                            fontSize: "1rem",
-                                                            padding: "2px 6px"
-                                                        }}
-                                                        title="Edit Loan Details"
-                                                    >
-                                                        ✏️
-                                                    </button>
+                                                    {loan.status === "CLOSED" ? (
+                                                        <span title="Closed loan cannot be edited" style={{ opacity: 0.4, cursor: "not-allowed", fontSize: "0.9rem" }}>
+                                                            🔒
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleStartEdit(loan)}
+                                                            style={{
+                                                                background: "none",
+                                                                border: "none",
+                                                                color: "#fbbf24",
+                                                                cursor: "pointer",
+                                                                fontSize: "1rem",
+                                                                padding: "2px 6px"
+                                                            }}
+                                                            title="Edit Loan Details"
+                                                        >
+                                                            ✏️
+                                                        </button>
+                                                    )}
                                                 </td>
                                             </tr>
                                         ))}
@@ -521,8 +546,17 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                 </button>
                                 <button
                                     type="submit"
-                                    style={{ padding: "8px 16px", borderRadius: "4px", border: "none", backgroundColor: "#eab308", color: "#000", fontWeight: "bold", cursor: "pointer" }}
-                                    disabled={loanStack.available_amount <= 0}
+                                    style={{
+                                        padding: "8px 16px",
+                                        borderRadius: "4px",
+                                        border: "none",
+                                        backgroundColor: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? "#4b5563" : "#eab308",
+                                        color: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? "#9ca3af" : "#000",
+                                        fontWeight: "bold",
+                                        cursor: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? "not-allowed" : "pointer",
+                                        opacity: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? 0.45 : 1
+                                    }}
+                                    disabled={loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0}
                                 >
                                     Confirm Kist Loan
                                 </button>

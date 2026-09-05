@@ -186,7 +186,13 @@ export default function Dashboard() {
 
             return c;
         })
-        .filter(Boolean);
+        .filter(Boolean)
+        .sort((a, b) => {
+            const aSettled = (a.totals?.total_loan || 0) === 0;
+            const bSettled = (b.totals?.total_loan || 0) === 0;
+            if (aSettled === bSettled) return 0;
+            return aSettled ? 1 : -1; // Active customers first, fully settled customers under them
+        });
 
     return (
         <div className="dashboard-container">
@@ -227,7 +233,6 @@ export default function Dashboard() {
                     <p className="metric-value" style={{ color: "#636363ff" }}>₹{Number(summary.total_current_silver_value || 0).toLocaleString("en-IN")}</p>
                 </div>
             </section>
-
 
             {/* Search Bar */}
             <div className="search-bar-wrapper">
@@ -276,6 +281,14 @@ export default function Dashboard() {
                     } else if (custFilter === "silver") {
                         allItems = allItems.filter(item => item.item_type === "silver");
                     }
+
+                    // Sort so OPEN active loans appear on top, and CLOSED entries are placed UNDER them
+                    allItems.sort((a, b) => {
+                        const aClosed = a.calculations?.status === "CLOSED" || a.calculations?.loan_amount === 0;
+                        const bClosed = b.calculations?.status === "CLOSED" || b.calculations?.loan_amount === 0;
+                        if (aClosed === bClosed) return 0;
+                        return aClosed ? 1 : -1;
+                    });
                     const isExpanded = !!expandedCustomers[cust.id];
                     return (
                         <div key={cust.id} className={`customer-card ${isRisk ? "has-risk" : ""} ${isExpanded ? "expanded" : "collapsed"}`}>
@@ -288,11 +301,15 @@ export default function Dashboard() {
                                     <p className="customer-address">{cust.address}</p>
                                 </div>
                                 <div className="customer-card-actions">
-                                    {isRisk && (
+                                    {isRisk ? (
                                         <span className="status-alert-badge">
                                             {t("dashboard.riskAlert")}
                                         </span>
-                                    )}
+                                    ) : cust.totals?.total_loan === 0 ? (
+                                        <span style={{ backgroundColor: "#065f46", color: "#6ee7b7", padding: "4px 10px", borderRadius: "8px", fontSize: "0.8rem", fontWeight: "600" }}>
+                                            ✓ All Loans Settled
+                                        </span>
+                                    ) : null}
 
                                     {!isExpanded && (
                                         <div className="collapsed-totals">
@@ -379,15 +396,21 @@ export default function Dashboard() {
                                             <tbody>
                                                 {allItems.map((item) => {
                                                     const isSilver = item.item_type === "silver";
+                                                    const isClosed = item.calculations?.status === "CLOSED" || item.calculations?.loan_amount === 0;
                                                     const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
                                                     const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
                                                     const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
                                                     const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
                                                     return (
-                                                        <tr key={`${item.item_type || 'gold'}-${item.id}`} className="table-row">
+                                                        <tr key={`${item.item_type || 'gold'}-${item.id}`} className={`table-row ${isClosed ? "item-closed-row" : ""}`}>
                                                             <td className="item-name-cell">
                                                                 {item.item_name}
                                                                 {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
+                                                                {isClosed ? (
+                                                                    <span style={{ fontSize: '0.7rem', backgroundColor: '#059669', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px', fontWeight: '600' }}>CLOSED</span>
+                                                                ) : (
+                                                                    <span style={{ fontSize: '0.7rem', backgroundColor: '#2563eb', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px', fontWeight: '600' }}>OPEN</span>
+                                                                )}
                                                             </td>
                                                             <td className="weight-purity-cell">
                                                                 {item.gross_weight}g
@@ -405,9 +428,15 @@ export default function Dashboard() {
                                                             <td className="pledge-date-cell">
                                                                 {item.pledge_date || "N/A"}
                                                                 <br />
-                                                                <span className="duration-tag font-bold text-blue-600">
-                                                                    Month {item.calculations?.elapsed_months || 1} continue
-                                                                </span>
+                                                                {isClosed ? (
+                                                                    <span className="duration-tag font-bold" style={{ color: "#10b981" }}>
+                                                                        ✓ Paid & Settled
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="duration-tag font-bold text-blue-600">
+                                                                        Month {item.calculations?.elapsed_months || 1} continue
+                                                                    </span>
+                                                                )}
                                                             </td>
                                                             <td className="interest-cell">
                                                                 ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
@@ -427,20 +456,39 @@ export default function Dashboard() {
                                                             <td className="locker-cell">{item.locker}</td>
                                                             <td className="action-cell">
                                                                 <button
-                                                                    onClick={() => setActiveLoanItem(item)}
+                                                                    onClick={() => {
+                                                                        if (!isClosed) setActiveLoanItem(item);
+                                                                    }}
+                                                                    disabled={isClosed}
                                                                     className="btn-action btn-edit-item"
-                                                                    style={{ backgroundColor: "#3b82f6", color: "#fff", marginRight: "5px" }}
+                                                                    style={{
+                                                                        backgroundColor: isClosed ? "#4b5563" : "#3b82f6",
+                                                                        color: "#fff",
+                                                                        marginRight: "5px",
+                                                                        opacity: isClosed ? 0.4 : 1,
+                                                                        cursor: isClosed ? "not-allowed" : "pointer"
+                                                                    }}
+                                                                    title={isClosed ? "Loan is closed and settled" : "Manage Loans"}
                                                                 >
                                                                     Loans
                                                                 </button>
                                                                 <button
-                                                                    onClick={() =>
-                                                                        setSecurityTarget({
-                                                                            action: "EDIT_ITEM",
-                                                                            item: item,
-                                                                        })
-                                                                    }
+                                                                    onClick={() => {
+                                                                        if (!isClosed) {
+                                                                            setSecurityTarget({
+                                                                                action: "EDIT_ITEM",
+                                                                                item: item,
+                                                                            });
+                                                                        }
+                                                                    }}
+                                                                    disabled={isClosed}
                                                                     className="btn-action btn-edit-item"
+                                                                    style={{
+                                                                        opacity: isClosed ? 0.4 : 1,
+                                                                        cursor: isClosed ? "not-allowed" : "pointer",
+                                                                        backgroundColor: isClosed ? "#4b5563" : undefined
+                                                                    }}
+                                                                    title={isClosed ? "This loan is closed and cannot be edited" : "Edit Item"}
                                                                 >
                                                                     Edit
                                                                 </button>
