@@ -6,7 +6,10 @@ export default function AddKishtModal({ loan, customer, onClose, onSuccess }) {
     const { simulationDate } = useAuth();
     const today = simulationDate || new Date().toISOString().split("T")[0];
 
-    const currentPending = loan.remaining_amount ?? 0;
+    const totalPayable = loan?.total_payable_amount ?? ((loan?.loan_amount || 0) + (loan?.total_interest || 0));
+    const totalKishtPaid = (loan?.kisht_history || []).reduce((sum, k) => sum + (k.amount || 0), 0);
+    const currentPending = loan?.remaining_amount !== undefined ? loan.remaining_amount : Math.max(0, totalPayable - totalKishtPaid);
+
     const [amount, setAmount] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");

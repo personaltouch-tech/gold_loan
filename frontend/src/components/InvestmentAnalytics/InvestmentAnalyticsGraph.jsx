@@ -206,6 +206,15 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
                                         className={`bar-column-wrapper ${isSelected ? "bar-selected" : ""}`}
                                         onClick={() => setActiveMonthKey(isSelected ? null : m.key)}
                                     >
+                                        {/* Tooltip on hover */}
+                                        <div className="pillar-tooltip">
+                                            <div className="tooltip-month">{m.fullLabel}</div>
+                                            <div> <strong>Loan:</strong> {formatINR(m.loanAmount)}</div>
+                                            <div> <strong>Total Interest:</strong> +{formatINR(m.totalInterest)}</div>
+                                            <div> <strong>Market Value:</strong> {formatINR(m.marketValue)}</div>
+                                            <div> <strong>Weight:</strong> {m.pureWeight.toFixed(2)}g</div>
+                                        </div>
+
                                         {/* Value Label above bar */}
                                         <div className="bar-val-label">
                                             {formatINR(m.loanAmount)}
@@ -217,14 +226,6 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
                                                 className={`bar-pillar ${isGold ? "pillar-gold" : "pillar-silver"}`}
                                                 style={{ height: `${heightPercent}%` }}
                                             >
-                                                {/* Tooltip on hover */}
-                                                <div className="pillar-tooltip">
-                                                    <div className="tooltip-month">{m.fullLabel}</div>
-                                                    <div> <strong>Loan:</strong> {formatINR(m.loanAmount)}</div>
-                                                    <div> <strong>Total Interest:</strong> +{formatINR(m.totalInterest)}</div>
-                                                    <div> <strong>Market Value:</strong> {formatINR(m.marketValue)}</div>
-                                                    <div> <strong>Weight:</strong> {m.pureWeight.toFixed(2)}g</div>
-                                                </div>
                                             </div>
                                         </div>
 

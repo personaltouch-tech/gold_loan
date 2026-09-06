@@ -139,7 +139,7 @@
     justify-content: flex-start;
     gap: 24px;
     min-height: 220px;
-    padding: 10px 10px 0;
+    padding: 105px 15px 0;
     border-bottom: 2px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -157,6 +157,7 @@
 
 .bar-column-wrapper:hover {
     transform: translateY(-3px);
+    z-index: 100;
 }
 
 .bar-val-label {
@@ -211,18 +212,18 @@
 .pillar-tooltip {
     display: none;
     position: absolute;
-    bottom: 105%;
+    bottom: calc(100% + 4px);
     left: 50%;
     transform: translateX(-50%);
     background: #0f172a;
-    border: 1px solid rgba(212, 175, 55, 0.4);
+    border: 1px solid rgba(212, 175, 55, 0.5);
     color: #f8fafc;
     padding: 8px 12px;
     border-radius: 8px;
     font-size: 0.75rem;
     white-space: nowrap;
-    z-index: 100;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
     pointer-events: none;
     line-height: 1.4;
     text-align: left;

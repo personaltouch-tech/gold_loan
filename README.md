@@ -1,6 +1,6 @@
-# Gold Loan Risk Management System
+# Gold & Unsecured Loan Risk Management System
 
-A comprehensive web application designed for financial institutions and non-banking financial companies (NBFCs) to manage gold and silver loan portfolios, calculate real-time asset risk metrics, track customer accounts, and monitor live metal rates.
+A comprehensive, enterprise-grade web application designed for financial institutions, NBFCs, and loan managers to manage secured (gold/silver) and unsecured loan portfolios, calculate real-time asset risk metrics, track customer accounts, manage secure document vaults, and monitor live market rates.
 
 ---
 
@@ -17,18 +17,32 @@ A comprehensive web application designed for financial institutions and non-bank
 - **Framework:** [React 19](https://react.dev/) + [Vite](https://vitejs.dev/)
 - **Routing:** [React Router DOM v7](https://reactrouter.com/)
 - **HTTP Client:** [Axios](https://axios-http.com/)
+- **Styling & UI:** Modern Responsive Design with Dark/Light Theme Support & CSS Variables
 - **Linter & Tooling:** Oxlint
-- **Styling:** Custom Vanilla CSS with modern, responsive layouts
 
 ---
 
 ## ✨ Features
 
-- 🔑 **Authentication & Authorization**: Secure user login and role-based access control.
-- 📊 **Risk Calculation Engine**: Dedicated calculation modules for Gold (`gold_calc.py`) and Silver (`silver_calc.py`) to evaluate LTV (Loan-to-Value), purity, margin safety, and risk exposure.
-- 📈 **Live Gold/Silver Rate Tracking**: Real-time rate management for dynamic valuation of collateral.
-- 👤 **Customer & Item Management**: Manage customer portfolios, collateralized gold/silver items, item addition, editing, and valuation breakdowns.
-- 📉 **Dashboard Analytics**: High-level overview of portfolio exposure, high-risk loans, and market rate updates.
+- 🔑 **Authentication & Role-Based Access Control**: Secure user login with access levels (Admin / Sub-admin permissions) for protected routes and settings.
+- 🟡 **Gold & Silver Calculator & Risk Engine**:
+  - Live market rate integration (Gold 24k/22k/18k and Silver).
+  - Real-time asset valuation, LTV (Loan-to-Value) calculation, net weight evaluation, and purity/deduction management.
+  - Risk exposure analysis and automated loan risk status (Low / Medium / High Risk).
+- 🤝 **Unsecured Loan Management**:
+  - Track unsecured borrowers, loan amounts, interest rates, tenure, and disbursal details.
+  - Interactive EMI installment & Kisht management tracking with payment status indicators.
+  - Add, manage, and monitor unsecured loans with installment history.
+- 📁 **Secure Vault & Folder Management**:
+  - Upload, organize, and manage sensitive customer documents and loan records.
+  - Secure PIN authentication and access controls for restricted files.
+- 📊 **Dashboard & Advanced Analytics**:
+  - High-level portfolio summaries: total loan portfolio value, risk distributions, active borrower counts, and market exposure.
+  - Visual analytics breakdown across secured vs unsecured portfolios.
+- 🎯 **Risk Assessment Hub**:
+  - Centralized portfolio risk monitoring with alerts for high LTV and under-collateralized loans.
+- 🌓 **Dark / Light Theme System**:
+  - Full theme customization with seamless switching across all application pages.
 
 ---
 
@@ -41,7 +55,12 @@ Gold-Loan-Risk-Management/
 │   ├── app/
 │   │   ├── calculations/     # Gold & Silver risk calculation algorithms
 │   │   ├── config/           # Database configuration & environment settings
-│   │   ├── modules/          # Domain modules (auth, customer, user)
+│   │   ├── modules/          # Core Domain Modules
+│   │   │   ├── auth/         # Authentication & Live Rate Management
+│   │   │   ├── customer/     # Customer management & Gold/Silver Collateral
+│   │   │   ├── security/     # Secure folder document vault & security PINs
+│   │   │   ├── unsecured_loan/ # Unsecured loan & EMI/Kisht tracking
+│   │   │   └── user/         # User roles, profiles & settings
 │   │   └── main.py           # FastAPI application entry point
 │   ├── .env                  # Backend environment variables
 │   ├── alembic.ini           # Alembic config
@@ -51,13 +70,21 @@ Gold-Loan-Risk-Management/
 └── frontend/                 # React Frontend Application
     ├── public/               # Static assets
     ├── src/
-    │   ├── components/       # Reusable UI components
-    │   ├── context/          # React context providers (Auth context, etc.)
-    │   ├── pages/            # Application pages (Dashboard, Customer, Login)
-    │   ├── routes/           # Router definitions
-    │   ├── service/          # API service layer (Axios)
-    │   ├── App.jsx           # Root application component
-    │   └── main.jsx          # Entry point
+    │   ├── components/       # UI components (Navbar, Modals, Access Control)
+    │   ├── context/          # React Contexts (AuthContext, ThemeContext)
+    │   ├── pages/            # Application pages
+    │   │   ├── Analytics/    # Portfolio & Exposure Analytics
+    │   │   ├── Customer/     # Customer Portfolio Management
+    │   │   ├── Dashboard/    # Portfolio Overview Dashboard
+    │   │   ├── GoldCalculator/ # Gold/Silver Valuation & LTV Calculator
+    │   │   ├── Login/        # User Login
+    │   │   ├── RiskAssessment/ # Risk Monitoring Hub
+    │   │   ├── SecureFolder/ # Encrypted Document Vault
+    │   │   ├── Settings/     # User Settings & Sub-admin Access Control
+    │   │   └── UnsecuredLoan/# Unsecured Loans & EMI/Kisht Management
+    │   ├── service/          # API service layer (Axios modules)
+    │   ├── App.jsx           # Root application component & Router configuration
+    │   └── main.jsx          # Application entry point
     ├── package.json          # Node dependencies & scripts
     └── vite.config.js        # Vite configuration
 ```
@@ -115,7 +142,7 @@ Gold-Loan-Risk-Management/
    ```bash
    uvicorn app.main:app --reload --port 8000
    ```
-   The API will be accessible at: `http://localhost:8000`
+   The API will be accessible at: `http://localhost:8000`  
    Interactive API documentation available at: `http://localhost:8000/docs`
 
 ---
@@ -136,7 +163,7 @@ Gold-Loan-Risk-Management/
    ```bash
    npm run dev
    ```
-   The application will be running at `http://localhost:5173` (or as displayed in terminal).
+   The application will be running at `http://localhost:5173`.
 
 ---
 
@@ -146,6 +173,14 @@ Gold-Loan-Risk-Management/
 - `npm run dev`: Starts the local development server.
 - `npm run build`: Builds the production bundle.
 - `npm run preview`: Previews the production build locally.
+- `npm run lint`: Runs Oxlint code verification.
+
+---
+
+## 🛡️ License
+
+This project is proprietary and intended for authorized financial management use.
+m run preview`: Previews the production build locally.
 - `npm run lint`: Runs Oxlint code verification.
 
 ---
