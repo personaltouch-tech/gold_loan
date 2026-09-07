@@ -139,6 +139,7 @@ export default function SecureFolder() {
                 await fetchPrivetDashboardData();
                 return;
             }
+
         } catch (err) {
             console.error("Security action failed:", err);
             alert(err.response?.data?.detail || "Action failed. Try again.");

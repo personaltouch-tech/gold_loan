@@ -1196,7 +1196,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             )
             calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
 
-            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+            if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
 
             total_loan_amount += calc["loan_amount"]
@@ -1247,7 +1247,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             )
             calc = override_item_calculations_with_loan_stack(db, s.id, "silver", calc, today_date)
 
-            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+            if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
 
             total_loan_amount += calc["loan_amount"]
@@ -1376,7 +1376,7 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
             )
             calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
 
-            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+            if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
 
             total_loan_amount += calc["loan_amount"]
@@ -1428,7 +1428,7 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
             )
             calc = override_item_calculations_with_loan_stack(db, s.id, "silver", calc, today_date)
 
-            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0:
+            if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
 
             total_loan_amount += calc["loan_amount"]

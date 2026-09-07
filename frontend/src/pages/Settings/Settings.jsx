@@ -66,6 +66,12 @@ const SECURITY_OPTIONS = [
         description:
             "Require a password before deleting an unsecured loan.",
     },
+    {
+        action: "LOAN_SECURITY_VIEW",
+        label: "Loan Security View",
+        description:
+            "Require a password before viewing the loan security.",
+    },
 ];
 
 
