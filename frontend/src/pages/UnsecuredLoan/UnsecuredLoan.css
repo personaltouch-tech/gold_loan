@@ -100,13 +100,252 @@
     z-index: 5;
 }
 
-.add-unsecured-modal {
-    max-width: 550px;
+.add-unsecured-modal,
+.pay-kisht-modal {
+    max-width: 540px;
     width: 100%;
+    padding: 1.75rem;
+    color: var(--text-white, #fff);
 }
 
-@media (max-width: 768px) {
-    .add-unsecured-modal {
-        max-width: 100%;
+.unsecured-modal-title {
+    margin-bottom: 0.35rem;
+    color: var(--gold-primary, #c5a028);
+    font-size: 1.35rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    letter-spacing: 0.3px;
+}
+
+.unsecured-modal-subtitle {
+    color: var(--text-muted, #9ca3af);
+    font-size: 0.85rem;
+    margin-bottom: 1.25rem;
+}
+
+.unsecured-modal-subtitle strong {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Metric Info Grid in Pay Kisht */
+.unsecured-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--emerald-border, rgba(255, 255, 255, 0.1));
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+}
+
+.unsecured-metric-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    background: rgba(255, 255, 255, 0.02);
+    padding: 0.6rem 0.8rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.unsecured-metric-label {
+    font-size: 0.75rem;
+    color: var(--text-muted, #9ca3af);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+}
+
+.unsecured-metric-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.unsecured-metric-value.highlight-gold {
+    color: var(--gold-primary, #c5a028);
+}
+
+.unsecured-metric-value.highlight-green {
+    color: #10b981;
+}
+
+/* Form inputs & layout */
+.unsecured-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.unsecured-form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.unsecured-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.unsecured-form-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted, #9ca3af);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.unsecured-form-input {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid var(--emerald-border, #374151);
+    background-color: var(--emerald-card, #1e293b);
+    color: #ffffff;
+    font-size: 0.92rem;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.unsecured-form-input:focus {
+    border-color: var(--gold-primary, #c5a028);
+    box-shadow: 0 0 0 3px rgba(197, 160, 40, 0.15);
+}
+
+.unsecured-form-input:disabled {
+    background-color: rgba(30, 41, 59, 0.4);
+    color: var(--text-muted, #9ca3af);
+    cursor: not-allowed;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Alert banner */
+.unsecured-alert-error {
+    background-color: rgba(220, 38, 38, 0.15);
+    border: 1px solid rgba(220, 38, 38, 0.4);
+    color: #f87171;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Modal Actions */
+.unsecured-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.8rem;
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.btn-unsecured-cancel {
+    padding: 0.6rem 1.25rem;
+    border-radius: 6px;
+    border: 1px solid var(--emerald-border, #4b5563);
+    background-color: transparent;
+    color: var(--text-muted, #d1d5db);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-unsecured-cancel:hover {
+    border-color: #9ca3af;
+    color: #ffffff;
+}
+
+.btn-unsecured-submit {
+    padding: 0.6rem 1.4rem;
+    border-radius: 6px;
+    border: none;
+    background-color: var(--gold-primary, #c5a028);
+    color: #000000;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-unsecured-submit:hover:not(:disabled) {
+    background-color: var(--gold-light, #e6c666);
+    transform: translateY(-1px);
+}
+
+.btn-unsecured-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .add-unsecured-modal,
+    .pay-kisht-modal {
+        padding: 1.25rem;
+    }
+    
+    .unsecured-form-grid-2,
+    .unsecured-metrics-grid {
+        grid-template-columns: 1fr;
     }
 }
+
+/* Kisht History Chips & Sub-row styling */
+.kisht-history-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.kisht-history-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--gold-primary, #c5a028);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.kisht-history-chips {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.kisht-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 0.25rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+}
+
+.kisht-chip-date {
+    color: #9ca3af;
+}
+
+.kisht-chip-amount {
+    color: #10b981;
+    font-weight: 700;
+}
+
+.kisht-chip-pending {
+    color: #6b7280;
+    font-size: 0.7rem;
+}
+

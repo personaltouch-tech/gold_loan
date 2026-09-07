@@ -13,6 +13,11 @@ export const createUnsecuredLoanApi = async (loanData) => {
     return response.data;
 };
 
+export const addUnsecuredLoanToCustomerApi = async (loanData) => {
+    const response = await API.post("/unsecured-loans/add_loan", loanData);
+    return response.data;
+};
+
 export const updateUnsecuredLoanApi = async (loanData) => {
     const response = await API.put("/unsecured-loans/update_unsecured_loan/", loanData);
     return response.data;

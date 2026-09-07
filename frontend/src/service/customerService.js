@@ -22,7 +22,7 @@ export const updateGoldItemApi = async (itemId, data) => {
 };
 
 export const deleteGoldItemApi = async (itemId) => {
-    const response = await API.delete(`/customers/items/${itemId}`);
+    const response = await API.delete(`/customers/${itemId}`);
     return response.data;
 };
 

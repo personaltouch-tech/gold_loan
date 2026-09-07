@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import AddUnsecuredCustomerModal from "./AddUnsecuredCustomerModal";
+import AddUnsecuredLoanModal from "./AddUnsecuredLoanModal";
 import EditUnsecuredLoanModal from "./EditUnsecuredLoanModal";
 import AddKishtModal from "./AddKishtModal";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
@@ -37,6 +38,7 @@ export default function UnsecuredLoan() {
     const [searchQuery, setSearchQuery] = useState("");
     const [expandedCustomers, setExpandedCustomers] = useState({});
     const [showAddModal, setShowAddModal] = useState(false);
+    const [selectedCustomerForNewLoan, setSelectedCustomerForNewLoan] = useState(null);
     const [selectedLoanForEdit, setSelectedLoanForEdit] = useState(null);
     const [selectedLoanForKisht, setSelectedLoanForKisht] = useState(null);
     const [securityTarget, setSecurityTarget] = useState(null);
@@ -213,20 +215,21 @@ export default function UnsecuredLoan() {
                                             <span>{isExpanded ? t("dashboard.hideBtn") : t("dashboard.viewBtn")}</span>
                                         </button>
 
-                                        {/* {isExpanded && (
+                                        {isExpanded && (
                                             <button
                                                 type="button"
-                                                onClick={() => handleDeleteCustomer(cust.id, cust.name)}
-                                                className="btn-sub btn-delete-cust"
+                                                onClick={() => setSelectedCustomerForNewLoan(cust)}
+                                                className="btn-action btn-add-item"
                                                 style={{
-                                                    backgroundColor: "#dc2626",
+                                                    backgroundColor: "#10b981",
                                                     color: "#fff",
                                                     marginLeft: "8px",
+                                                    fontWeight: "600"
                                                 }}
                                             >
-                                                Delete Customer
+                                                + Add Loan
                                             </button>
-                                        )} */}
+                                        )}
                                     </div>
                                 </div>
 
@@ -245,6 +248,7 @@ export default function UnsecuredLoan() {
                                                         <th>{t("unsecuredLoan.tableHeader.accumulatedInterest")}</th>
                                                         <th>{t("unsecuredLoan.tableHeader.totalPayable")}</th>
                                                         <th>{t("unsecuredLoan.tableHeader.remainingAmount")}</th>
+                                                        <th>{t("unsecuredLoan.tableHeader.kishtHistory", "Kisht History")}</th>
                                                         <th>{t("unsecuredLoan.tableHeader.status")}</th>
                                                         <th>{t("unsecuredLoan.tableHeader.actions")}</th>
                                                     </tr>
@@ -252,75 +256,104 @@ export default function UnsecuredLoan() {
                                                 <tbody>
                                                     {custLoans.length === 0 ? (
                                                         <tr>
-                                                            <td colSpan="10" style={{ textAlign: "center", color: "var(--text-muted)" }}>
+                                                            <td colSpan="11" style={{ textAlign: "center", color: "var(--text-muted)" }}>
                                                                 No loans recorded for this customer.
                                                             </td>
                                                         </tr>
                                                     ) : (
-                                                        custLoans.map((loan) => (
-                                                            <tr key={loan.id} className="table-row">
-                                                                <td>#{loan.id}</td>
-                                                                <td className="loan-cell">₹{Math.round(loan.loan_amount).toLocaleString("en-IN")}</td>
-                                                                <td>{loan.monthly_interest_rate}% / month</td>
-                                                                <td className="pledge-date-cell">{loan.pledge_date || "N/A"}</td>
-                                                                <td className="duration-tag font-bold text-blue-600">
-                                                                    Month {loan.total_months || 0}
-                                                                </td>
-                                                                <td className="interest-cell">
-                                                                    ₹{Math.round(loan.total_interest || 0).toLocaleString("en-IN")}
-                                                                </td>
-                                                                <td className="recoverable-cell">
-                                                                    ₹{Math.round(loan.total_payable_amount || 0).toLocaleString("en-IN")}
-                                                                </td>
-                                                                <td>
-                                                                    ₹{Math.round(loan.remaining_amount || 0).toLocaleString("en-IN")}
-                                                                </td>
-                                                                <td>
-                                                                    <span style={{
-                                                                        padding: "2px 8px",
-                                                                        borderRadius: "4px",
-                                                                        fontSize: "0.75rem",
-                                                                        fontWeight: "bold",
-                                                                        backgroundColor: loan.is_completed ? "rgba(46, 139, 87, 0.2)" : "rgba(58, 134, 200, 0.2)",
-                                                                        color: loan.is_completed ? "#2e8b57" : "#3a86c8",
-                                                                        border: `1px solid ${loan.is_completed ? "#2e8b57" : "#3a86c8"}`
-                                                                    }}>
-                                                                        {loan.is_completed ? "Completed" : "Active"}
-                                                                    </span>
-                                                                </td>
-                                                                <td className="action-cell">
-                                                                    {!loan.is_completed && (
-                                                                        <button
-                                                                            onClick={() => setSelectedLoanForKisht({ loan, customer: cust })}
-                                                                            className="btn-action btn-add-item"
-                                                                            style={{ backgroundColor: "#2563eb", color: "#fff" }}
-                                                                        >
-                                                                            Pay Kisht
-                                                                        </button>
+                                                        custLoans.map((loan) => {
+                                                            const totalKishtPaid = (loan.kisht_history || []).reduce((sum, k) => sum + (k.amount || 0), 0);
+                                                            return (
+                                                                <React.Fragment key={loan.id}>
+                                                                    <tr className="table-row">
+                                                                        <td>#{loan.id}</td>
+                                                                        <td className="loan-cell">₹{Math.round(loan.loan_amount).toLocaleString("en-IN")}</td>
+                                                                        <td>{loan.monthly_interest_rate}% / mo</td>
+                                                                        <td className="pledge-date-cell">{loan.pledge_date || "N/A"}</td>
+                                                                        <td className="duration-tag font-bold text-blue-600">
+                                                                            Month {loan.total_months || 0}
+                                                                        </td>
+                                                                        <td className="interest-cell">
+                                                                            ₹{Math.round(loan.total_interest || 0).toLocaleString("en-IN")}
+                                                                        </td>
+                                                                        <td className="recoverable-cell">
+                                                                            ₹{Math.round(loan.total_payable_amount || 0).toLocaleString("en-IN")}
+                                                                        </td>
+                                                                        <td style={{ fontWeight: 600, color: "#10b981" }}>
+                                                                            ₹{Math.round(loan.remaining_amount || 0).toLocaleString("en-IN")}
+                                                                        </td>
+                                                                        <td style={{ fontWeight: 600, color: totalKishtPaid > 0 ? "#3b82f6" : "var(--text-muted)" }}>
+                                                                            ₹{Math.round(totalKishtPaid).toLocaleString("en-IN")}
+                                                                        </td>
+                                                                        <td>
+                                                                            <span style={{
+                                                                                padding: "2px 8px",
+                                                                                borderRadius: "4px",
+                                                                                fontSize: "0.75rem",
+                                                                                fontWeight: "bold",
+                                                                                backgroundColor: loan.is_completed ? "rgba(46, 139, 87, 0.2)" : "rgba(58, 134, 200, 0.2)",
+                                                                                color: loan.is_completed ? "#2e8b57" : "#3a86c8",
+                                                                                border: `1px solid ${loan.is_completed ? "#2e8b57" : "#3a86c8"}`
+                                                                            }}>
+                                                                                {loan.is_completed ? "Completed" : "Active"}
+                                                                            </span>
+                                                                        </td>
+                                                                        <td className="action-cell">
+                                                                            {!loan.is_completed && (
+                                                                                <button
+                                                                                    onClick={() => setSelectedLoanForKisht({ loan, customer: cust })}
+                                                                                    className="btn-action btn-add-item"
+                                                                                    style={{ backgroundColor: "#2563eb", color: "#fff" }}
+                                                                                >
+                                                                                    Pay Kisht
+                                                                                </button>
+                                                                            )}
+                                                                            <button
+                                                                                disabled={loan.is_completed}
+                                                                                onClick={() => !loan.is_completed && setSecurityTarget({
+                                                                                    action: "EDIT_UNSECURED_LOAN",
+                                                                                    loan: loan,
+                                                                                    customer: cust
+                                                                                })}
+                                                                                className="btn-action btn-edit-item"
+                                                                                style={loan.is_completed ? { opacity: 0.5, cursor: "not-allowed" } : {}}
+                                                                                title={loan.is_completed ? "Completed loans cannot be edited" : "Edit loan details"}
+                                                                            >
+                                                                                Edit
+                                                                            </button>
+                                                                            <button
+                                                                                onClick={() => setSecurityTarget({
+                                                                                    action: "DELETE_UNSECURED_LOAN",
+                                                                                    loan: loan,
+                                                                                    customer: cust
+                                                                                })}
+                                                                                className="btn-action btn-delete-item"
+                                                                            >
+                                                                                Delete
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                    {loan.kisht_history && loan.kisht_history.length > 0 && (
+                                                                        <tr className="kisht-history-subrow">
+                                                                            <td colSpan="11" style={{ padding: "8px 16px", backgroundColor: "rgba(15, 23, 42, 0.4)", borderBottom: "1px solid var(--emerald-border)" }}>
+                                                                                <div className="kisht-history-wrapper">
+                                                                                    <span className="kisht-history-label">📑 Installments Paid ({loan.kisht_history.length}):</span>
+                                                                                    <div className="kisht-history-chips">
+                                                                                        {loan.kisht_history.map((k, idx) => (
+                                                                                            <div key={k.id || idx} className="kisht-chip">
+                                                                                                <span className="kisht-chip-date">{k.date || "N/A"}</span>
+                                                                                                <span className="kisht-chip-amount">+₹{Math.round(k.amount).toLocaleString("en-IN")}</span>
+                                                                                                <span className="kisht-chip-pending">(Bal: ₹{Math.round(k.pending_amount || 0).toLocaleString("en-IN")})</span>
+                                                                                            </div>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                </div>
+                                                                            </td>
+                                                                        </tr>
                                                                     )}
-                                                                    <button
-                                                                        onClick={() => setSecurityTarget({
-                                                                            action: "EDIT_UNSECURED_LOAN",
-                                                                            loan: loan,
-                                                                            customer: cust
-                                                                        })}
-                                                                        className="btn-action btn-edit-item"
-                                                                    >
-                                                                        Edit
-                                                                    </button>
-                                                                    <button
-                                                                        onClick={() => setSecurityTarget({
-                                                                            action: "DELETE_UNSECURED_LOAN",
-                                                                            loan: loan,
-                                                                            customer: cust
-                                                                        })}
-                                                                        className="btn-action btn-delete-item"
-                                                                    >
-                                                                        Delete
-                                                                    </button>
-                                                                </td>
-                                                            </tr>
-                                                        ))
+                                                                </React.Fragment>
+                                                            );
+                                                        })
                                                     )}
                                                 </tbody>
                                             </table>
@@ -358,6 +391,22 @@ export default function UnsecuredLoan() {
                             onClose={() => setShowAddModal(false)}
                             onSuccess={() => {
                                 setShowAddModal(false);
+                                fetchUnsecuredLoans();
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {selectedCustomerForNewLoan && (
+                <div className="modal-backdrop">
+                    <div className="modal-container">
+                        <button onClick={() => setSelectedCustomerForNewLoan(null)} className="modal-close-btn">✕</button>
+                        <AddUnsecuredLoanModal
+                            customer={selectedCustomerForNewLoan}
+                            onClose={() => setSelectedCustomerForNewLoan(null)}
+                            onSuccess={() => {
+                                setSelectedCustomerForNewLoan(null);
                                 fetchUnsecuredLoans();
                             }}
                         />

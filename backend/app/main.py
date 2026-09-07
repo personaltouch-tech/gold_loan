@@ -30,7 +30,6 @@ app.include_router(customer_router)
 app.include_router(security_router)
 app.include_router(unsecured_loan_router)
 
-
 @app.get("/")
 def root():
     return {"message": "Gold Loan API is running"}

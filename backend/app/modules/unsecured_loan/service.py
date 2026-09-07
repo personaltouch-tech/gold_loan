@@ -6,7 +6,7 @@ from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoa
 from app.calculations.unsecured_gold_loan import calculate_unsecured_loan
 
 def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
-    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.customer_mobile_number == payload.customer_mobile_number).first()
+    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.customer_mobile_number == payload.customer_mobile_number,UnsecuredLoanCustomer.is_active == True).first()
     if not customer:
         customer = UnsecuredLoanCustomer(
             customer_name=payload.customer_name,
@@ -82,12 +82,30 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             if not getattr(loan, 'is_active', True):
                 continue
             pledge_dt = loan.pledge_date.date() if hasattr(loan.pledge_date, 'date') else loan.pledge_date
-            calc = calculate_unsecured_loan(
-                loan_amount=loan.loan_amount,
-                monthly_interest_rate=loan.monthly_interest_rate,
-                pledge_date=pledge_dt,
-                today_date=today_date
-            )
+            calc = None
+            if loan.is_completed == False: 
+                calc = calculate_unsecured_loan(
+                    loan_amount=loan.loan_amount,
+                    monthly_interest_rate=loan.monthly_interest_rate,
+                    pledge_date=pledge_dt,
+                    today_date=today_date
+                )
+            # Fetch kisht history for this loan
+            kisht_records = db.query(nested_kisht).filter(nested_kisht.loan_id == loan.id, nested_kisht.is_active == True).order_by(nested_kisht.id.asc()).all()
+            kisht_history = [
+                {
+                    "id": k.id,
+                    "amount": k.nested_kisht,
+                    "date": k.nested_kisht_date.strftime("%Y-%m-%d") if hasattr(k.nested_kisht_date, 'strftime') and k.nested_kisht_date else (str(k.nested_kisht_date).split(" ")[0] if k.nested_kisht_date else None),
+                    "pending_amount": k.pendding_amount
+                }
+                for k in kisht_records
+            ]
+
+            total_paid = sum(k.nested_kisht for k in kisht_records)
+            total_payable = calc["total_payable_amount"] if calc else (loan.total_payable_amount or loan.loan_amount)
+            remaining_amount = max(0.0, total_payable - total_paid) if not loan.is_completed else 0.0
+
             loans_data.append({
                 "id": loan.id,
                 "customer_id": loan.customer_id,
@@ -96,11 +114,12 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "pledge_date": pledge_dt.strftime("%Y-%m-%d") if pledge_dt else None,
                 "today_date": today_date.strftime("%Y-%m-%d") if today_date else None,
                 "is_privet": loan.is_privet,
-                "total_months": calc["total_months"],
-                "total_interest": calc["total_interest"],
-                "total_payable_amount": calc["total_payable_amount"],
-                "remaining_amount": loan.remaining_amount if loan.remaining_amount is not None else calc["total_payable_amount"],
-                "is_completed": loan.is_completed
+                "total_months": calc["total_months"] if calc else 0,
+                "total_interest": calc["total_interest"] if calc else 0,
+                "total_payable_amount": total_payable,
+                "remaining_amount": remaining_amount,
+                "is_completed": loan.is_completed,
+                "kisht_history": kisht_history
             })
         result.append({
             "id": cust.id,
@@ -146,22 +165,36 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     if not loan:
         raise HTTPException(status_code=404, detail="Loan Not Found")
     
-    last_kishat = db.query(nested_kisht).filter(nested_kisht.loan_id == loan_id).order_by(nested_kisht.id.desc()).first()
-    current_pending = loan.remaining_amount
-    
-    if last_kishat:
-        current_pending = last_kishat.pendding_amount
-        if payload.amount_of_kishat > last_kishat.pendding_amount:
-            raise HTTPException(status_code=400, detail="Invalid Amount: Installment exceeds remaining pending amount.")
-    else:
-        if payload.amount_of_kishat > loan.total_payable_amount:
-            raise HTTPException(status_code=400, detail="Invalid Amount: Installment exceeds remaining pending amount.")
+    pledge_dt = loan.pledge_date.date() if hasattr(loan.pledge_date, 'date') else loan.pledge_date
+    today_dt = payload.today_date or date.today()
+    if hasattr(today_dt, 'date'):
+        today_dt = today_dt.date()
 
-    new_pending_amount = current_pending - payload.amount_of_kishat 
+    calc = calculate_unsecured_loan(
+        loan_amount=loan.loan_amount,
+        monthly_interest_rate=loan.monthly_interest_rate,
+        pledge_date=pledge_dt,
+        today_date=today_dt
+    )
+
+    total_payable = calc["total_payable_amount"]
+    
+    paid_kishts = db.query(nested_kisht).filter(nested_kisht.loan_id == loan_id, nested_kisht.is_active == True).all()
+    total_paid_so_far = sum(k.nested_kisht for k in paid_kishts)
+    
+    current_pending = max(0.0, total_payable - total_paid_so_far)
+    
+    if payload.amount_of_kishat > current_pending:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid Amount: Installment cannot exceed remaining pending amount (₹{round(current_pending)})."
+        )
+
+    new_pending_amount = max(0.0, current_pending - payload.amount_of_kishat)
     
     if new_pending_amount <= 0:
         loan.is_completed = True
-        new_pending_amount = 0
+        new_pending_amount = 0.0
         
     loan.remaining_amount = new_pending_amount
     db.commit()
@@ -179,7 +212,3 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     db.refresh(new_kishat)
     
     return {"message": "Kisht Added Successfully", "remaining_amount": new_pending_amount, "is_completed": loan.is_completed}
-
-    
-
-    

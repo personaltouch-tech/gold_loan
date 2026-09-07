@@ -11,6 +11,7 @@ class Customer(Base):
     name = Column(String, index=True, nullable=False)
     mobile = Column(String, unique=True, index=True, nullable=False)
     address = Column(String, nullable=False)
+    is_active = Column(Boolean, default=True)
 
     gold_items = relationship("GoldItem", back_populates="customer")
     silver_items = relationship("SilverItem", back_populates="customer")
@@ -33,6 +34,8 @@ class GoldItem(Base):
     locker_id = Column(Integer, ForeignKey("locker.id"), nullable=True)
     buy_gold_rate = Column(Float, nullable=False, default=145000.0)
     is_privet = Column(Boolean, default=False)
+    is_active = Column(Boolean, default=True)
+
     customer = relationship("Customer", back_populates="gold_items")
     locker = relationship("locker", back_populates="gold_items")
 
@@ -54,6 +57,7 @@ class SilverItem(Base):
     locker_id = Column(Integer, ForeignKey("locker.id"), nullable=True)
     buy_silver_rate = Column(Float, nullable=False, default=233000.0)
     is_privet = Column(Boolean, default=False)
+    is_active = Column(Boolean, default=True)
 
     customer = relationship("Customer", back_populates="silver_items")
     locker = relationship("locker", back_populates="silver_items")

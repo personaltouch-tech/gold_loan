@@ -10,7 +10,11 @@ router = APIRouter(prefix="/unsecured-loans", tags=["Unsecured Loans"])
 @router.post("/")
 def create_unsecured_loan(loan : createUnseacuredLoan, db = Depends(get_db)):
     return service.createUnsecuredLoan(loan, db)   
-    
+
+@router.post("/add_loan")
+def add_unsecured_loan_to_customer(loan: addUnsecuredLoan, db = Depends(get_db)):
+    return service.addUnsecuredLoan(loan, db)
+
 @router.get("/get_unsecured_loans/")
 def get_unsecured_loans(today_date: Optional[date] = None, db = Depends(get_db)):
     return service.get_unsecured_loans(db, today_date)
