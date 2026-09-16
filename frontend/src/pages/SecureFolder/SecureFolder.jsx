@@ -134,7 +134,7 @@ export default function SecureFolder() {
             }
 
             if (securityTarget.action === "DELETE_ITEM") {
-                await deleteGoldItemApi(securityTarget.item.id);
+                await deleteGoldItemApi(securityTarget.item.id, securityTarget.item.item_type || "gold");
                 setSecurityTarget(null);
                 await fetchPrivetDashboardData();
                 return;

@@ -175,6 +175,7 @@ export default function Dashboard() {
 
         } catch (err) {
             console.error("Action failed after verification:", err);
+            alert(err.response?.data?.detail || "Action failed. Please try again.");
             setSecurityTarget(null);
         }
     };

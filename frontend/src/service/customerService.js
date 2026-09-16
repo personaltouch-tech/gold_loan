@@ -6,6 +6,17 @@ export const getDashboardDataApi = async (todayDate) => {
     return response.data;
 };
 
+export const getAnalyticsHistoryApi = async (todayDate, year) => {
+    const params = new URLSearchParams();
+    if (todayDate) params.append("today_date", todayDate);
+    if (year && year !== "all" && year !== 0) params.append("year", year);
+    const queryString = params.toString();
+    const url = queryString ? `/customers/analytics-history?${queryString}` : "/customers/analytics-history";
+    const response = await API.get(url);
+    return response.data;
+};
+
+
 export const createCustomerApi = async (data) => {
     const response = await API.post("/customers/", data);
     return response.data;
@@ -21,8 +32,9 @@ export const updateGoldItemApi = async (itemId, data) => {
     return response.data;
 };
 
-export const deleteGoldItemApi = async (itemId) => {
-    const response = await API.delete(`/customers/${itemId}`);
+export const deleteGoldItemApi = async (itemId, itemType = "gold") => {
+    const url = itemType ? `/customers/items/${itemId}?item_type=${itemType}` : `/customers/items/${itemId}`;
+    const response = await API.delete(url);
     return response.data;
 };
 
