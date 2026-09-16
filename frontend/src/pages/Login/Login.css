@@ -6,9 +6,12 @@
   --gold-dark: #8e6c10;
   --gold-glow: rgba(197, 160, 40, 0.35);
   --gold-glow-soft: rgba(197, 160, 40, 0.08);
-  --dark-bg: #080f0d;       /* Midnight showroom dark green */
-  --panel-bg: #0d1715;      /* Layout panel */
-  --card-bg: rgba(18, 33, 30, 0.75); /* Frosted Glass card bg */
+  --dark-bg: #080f0d;
+  /* Midnight showroom dark green */
+  --panel-bg: #0d1715;
+  /* Layout panel */
+  --card-bg: rgba(18, 33, 30, 0.75);
+  /* Frosted Glass card bg */
   --text-white: #f3f6f5;
   --text-muted: #7ca196;
   --text-gold: #d4af37;
@@ -42,7 +45,8 @@
   border: 1px solid var(--input-border);
   color: var(--text-white);
   padding: 6px 14px;
-  border-radius: 4px; /* Matches sharp showroom boutique theme */
+  border-radius: 4px;
+  /* Matches sharp showroom boutique theme */
   font-family: 'Montserrat', sans-serif;
   font-size: 0.75rem;
   font-weight: 600;
@@ -92,8 +96,8 @@
   flex: 1.25;
   position: relative;
   background: radial-gradient(circle at 20% 30%, rgba(197, 160, 40, 0.05) 0%, transparent 60%),
-              radial-gradient(circle at 80% 70%, rgba(46, 139, 87, 0.03) 0%, transparent 50%),
-              linear-gradient(135deg, #09100e 0%, #050807 100%);
+    radial-gradient(circle at 80% 70%, rgba(46, 139, 87, 0.03) 0%, transparent 50%),
+    linear-gradient(135deg, #09100e 0%, #050807 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -259,7 +263,7 @@
   border: 1px solid rgba(197, 160, 40, 0.25);
   border-radius: 12px;
   padding: 3.5rem 2.8rem;
-  box-shadow: 
+  box-shadow:
     0 30px 60px rgba(0, 0, 0, 0.8),
     inset 0 0 25px rgba(197, 160, 40, 0.03);
   backdrop-filter: blur(20px) saturate(160%);
@@ -365,8 +369,8 @@
   background-color: rgba(255, 255, 255, 0.05);
 }
 
-.input-field:focus ~ .input-label,
-.input-field:not(:placeholder-shown) ~ .input-label {
+.input-field:focus~.input-label,
+.input-field:not(:placeholder-shown)~.input-label {
   transform: translateY(-24px) scale(0.85);
   color: var(--gold-primary);
   font-weight: 600;
@@ -429,14 +433,12 @@
   left: -50%;
   width: 200%;
   height: 200%;
-  background: linear-gradient(
-    to bottom right,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0) 45%,
-    rgba(255, 255, 255, 0.04) 50%,
-    rgba(255, 255, 255, 0) 55%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background: linear-gradient(to bottom right,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0) 45%,
+      rgba(255, 255, 255, 0.04) 50%,
+      rgba(255, 255, 255, 0) 55%,
+      rgba(255, 255, 255, 0) 100%);
   transform: rotate(30deg);
   animation: goldShimmer 6s infinite linear;
 }
@@ -526,7 +528,7 @@
 
 .submit-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 
+  box-shadow:
     0 6px 20px rgba(197, 160, 40, 0.35),
     0 0 10px rgba(197, 160, 40, 0.15);
 }
@@ -541,6 +543,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -551,6 +554,7 @@
     opacity: 0;
     transform: translateY(30px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -561,9 +565,11 @@
   0% {
     box-shadow: 0 0 0 0 rgba(197, 160, 40, 0.7);
   }
+
   70% {
     box-shadow: 0 0 0 6px rgba(197, 160, 40, 0);
   }
+
   100% {
     box-shadow: 0 0 0 0 rgba(197, 160, 40, 0);
   }
@@ -573,15 +579,26 @@
   0% {
     transform: translate(-100%, -100%) rotate(30deg);
   }
+
   100% {
     transform: translate(100%, 100%) rotate(30deg);
   }
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-6px);
+  }
+
+  75% {
+    transform: translateX(6px);
+  }
 }
 
 /* Responsive Rules */
@@ -619,7 +636,7 @@
     flex: 1;
     padding: 2rem 1.5rem;
   }
-  
+
   .login-card {
     padding: 2.5rem 1.8rem;
   }

@@ -1,6 +1,6 @@
 # Gold & Unsecured Loan Risk Management System
 
-A comprehensive, enterprise-grade web application designed for financial institutions, NBFCs, and loan managers to manage secured (gold/silver) and unsecured loan portfolios, calculate real-time asset risk metrics, track customer accounts, manage secure document vaults, and monitor live market rates.
+A comprehensive, enterprise-grade web application designed for financial loan managers to manage secured (gold/silver) and unsecured loan portfolios, calculate real-time asset risk metrics, track customer accounts, manage secure document vaults, and monitor live market rates.
 
 ---
 

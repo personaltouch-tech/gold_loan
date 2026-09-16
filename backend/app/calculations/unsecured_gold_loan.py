@@ -22,6 +22,8 @@ def calculate_unsecured_loan(
     
     # Calculate elapsed months
     total_months = (today_date.year - pledge_date.year) * 12 + (today_date.month - pledge_date.month)
+    if total_months == 0:
+        total_months = 1
     # Calculate total interest
     total_interest = loan_amount * (monthly_interest_rate/100) * total_months
     

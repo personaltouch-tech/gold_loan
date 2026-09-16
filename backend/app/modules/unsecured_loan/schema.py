@@ -49,6 +49,7 @@ class add_kishat(BaseModel):
     amount_of_kishat : float = Field(..., description="Amount of kishat") 
     today_date : date = Field(..., description="Date of today")
     pendding_amount : Optional[float] = Field(None, description="Pending amount")
+    payment_type : Optional[str] = Field("interest", description="Type of payment: 'interest' or 'principal'")
 
 class KishatResponse(BaseModel):
     status: str

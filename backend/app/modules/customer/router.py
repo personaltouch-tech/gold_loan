@@ -18,6 +18,12 @@ def get_privet_customers(today_date: Optional[date] = None, db: Session = Depend
     return controller.fetch_privet_dashboard_summary(db=db, today_date=today_date)
 
 
+@router.get("/all_record", status_code=status.HTTP_200_OK)
+@router.get("/all_record/", status_code=status.HTTP_200_OK)
+def get_all_records(today_date: Optional[date] = None, db: Session = Depends(get_db)):
+    return controller.fetch_all_records(db=db, today_date=today_date)
+
+
 @router.post("/verify_silver_price", status_code=status.HTTP_200_OK)
 @router.post("/verify_silver_price/", status_code=status.HTTP_200_OK)
 def verify_silver_price(payload: schema.SilverPriceVerify, db: Session = Depends(get_db)):
