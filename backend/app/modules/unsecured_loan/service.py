@@ -171,6 +171,14 @@ def deleteUnsecuredLoan(loan_id: int, db: Session):
     db.commit()
     return {"message": "Loan Deleted"}
 
+def deleteUnsecuredCustomer(customer_id: int, db: Session):
+    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == customer_id).first()
+    if not customer:
+        return {"message": "Customer Not Found"}
+    customer.is_active = False
+    db.commit()
+    return {"message": "Customer Deleted"}
+
 def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     loan = db.query(UnsecuredLoans).filter(UnsecuredLoans.id == loan_id, UnsecuredLoans.is_active == True).first()
     if not loan:

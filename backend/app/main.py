@@ -14,6 +14,26 @@ from app.modules.unsecured_loan.router import router as unsecured_loan_router
 
 Base.metadata.create_all(bind=engine)
 
+def auto_sync_columns():
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(engine)
+        with engine.connect() as conn:
+            for table_name, table in Base.metadata.tables.items():
+                if insp.has_table(table_name):
+                    existing_cols = {c['name'] for c in insp.get_columns(table_name)}
+                    for col in table.columns:
+                        if col.name not in existing_cols:
+                            col_type = col.type.compile(engine.dialect)
+                            conn.execute(text(f'ALTER TABLE "{table_name}" ADD COLUMN IF NOT EXISTS "{col.name}" {col_type}'))
+            conn.commit()
+    except Exception as e:
+        print(
+            e
+        )
+
+auto_sync_columns()
+
 app = FastAPI(title="Gold Loan Risk Management API", redirect_slashes=False)
 
 # Allow any port on localhost / 127.0.0.1

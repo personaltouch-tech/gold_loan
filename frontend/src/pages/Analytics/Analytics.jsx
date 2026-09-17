@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
-import { getDashboardDataApi } from "../../service/customerService";
+import { getAnalyticsHistoryApi } from "../../service/customerService";
 import InvestmentAnalyticsGraph from "../../components/InvestmentAnalytics/InvestmentAnalyticsGraph";
 import "./Analytics.css";
 
@@ -12,32 +12,38 @@ export default function Analytics() {
     const { t } = useTranslation();
 
     const [data, setData] = useState(null);
+    const [selectedYear, setSelectedYear] = useState(0); // 0 = all years
     const [loading, setLoading] = useState(true);
 
-    const fetchData = async () => {
+    const fetchData = async (yearVal = selectedYear) => {
         try {
-            const res = await getDashboardDataApi(simulationDate);
-            setData(res || { summary: {}, customers: [] });
+            setLoading(true);
+            const res = await getAnalyticsHistoryApi(simulationDate, yearVal);
+            setData(res || null);
         } catch (err) {
-            console.error("Failed to fetch analytics:", err);
+            console.error("Failed to fetch analytics history:", err);
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchData();
-    }, [simulationDate]);
+        fetchData(selectedYear);
+    }, [simulationDate, selectedYear]);
+
+    const handleYearChange = (year) => {
+        setSelectedYear(year);
+    };
 
     return (
         <div className="analytics-page-root">
             <Navbar />
 
             <main className="analytics-main-container">
-                {loading ? (
+                {loading && !data ? (
                     <div className="analytics-loading-card">
                         <div className="spinner"></div>
-                        <p>Loading investment & interest analytics...</p>
+                        <p>Loading portfolio & historical loan analytics...</p>
                     </div>
                 ) : (
                     <div className="analytics-content-wrapper">
@@ -45,6 +51,8 @@ export default function Analytics() {
                         <InvestmentAnalyticsGraph
                             data={data}
                             todayGoldRate={todayGoldRate}
+                            selectedYear={selectedYear}
+                            onYearChange={handleYearChange}
                         />
                     </div>
                 )}
@@ -54,3 +62,4 @@ export default function Analytics() {
         </div>
     );
 }
+

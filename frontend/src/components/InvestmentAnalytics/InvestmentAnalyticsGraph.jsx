@@ -1,9 +1,15 @@
 import React, { useState, useMemo } from "react";
 import "./InvestmentAnalyticsGraph.css";
 
-export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
+export default function InvestmentAnalyticsGraph({
+    data,
+    todayGoldRate,
+    selectedYear = 0,
+    onYearChange
+}) {
     const [selectedMetal, setSelectedMetal] = useState("gold"); // "gold", "silver", or "combined"
     const [activeMonthKey, setActiveMonthKey] = useState(null);
+    const [showItemDetails, setShowItemDetails] = useState(false);
 
     const isGold = selectedMetal === "gold";
     const isSilver = selectedMetal === "silver";
@@ -17,112 +23,18 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
         });
     };
 
-    // Process all customer items into monthly buckets and overall totals
-    const { overallTotals, monthlyData } = useMemo(() => {
-        const customers = data?.customers || [];
-        const monthsMap = {};
-
-        let totalCollateralValue = 0;
-        let totalLoanGiven = 0;
-        let totalInterestProfit = 0;
-        let totalInterestLoss = 0;
-        let totalGrossWeight = 0;
-        let totalPureWeight = 0;
-
-        customers.forEach((cust) => {
-            let itemsList = [];
-            if (isGold) {
-                itemsList = (cust.items || []).filter(i => !i.is_privet).map(i => ({ ...i, asset_type: "gold" }));
-            } else if (isSilver) {
-                itemsList = (cust.silver_items || []).filter(i => !i.is_privet).map(i => ({ ...i, asset_type: "silver" }));
-            } else {
-                itemsList = [
-                    ...(cust.items || []).filter(i => !i.is_privet).map(i => ({ ...i, asset_type: "gold" })),
-                    ...(cust.silver_items || []).filter(i => !i.is_privet).map(i => ({ ...i, asset_type: "silver" }))
-                ];
-            }
-
-            itemsList.forEach((item) => {
-                if (item.is_privet) return;
-                const itemIsGold = item.asset_type === "gold" || item.item_type === "gold" || !item.item_type;
-                const calc = item.calculations || {};
-                const loanAmt = Number(calc.loan_amount || item.actual_loan_amount || 0);
-                const marketVal = Number(itemIsGold ? calc.current_gold_value : calc.current_silver_value) || 0;
-                const interestAmt = Number(calc.total_interest || 0);
-                const recoverableAmt = Number(calc.recoverable_amount || (loanAmt + interestAmt));
-                const grossWt = Number(item.gross_weight || 0);
-                const pureWt = Number(calc.pure_gold_weight || (grossWt * ((item.purity_percentage || 100) / 100)));
-                const difference = Number(calc.difference || (marketVal - recoverableAmt));
-
-                // If recoverable debt exceeds market value, the shortfall is risk/interest loss
-                const lossAmt = difference < 0 ? Math.abs(difference) : 0;
-                const profitAmt = difference >= 0 ? interestAmt : Math.max(0, interestAmt - lossAmt);
-
-                totalCollateralValue += marketVal;
-                totalLoanGiven += loanAmt;
-                totalInterestProfit += profitAmt;
-                totalInterestLoss += lossAmt;
-                totalGrossWeight += grossWt;
-                totalPureWeight += pureWt;
-
-                // Month parsing
-                const pledgeDateStr = item.pledge_date || "2026-01-01";
-                const d = new Date(pledgeDateStr);
-                const yearMonthKey = isNaN(d.getTime())
-                    ? "2026-01"
-                    : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-                const monthName = isNaN(d.getTime())
-                    ? "Other"
-                    : d.toLocaleString("en-US", { month: "short", year: "numeric" });
-                const monthFullLabel = isNaN(d.getTime())
-                    ? "Other"
-                    : d.toLocaleString("en-US", { month: "long", year: "numeric" });
-
-                if (!monthsMap[yearMonthKey]) {
-                    monthsMap[yearMonthKey] = {
-                        key: yearMonthKey,
-                        shortLabel: monthName,
-                        fullLabel: monthFullLabel,
-                        loanAmount: 0,
-                        marketValue: 0,
-                        interestProfit: 0,
-                        interestLoss: 0,
-                        totalInterest: 0,
-                        pureWeight: 0,
-                        grossWeight: 0,
-                        itemCount: 0
-                    };
-                }
-
-                monthsMap[yearMonthKey].loanAmount += loanAmt;
-                monthsMap[yearMonthKey].marketValue += marketVal;
-                monthsMap[yearMonthKey].interestProfit += profitAmt;
-                monthsMap[yearMonthKey].interestLoss += lossAmt;
-                monthsMap[yearMonthKey].totalInterest += interestAmt;
-                monthsMap[yearMonthKey].pureWeight += pureWt;
-                monthsMap[yearMonthKey].grossWeight += grossWt;
-                monthsMap[yearMonthKey].itemCount += 1;
-            });
-        });
-
-        // Sort chronologically ascending for standard bar chart progression
-        const sortedMonths = Object.values(monthsMap).sort((a, b) => a.key.localeCompare(b.key));
-
-        return {
-            overallTotals: {
-                totalCollateralValue,
-                totalLoanGiven,
-                totalInterestProfit,
-                totalInterestLoss,
-                totalGrossWeight,
-                totalPureWeight
-            },
-            monthlyData: sortedMonths
-        };
+    // Extract dataset for active metal selection
+    const activeDataset = useMemo(() => {
+        if (!data) return { overallTotals: {}, monthlyData: [] };
+        return data[selectedMetal] || { overallTotals: {}, monthlyData: [] };
     }, [data, selectedMetal]);
 
+    const overallTotals = activeDataset.overallTotals || {};
+    const monthlyData = activeDataset.monthlyData || [];
+    const availableYears = data?.available_years || [new Date().getFullYear()];
+
     // Max loan amount for bar heights scaling
-    const maxLoan = Math.max(...monthlyData.map(m => m.loanAmount), 1000);
+    const maxLoan = Math.max(...monthlyData.map(m => m.loanAmountDisbursed || 0), 1000);
 
     const activeMonthData = useMemo(() => {
         if (!activeMonthKey) return null;
@@ -131,73 +43,132 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
 
     return (
         <div className="investment-analytics-component">
-            {/* 1. Header & Switcher (Gold / Silver) */}
+            {/* 1. Header & Controls (Year Selector + Metal Switcher) */}
             <div className="analytics-comp-header">
                 <div className="analytics-comp-title-group">
                     <h3 className="analytics-comp-title">
                         Investment & Interest Analytics
                     </h3>
                     <p className="analytics-comp-desc">
-                        Month-wise loan amount given, interest calculation, and live asset valuation
+                        Historical portfolio records across 3–4+ years. Settled & active loans are permanently preserved.
                     </p>
                 </div>
 
-                {/* 3-Option Switcher: Gold, Silver, Combined */}
-                <div className="metal-toggle-switch">
-                    <button
-                        type="button"
-                        className={`metal-toggle-btn ${isGold ? "active-gold" : ""}`}
-                        onClick={() => {
-                            setSelectedMetal("gold");
-                            setActiveMonthKey(null);
-                        }}
-                    >
-                        Gold
-                    </button>
-                    <button
-                        type="button"
-                        className={`metal-toggle-btn ${isSilver ? "active-silver" : ""}`}
-                        onClick={() => {
-                            setSelectedMetal("silver");
-                            setActiveMonthKey(null);
-                        }}
-                    >
-                        Silver
-                    </button>
-                    <button
-                        type="button"
-                        className={`metal-toggle-btn ${isCombined ? "active-combined" : ""}`}
-                        onClick={() => {
-                            setSelectedMetal("combined");
-                            setActiveMonthKey(null);
-                        }}
-                    >
-                        Combined
-                    </button>
+                <div className="analytics-controls-group">
+                    {/* Year Filter Pills */}
+                    {availableYears.length > 0 && (
+                        <div className="year-toggle-switch">
+                            <button
+                                type="button"
+                                className={`year-toggle-btn ${selectedYear === 0 ? "active-year" : ""}`}
+                                onClick={() => {
+                                    onYearChange && onYearChange(0);
+                                    setActiveMonthKey(null);
+                                }}
+                            >
+                                All Years
+                            </button>
+                            {availableYears.map(yr => (
+                                <button
+                                    key={yr}
+                                    type="button"
+                                    className={`year-toggle-btn ${selectedYear === yr ? "active-year" : ""}`}
+                                    onClick={() => {
+                                        onYearChange && onYearChange(yr);
+                                        setActiveMonthKey(null);
+                                    }}
+                                >
+                                    {yr}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* 3-Option Metal Switcher: Gold, Silver, Combined */}
+                    <div className="metal-toggle-switch">
+                        <button
+                            type="button"
+                            className={`metal-toggle-btn ${isGold ? "active-gold" : ""}`}
+                            onClick={() => {
+                                setSelectedMetal("gold");
+                                setActiveMonthKey(null);
+                            }}
+                        >
+                            Gold
+                        </button>
+                        <button
+                            type="button"
+                            className={`metal-toggle-btn ${isSilver ? "active-silver" : ""}`}
+                            onClick={() => {
+                                setSelectedMetal("silver");
+                                setActiveMonthKey(null);
+                            }}
+                        >
+                            Silver
+                        </button>
+                        <button
+                            type="button"
+                            className={`metal-toggle-btn ${isCombined ? "active-combined" : ""}`}
+                            onClick={() => {
+                                setSelectedMetal("combined");
+                                setActiveMonthKey(null);
+                            }}
+                        >
+                            Combined
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {/* 2. Top Bar Chart: Loan Amount Given Month Wise */}
+            {/* Quick Status Ribbon */}
+            <div className="analytics-stats-ribbon">
+                <div className="ribbon-item">
+                    <span className="ribbon-label">Total Loans Originated:</span>
+                    <strong className="ribbon-val">{overallTotals.totalLoansCount || 0} Loans</strong>
+                    <span className="ribbon-sub">
+                        ({overallTotals.settledLoansCount || 0} Settled / {overallTotals.activeLoansCount || 0} Active)
+                    </span>
+                </div>
+                <div className="ribbon-item">
+                    <span className="ribbon-label">Total Capital Disbursed:</span>
+                    <strong className="ribbon-val text-white">{formatINR(overallTotals.totalLoanGiven)}</strong>
+                </div>
+                <div className="ribbon-item">
+                    <span className="ribbon-label">Realized Cash Profit:</span>
+                    <strong className="ribbon-val text-profit">+{formatINR(overallTotals.totalInterestPaid)}</strong>
+                </div>
+                <div className="ribbon-item">
+                    <span className="ribbon-label">Live Accrued Profit:</span>
+                    <strong className="ribbon-val text-blue">+{formatINR(overallTotals.totalInterestAccrued)}</strong>
+                </div>
+            </div>
+
+            {/* 2. Top Bar Chart: Loan Amount Given Month-Wise */}
             <div className="chart-wrapper-card">
                 <div className="chart-header-row">
-                    <div className="chart-title">
-                        Investment Graph: Loan Amount Given (Month-Wise)
+                    <div>
+                        <div className="chart-title">
+                            Loan Disbursement & Volume Graph (Month-Wise)
+                        </div>
+                        <div className="chart-subtitle">
+                            Click any month bar to view full breakdown, interest profit, and customer loans
+                        </div>
                     </div>
                     <div className="chart-legend">
-                        <span className="legend-indicator"></span>
+                        <span className={`legend-indicator ${isGold ? "legend-gold" : isSilver ? "legend-silver" : "legend-combined"}`}></span>
                         <span>Loan Amount Given ({isGold ? "Gold" : isSilver ? "Silver" : "Combined"})</span>
                     </div>
                 </div>
 
                 {monthlyData.length === 0 ? (
                     <div className="no-chart-data">
-                        No active {isGold ? "gold" : "silver"} loan investments recorded yet.
+                        No {isGold ? "gold" : isSilver ? "silver" : "portfolio"} loan disbursements found for {selectedYear === 0 ? "the entire history" : `year ${selectedYear}`}.
                     </div>
                 ) : (
                     <div className="bars-graph-container">
                         <div className="bars-flex-track">
                             {monthlyData.map((m) => {
-                                const heightPercent = Math.min(100, Math.max(14, (m.loanAmount / maxLoan) * 100));
+                                const heightPercent = Math.min(100, Math.max(16, (m.loanAmountDisbursed / maxLoan) * 100));
                                 const isSelected = activeMonthKey === m.key;
 
                                 return (
@@ -209,23 +180,31 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
                                         {/* Tooltip on hover */}
                                         <div className="pillar-tooltip">
                                             <div className="tooltip-month">{m.fullLabel}</div>
-                                            <div> <strong>Loan:</strong> {formatINR(m.loanAmount)}</div>
-                                            <div> <strong>Total Interest:</strong> +{formatINR(m.totalInterest)}</div>
-                                            <div> <strong>Market Value:</strong> {formatINR(m.marketValue)}</div>
-                                            <div> <strong>Weight:</strong> {m.pureWeight.toFixed(2)}g</div>
+                                            <div><strong>Disbursed:</strong> {formatINR(m.loanAmountDisbursed)}</div>
+                                            <div><strong>Total Loans:</strong> {m.totalLoansCount} ({m.settledLoansCount} Settled, {m.activeLoansCount} Active)</div>
+                                            <div><strong>Interest Profit:</strong> +{formatINR(m.totalInterestProfit)}</div>
+                                            <div><span className="tooltip-subtext">(Paid: {formatINR(m.totalInterestPaid)} | Accrued: {formatINR(m.totalInterestAccrued)})</span></div>
+                                            <div><strong>Collateral:</strong> {formatINR(m.marketCollateralValue)}</div>
+                                            {m.pureWeight > 0 && (
+                                                <div><strong>Weight:</strong> {m.pureWeight.toFixed(2)}g</div>
+                                            )}
                                         </div>
 
                                         {/* Value Label above bar */}
                                         <div className="bar-val-label">
-                                            {formatINR(m.loanAmount)}
+                                            {formatINR(m.loanAmountDisbursed)}
                                         </div>
 
                                         {/* Vertical Bar */}
                                         <div className="bar-track-vertical">
                                             <div
-                                                className={`bar-pillar ${isGold ? "pillar-gold" : "pillar-silver"}`}
+                                                className={`bar-pillar ${isGold ? "pillar-gold" : isSilver ? "pillar-silver" : "pillar-combined"}`}
                                                 style={{ height: `${heightPercent}%` }}
                                             >
+                                                {/* Loans count badge inside/on top of pillar */}
+                                                <span className="pillar-count-badge">
+                                                    {m.totalLoansCount} {m.totalLoansCount === 1 ? 'loan' : 'loans'}
+                                                </span>
                                             </div>
                                         </div>
 
@@ -245,39 +224,110 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
             {activeMonthData && (
                 <div className="month-detail-calc-box">
                     <div className="month-calc-header">
-                        <strong>{activeMonthData.fullLabel} — Total Interest Calculation</strong>
-                        <button
-                            type="button"
-                            className="close-month-btn"
-                            onClick={() => setActiveMonthKey(null)}
-                        >
-                            Close
-                        </button>
+                        <div>
+                            <strong>{activeMonthData.fullLabel} — Loan & Interest Performance</strong>
+                            <span className="month-loan-pill">
+                                {activeMonthData.totalLoansCount} {activeMonthData.totalLoansCount === 1 ? 'Loan' : 'Loans'} ({activeMonthData.settledLoansCount} Settled, {activeMonthData.activeLoansCount} Active)
+                            </span>
+                        </div>
+                        <div className="month-header-actions">
+                            <button
+                                type="button"
+                                className="toggle-items-btn"
+                                onClick={() => setShowItemDetails(!showItemDetails)}
+                            >
+                                {showItemDetails ? "Hide Loan List" : "View Customer Loans"}
+                            </button>
+                            <button
+                                type="button"
+                                className="close-month-btn"
+                                onClick={() => {
+                                    setActiveMonthKey(null);
+                                    setShowItemDetails(false);
+                                }}
+                            >
+                                ✕ Close
+                            </button>
+                        </div>
                     </div>
+
                     <div className="month-calc-grid">
                         <div className="calc-item">
-                            <span>Loan Given In Month:</span>
-                            <strong>{formatINR(activeMonthData.loanAmount)}</strong>
+                            <span>Loan Disbursed In Month:</span>
+                            <strong>{formatINR(activeMonthData.loanAmountDisbursed)}</strong>
                         </div>
                         <div className="calc-item">
-                            <span>Total Interest Accrued:</span>
-                            <strong className="text-profit">+{formatINR(activeMonthData.totalInterest)}</strong>
+                            <span>Total Interest Profit:</span>
+                            <strong className="text-profit">+{formatINR(activeMonthData.totalInterestProfit)}</strong>
+                            <small className="calc-item-sub">
+                                (Collected: {formatINR(activeMonthData.totalInterestPaid)} | Accrued: {formatINR(activeMonthData.totalInterestAccrued)})
+                            </small>
                         </div>
                         <div className="calc-item">
-                            <span>Current Collateral Value:</span>
-                            <strong className="text-blue">{formatINR(activeMonthData.marketValue)}</strong>
+                            <span>Collateral Market Value:</span>
+                            <strong className="text-blue">{formatINR(activeMonthData.marketCollateralValue)}</strong>
+                            {activeMonthData.pureWeight > 0 && (
+                                <small className="calc-item-sub">
+                                    {activeMonthData.pureWeight.toFixed(2)}g Pure Metal
+                                </small>
+                            )}
                         </div>
                         <div className="calc-item">
                             <span>Interest Loss / Deficit:</span>
                             <strong className={activeMonthData.interestLoss > 0 ? "text-loss" : "text-profit"}>
                                 {activeMonthData.interestLoss > 0 ? `-${formatINR(activeMonthData.interestLoss)}` : "₹0 (Safe)"}
                             </strong>
+                            <small className="calc-item-sub">
+                                {activeMonthData.interestLoss > 0 ? "Uncovered Portfolio Risk" : "100% Fully Covered"}
+                            </small>
                         </div>
                     </div>
+
+                    {/* Customer Loans Drilldown List */}
+                    {showItemDetails && (
+                        <div className="month-items-table-wrapper">
+                            <table className="month-items-table">
+                                <thead>
+                                    <tr>
+                                        <th>Customer</th>
+                                        <th>Item</th>
+                                        <th>Disbursed</th>
+                                        <th>Outstanding</th>
+                                        <th>Total Interest</th>
+                                        <th>Status</th>
+                                        <th>Pledge Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {activeMonthData.itemsList?.map((it, idx) => (
+                                        <tr key={idx}>
+                                            <td>
+                                                <strong>{it.customerName}</strong>
+                                                <div className="sub-text">{it.customerMobile}</div>
+                                            </td>
+                                            <td>
+                                                <span>{it.itemName}</span>
+                                                <span className="badge-asset">{it.assetType}</span>
+                                            </td>
+                                            <td>{formatINR(it.principalAmount)}</td>
+                                            <td>{formatINR(it.outstandingPrincipal)}</td>
+                                            <td className="text-profit">+{formatINR(it.totalInterest)}</td>
+                                            <td>
+                                                <span className={`status-badge ${it.status === "CLOSED" ? "badge-settled" : "badge-open"}`}>
+                                                    {it.status === "CLOSED" ? "✓ Settled" : "⚡ Active"}
+                                                </span>
+                                            </td>
+                                            <td>{it.pledgeDate}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
             )}
 
-            {/* 4. Single Bottom Box (Exact User Sketch Box) */}
+            {/* 4. Single Bottom Box (Master 4-Metric Sketch Box) */}
             <div className="master-sketch-box">
                 <div className="sketch-cell">
                     <span className="sketch-label">
@@ -292,11 +342,11 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
                     </strong>
                     <span className="sketch-sub">
                         {isGold
-                            ? `${overallTotals.totalPureWeight.toFixed(2)}g Pure Gold`
+                            ? `${(overallTotals.totalPureWeight || 0).toFixed(2)}g Pure Gold`
                             : isSilver
-                                ? overallTotals.totalPureWeight >= 1000
-                                    ? `${(overallTotals.totalPureWeight / 1000).toFixed(2)}kg Pure Silver`
-                                    : `${overallTotals.totalPureWeight.toFixed(1)}g Pure Silver`
+                                ? (overallTotals.totalPureWeight || 0) >= 1000
+                                    ? `${((overallTotals.totalPureWeight || 0) / 1000).toFixed(2)}kg Pure Silver`
+                                    : `${(overallTotals.totalPureWeight || 0).toFixed(1)}g Pure Silver`
                                 : "Combined Collateral Value"}
                     </span>
                 </div>
@@ -308,7 +358,9 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
                     <strong className="sketch-value text-white">
                         {formatINR(overallTotals.totalLoanGiven)}
                     </strong>
-                    <span className="sketch-sub">Total Disbursed Investment</span>
+                    <span className="sketch-sub">
+                        {overallTotals.totalLoansCount || 0} Total Disbursed Loans
+                    </span>
                 </div>
 
                 <div className="sketch-divider"></div>
@@ -318,7 +370,9 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
                     <strong className="sketch-value text-profit">
                         +{formatINR(overallTotals.totalInterestProfit)}
                     </strong>
-                    <span className="sketch-sub">Total Earned Profit</span>
+                    <span className="sketch-sub">
+                        Realized: {formatINR(overallTotals.totalInterestPaid)} | Accrued: {formatINR(overallTotals.totalInterestAccrued)}
+                    </span>
                 </div>
 
                 <div className="sketch-divider"></div>
@@ -338,3 +392,4 @@ export default function InvestmentAnalyticsGraph({ data, todayGoldRate }) {
         </div>
     );
 }
+

@@ -134,11 +134,12 @@ export default function SecureFolder() {
             }
 
             if (securityTarget.action === "DELETE_ITEM") {
-                await deleteGoldItemApi(securityTarget.item.id);
+                await deleteGoldItemApi(securityTarget.item.id, securityTarget.item.item_type || "gold");
                 setSecurityTarget(null);
                 await fetchPrivetDashboardData();
                 return;
             }
+
         } catch (err) {
             console.error("Security action failed:", err);
             alert(err.response?.data?.detail || "Action failed. Try again.");

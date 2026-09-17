@@ -18,6 +18,12 @@ def get_privet_customers(today_date: Optional[date] = None, db: Session = Depend
     return controller.fetch_privet_dashboard_summary(db=db, today_date=today_date)
 
 
+@router.get("/analytics-history", status_code=status.HTTP_200_OK)
+@router.get("/analytics-history/", status_code=status.HTTP_200_OK)
+def get_analytics_history(today_date: Optional[date] = None, year: Optional[int] = None, db: Session = Depends(get_db)):
+    return controller.fetch_analytics_history(db=db, today_date=today_date, year=year)
+
+
 @router.get("/all_record", status_code=status.HTTP_200_OK)
 @router.get("/all_record/", status_code=status.HTTP_200_OK)
 def get_all_records(today_date: Optional[date] = None, db: Session = Depends(get_db)):
@@ -36,8 +42,8 @@ def update_gold_item(item_id: int, payload: schema.ItemCreate, db: Session = Dep
 
 
 @router.delete("/items/{item_id}", status_code=status.HTTP_200_OK)
-def delete_gold_item(item_id: int, db: Session = Depends(get_db)):
-    return controller.delete_single_item(db=db, item_id=item_id)
+def delete_gold_item(item_id: int, item_type: Optional[str] = None, db: Session = Depends(get_db)):
+    return controller.delete_single_item(db=db, item_id=item_id, item_type=item_type)
 
 
 @router.post("/create_locker", status_code=status.HTTP_201_CREATED)
@@ -91,8 +97,8 @@ def add_item_to_customer(customer_id: int, item: schema.ItemCreate, db: Session 
 
 
 @router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
-def delete_customer(customer_id: int, db: Session = Depends(get_db)):
-    return controller.delete_single_item(db, customer_id)
+def delete_customer(customer_id: int, item_type: Optional[str] = None, db: Session = Depends(get_db)):
+    return controller.delete_single_item(db=db, item_id=customer_id, item_type=item_type)
 
 @router.get("/loan-stack/{item_type}/{item_id}")
 def get_loan_stack(

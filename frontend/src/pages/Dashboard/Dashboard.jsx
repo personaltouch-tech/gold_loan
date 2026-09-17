@@ -28,6 +28,13 @@ const EyeOffIcon = () => (
     </svg>
 );
 
+const formatINR = (val) => {
+    return Number(val || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+};
+
 export default function Dashboard() {
     const { user, todayGoldRate, simulationDate, logout } = useAuth();
     const { t } = useTranslation();
@@ -46,6 +53,7 @@ export default function Dashboard() {
     const [activeLoanItem, setActiveLoanItem] = useState(null);
     const [expandedCustomers, setExpandedCustomers] = useState({});
 
+
     const toggleCustomerExpand = (customerId) => {
         setExpandedCustomers(prev => ({
             ...prev,
@@ -58,6 +66,16 @@ export default function Dashboard() {
     const [showSettingsAccess, setShowSettingsAccess] =
         useState(false);
     const location = useLocation();
+
+    // Auto-fill and auto-open verification from external navigation (e.g., /calculator)
+    useEffect(() => {
+        if (location.state?.autoVerifyCustomerId) {
+            setSecurityTarget({
+                action: "ADD_ITEM",
+                customer: { id: location.state.autoVerifyCustomerId }
+            });
+        }
+    }, [location.state]);
 
     useEffect(() => {
         if (location.state?.openSettingsVerification) {
@@ -136,59 +154,71 @@ export default function Dashboard() {
             // DELETE ITEM
             // =========================
             if (securityTarget.action === "DELETE_ITEM") {
-                console.log("delete row", securityTarget.item.id);
-
-                await deleteGoldItemApi(
-                    securityTarget.item.id
-                );
+                const item = securityTarget.item;
 
                 setSecurityTarget(null);
-                await fetchDashboardData();
+
+                await deleteGoldItemApi(item.id, item.item_type || "gold");
+                fetchDashboardData();
+                return;
+            }
+            // =========================
+            // LOAN SECURITY VIEW
+            // =========================
+            if (securityTarget.action === "LOAN_SECURITY_VIEW") {
+                const item = securityTarget.item;
+                setSecurityTarget(null);
+                setActiveLoanItem(item);
                 return;
             }
 
-        } catch (err) {
-            console.error("Security action failed:", err);
 
-            alert(
-                err.response?.data?.detail ||
-                "Action failed. Try again."
-            );
+        } catch (err) {
+            console.error("Action failed after verification:", err);
+            alert(err.response?.data?.detail || "Action failed. Please try again.");
+            setSecurityTarget(null);
         }
     };
-    const summary = data?.summary || {};
+
+    const summary = data?.summary || {
+        today_gold_rate: 0,
+        today_silver_rate: 2330,
+        total_customers: 0,
+        total_active_loans: 0,
+        total_loan_amount: 0,
+        total_current_gold_value: 0,
+        total_pledge_gold_value: 0,
+        total_current_silver_value: 0,
+        total_pledge_silver_value: 0,
+        total_recoverable_amount: 0
+    };
+
     const customers = data?.customers || [];
 
+    // Filter Logic
     const filteredCustomers = customers
-        .map(c => {
-            let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
-
-            if (selectedLockerFilter !== "all") {
-                allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
-                if (allCustomerItems.length === 0) return null;
-            }
-
-            const hasGold = allCustomerItems.some(i => i.item_type === "gold" || !i.item_type);
-            const hasSilver = allCustomerItems.some(i => i.item_type === "silver");
-
-            let matchesAssetFilter = true;
-            if (selectedAssetFilter === "gold") {
-                matchesAssetFilter = hasGold;
-            } else if (selectedAssetFilter === "silver") {
-                matchesAssetFilter = hasSilver;
-            } else if (selectedAssetFilter === "both") {
-                matchesAssetFilter = hasGold && hasSilver;
-            }
-
+        .filter(c => {
             const matchesSearch =
                 c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 c.mobile.includes(searchQuery);
+            if (!matchesSearch) return false;
 
-            if (!matchesAssetFilter || !matchesSearch) return null;
+            let allCustomerItems = [...(c.gold_items || []), ...(c.silver_items || [])];
 
-            return c;
+            // Locker Filter
+            if (selectedLockerFilter !== "all") {
+                allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
+            }
+
+            // Asset Type Filter
+            if (selectedAssetFilter === "gold") {
+                return allCustomerItems.some(i => (i.item_type || 'gold') === 'gold');
+            } else if (selectedAssetFilter === "silver") {
+                return allCustomerItems.some(i => i.item_type === 'silver');
+            }
+
+            return allCustomerItems.length > 0 || (selectedAssetFilter === "all" && selectedLockerFilter === "all");
         })
-        .filter(Boolean)
         .sort((a, b) => {
             const aSettled = (a.totals?.total_loan || 0) === 0;
             const bSettled = (b.totals?.total_loan || 0) === 0;
@@ -212,11 +242,11 @@ export default function Dashboard() {
             <section className="metric-grid">
                 <div className="metric-card gold-border">
                     <p className="metric-label">{t("dashboard.goldRateCard")}</p>
-                    <p className="metric-value text-gold">₹{Number(todayGoldRate || summary.today_gold_rate).toLocaleString("en-IN")}</p>
+                    <p className="metric-value text-gold">₹{formatINR(todayGoldRate || summary.today_gold_rate)}</p>
                 </div>
                 <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
                     <p className="metric-label">{t("dashboard.silverRateCard")}</p>
-                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{Number(summary.today_silver_rate || 2330).toLocaleString("en-IN")}</p>
+                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{formatINR(summary.today_silver_rate || 2330)}</p>
                 </div>
                 <div className="metric-card blue-border">
                     <p className="metric-label">{t("dashboard.activeLoans")}</p>
@@ -224,15 +254,15 @@ export default function Dashboard() {
                 </div>
                 <div className="metric-card indigo-border">
                     <p className="metric-label">{t("dashboard.totalLoan")}</p>
-                    <p className="metric-value">₹{Number(summary.total_loan_amount || 0).toLocaleString("en-IN")}</p>
+                    <p className="metric-value">₹{formatINR(summary.total_loan_amount || 0)}</p>
                 </div>
                 <div className="metric-card green-border">
                     <p className="metric-label">{t("dashboard.goldValue")}</p>
-                    <p className="metric-value">₹{Number(summary.total_current_gold_value || 0).toLocaleString("en-IN")}</p>
+                    <p className="metric-value">₹{formatINR(summary.total_current_gold_value || 0)}</p>
                 </div>
                 <div className="metric-card gray-border" style={{ borderColor: "#9ca3af" }}>
                     <p className="metric-label">{t("dashboard.silverValue")}</p>
-                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{Number(summary.total_current_silver_value || 0).toLocaleString("en-IN")}</p>
+                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{formatINR(summary.total_current_silver_value || 0)}</p>
                 </div>
             </section>
 
@@ -420,13 +450,13 @@ export default function Dashboard() {
                                                                 {` (${item.purity_percentage}%)`}
                                                             </td>
                                                             <td className="gold-value-cell">
-                                                                ₹{pledgeValue.toLocaleString("en-IN")}
+                                                                ₹{formatINR(pledgeValue)}
                                                                 <br />
                                                                 <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                                    (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                                                    (@ ₹{formatINR(buyRate)}/{isSilver ? "1kg" : "10g"})
                                                                 </span>
                                                             </td>
-                                                            <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
+                                                            <td className="loan-cell">₹{formatINR(item.calculations.loan_amount)}</td>
                                                             <td className="pledge-date-cell">
                                                                 {item.pledge_date || "N/A"}
                                                                 <br />
@@ -441,26 +471,32 @@ export default function Dashboard() {
                                                                 )}
                                                             </td>
                                                             <td className="interest-cell">
-                                                                ₹{(item.calculations?.total_interest || 0).toLocaleString("en-IN")}
+                                                                ₹{formatINR(item.calculations?.total_interest || 0)}
                                                                 <br />
                                                                 <span className="monthly-rate-tag">
-                                                                    (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
+                                                                    (₹{formatINR(item.calculations?.monthly_interest || 0)}/mo)
                                                                 </span>
                                                             </td>
-                                                            <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
+                                                            <td className="recoverable-cell">₹{formatINR(item.calculations.recoverable_amount)}</td>
                                                             <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
-                                                                ₹{currentValue.toLocaleString("en-IN")}
+                                                                ₹{formatINR(currentValue)}
                                                                 <br />
                                                                 <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                                    (@ ₹{Number(todayRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                                                    (@ ₹{formatINR(todayRate)}/{isSilver ? "1kg" : "10g"})
                                                                 </span>
                                                             </td>
                                                             <td className="locker-cell">{item.locker}</td>
                                                             <td className="action-cell">
                                                                 <button
                                                                     onClick={() => {
-                                                                        if (!isClosed) setActiveLoanItem(item);
+                                                                        if (!isClosed) {
+                                                                            setSecurityTarget({
+                                                                                action: "LOAN_SECURITY_VIEW",
+                                                                                item: item
+                                                                            });
+                                                                        }
                                                                     }}
+
                                                                     disabled={isClosed}
                                                                     className="btn-action btn-edit-item"
                                                                     style={{
@@ -517,25 +553,25 @@ export default function Dashboard() {
                                     <div className="combined-summary-footer">
                                         <div className="summary-metric-group">
                                             <span className="summary-metric-label">Gold Value:</span>
-                                            <strong className="summary-metric-value" style={{ color: "#eab308" }}>₹{cust.totals.total_gold_value.toLocaleString("en-IN")}</strong>
+                                            <strong className="summary-metric-value" style={{ color: "#eab308" }}>₹{formatINR(cust.totals.total_gold_value)}</strong>
                                         </div>
                                         {cust.totals.total_silver_value > 0 && (
                                             <div className="summary-metric-group">
                                                 <span className="summary-metric-label">Silver Value:</span>
-                                                <strong className="summary-metric-value" style={{ color: "#cbd5e1" }}>₹{cust.totals.total_silver_value.toLocaleString("en-IN")}</strong>
+                                                <strong className="summary-metric-value" style={{ color: "#cbd5e1" }}>₹{formatINR(cust.totals.total_silver_value)}</strong>
                                             </div>
                                         )}
                                         <div className="summary-metric-group">
                                             <span className="summary-metric-label">Total Asset Value:</span>
-                                            <strong className="summary-metric-value" style={{ color: "#38bdf8" }}>₹{(cust.totals.total_asset_value || cust.totals.total_gold_value).toLocaleString("en-IN")}</strong>
+                                            <strong className="summary-metric-value" style={{ color: "#38bdf8" }}>₹{formatINR(cust.totals.total_asset_value || cust.totals.total_gold_value)}</strong>
                                         </div>
                                         <div className="summary-metric-group">
                                             <span className="summary-metric-label">Total Loans Given:</span>
-                                            <strong className="summary-metric-value highlight-blue">₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
+                                            <strong className="summary-metric-value highlight-blue">₹{formatINR(cust.totals.total_loan)}</strong>
                                         </div>
                                         <div className="summary-metric-group">
                                             <span className="summary-metric-label">FINAL TOTAL RECOVERABLE:</span>
-                                            <strong className="summary-metric-value highlight-green">₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                                            <strong className="summary-metric-value highlight-green">₹{formatINR(cust.totals.total_recoverable)}</strong>
                                         </div>
                                     </div>
                                 </>
@@ -621,7 +657,9 @@ export default function Dashboard() {
                                     ? `Enter your security password to edit ${securityTarget.item?.item_name || "the item"}.`
                                     : securityTarget.action === "DELETE_ITEM"
                                         ? `Enter your security password to delete ${securityTarget.item?.item_name || "the item"}.`
-                                        : "Enter your security password to continue."
+                                        : securityTarget.action === "LOAN_SECURITY_VIEW"
+                                            ? `Enter your security password to view the loans for ${securityTarget.item?.item_name || "the item"}.`
+                                            : "Enter your security password to continue."
                     }
                     onSuccess={handleSecuritySuccess}
                     onCancel={() => setSecurityTarget(null)}

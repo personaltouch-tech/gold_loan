@@ -1,0 +1,677 @@
+from datetime import date
+from typing import Optional
+from sqlalchemy.orm import Session
+from fastapi import HTTPException, status
+
+from app.modules.customer import schema, models
+from app.modules.auth.models import GoldRate
+from app.calculations.gold_calc import calculate_gold_loan
+from app.calculations.silver_calc import calculate_silver_loan
+from app.calculations.loan_calc import calculate_loan_interest
+
+
+def ensure_parent_loan_initialized(db: Session, item_id: int, item_type: str, item=None):
+    if not item:
+        if item_type == "gold":
+            item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+        else:
+            item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
+    if not item:
+        return None
+
+    parent_loan = db.query(models.LoanAccount).filter(
+        models.LoanAccount.item_id == item_id,
+        models.LoanAccount.item_type == item_type,
+        models.LoanAccount.parent_loan_id.is_(None),
+        models.LoanAccount.loan_type == "PARENT"
+    ).first()
+
+    if not parent_loan:
+        parent_loan = models.LoanAccount(
+            item_id=item_id,
+            item_type=item_type,
+            parent_loan_id=None,
+            loan_type="PARENT",
+            sequence_no=0,
+            principal_amount=item.actual_loan_amount,
+            outstanding_principal=item.actual_loan_amount,
+            interest_rate=item.monthly_interest_rate or 2.0,
+            start_date=item.pledge_date or date.today(),
+            status="OPEN" if item.actual_loan_amount > 0 else "CLOSED"
+        )
+        db.add(parent_loan)
+        db.commit()
+        db.refresh(parent_loan)
+    return parent_loan
+
+
+def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_type: str, calc: dict, today_date: date):
+    loans = db.query(models.LoanAccount).filter(
+        models.LoanAccount.item_id == item_id,
+        models.LoanAccount.item_type == item_type
+    ).all()
+    
+    if not loans:
+        return calc
+
+    total_principal = 0.0
+    total_outstanding = 0.0
+    total_interest = 0.0
+    total_recoverable = 0.0
+    total_monthly_interest = 0.0
+    
+    parent_elapsed_months = 1
+    parent_days_elapsed = 0
+
+    for loan in loans:
+        if loan.status == "OPEN":
+            principal = float(loan.principal_amount or 0)
+            total_principal += principal
+            
+            outstanding = float(loan.outstanding_principal or 0)
+            total_outstanding += outstanding
+            
+            interest_data = calculate_loan_interest(
+                outstanding_principal=outstanding,
+                interest_rate=loan.interest_rate,
+                start_date=loan.start_date,
+                today_date=today_date
+            )
+            
+            loan_interest = interest_data["total_interest"]
+            loan_recoverable = interest_data["recoverable_amount"]
+            
+            total_interest += loan_interest
+            total_recoverable += loan_recoverable   
+            total_monthly_interest += interest_data["monthly_interest"]
+            
+            if loan.loan_type == "PARENT":
+                parent_elapsed_months = interest_data["elapsed_months"]
+                parent_days_elapsed = interest_data["days_elapsed"]
+
+    current_asset_value = calc.get("current_gold_value") if item_type == "gold" else calc.get("current_silver_value")
+    if current_asset_value is None:
+        current_asset_value = 0.0
+    difference = round(current_asset_value - total_recoverable, 2)
+    margin_10_percent = round(current_asset_value * 0.90, 2)
+    if total_recoverable > current_asset_value:
+        loan_status = "HIGH RISK"
+    elif total_recoverable >= margin_10_percent:
+        loan_status = "WARNING"
+    else:
+        loan_status = "SAFE"
+ 
+    calc["loan_amount"] = total_outstanding
+    calc["total_interest"] = round(total_interest, 2)
+    calc["monthly_interest"] = round(total_monthly_interest, 2)
+    calc["recoverable_amount"] = round(total_recoverable, 2)
+    calc["difference"] = difference
+    calc["status"] = "OPEN" if total_outstanding > 0 else "CLOSED"
+    calc["elapsed_months"] = parent_elapsed_months
+    calc["days_elapsed"] = parent_days_elapsed
+        
+    return calc
+
+
+def add_child_loan(
+    db: Session,
+    item_id: int,
+    item_type: str,
+    amount: float,
+    interest_rate: float = 2.0,
+    start_date: date = None
+):
+    if amount <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Loan amount must be greater than 0"
+        )
+
+    if item_type not in ["gold", "silver"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Item type must be gold or silver"
+        )
+
+    loan_date = start_date or date.today()
+
+    # 1. FIND EXISTING ITEM
+    if item_type == "gold":
+        item = db.query(models.GoldItem).filter(
+            models.GoldItem.id == item_id
+        ).first()
+    else:
+        item = db.query(models.SilverItem).filter(
+            models.SilverItem.id == item_id
+        ).first()
+
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item not found"
+        )
+
+    # 2. FIND / INITIALIZE PARENT LOAN
+    parent_loan = ensure_parent_loan_initialized(db, item_id, item_type, item)
+
+    if not parent_loan:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Failed to initialize parent loan"
+        )
+
+    # 3. GET TODAY'S RATE AND CALCULATE LIMITS
+    today_rate_record = db.query(GoldRate).filter(
+        GoldRate.date == loan_date
+    ).first()
+
+    if not today_rate_record:
+        today_rate_record = db.query(GoldRate).order_by(
+            GoldRate.date.desc()
+        ).first()
+
+    if item_type == "gold":
+        today_rate_24k = (
+            today_rate_record.rate_24k
+            if today_rate_record
+            else 145000.0
+        )
+
+        calc = calculate_gold_loan(
+            today_rate_24k=today_rate_24k,
+            buy_gold_rate=item.buy_gold_rate,
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage,
+            monthly_interest_rate=item.monthly_interest_rate,
+            pledge_date=item.pledge_date,
+            actual_loan_amount=item.actual_loan_amount,
+            today_date=loan_date
+        )
+    else:
+        today_silver_rate = (
+            today_rate_record.rate_silver
+            if (
+                today_rate_record
+                and today_rate_record.rate_silver is not None
+            )
+            else 233000.0
+        )
+
+        calc = calculate_silver_loan(
+            today_silver_rate=today_silver_rate,
+            buy_silver_rate=item.buy_silver_rate,
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage,
+            monthly_interest_rate=item.monthly_interest_rate,
+            pledge_date=item.pledge_date,
+            actual_loan_amount=item.actual_loan_amount,
+            today_date=loan_date
+        )
+
+    max_eligible_loan = float(calc.get("max_loan_amount", 0))
+
+    # 4. GET CURRENT OUTSTANDING LOANS IN THE STACK
+    open_loans = db.query(models.LoanAccount).filter(
+        models.LoanAccount.item_id == item_id,
+        models.LoanAccount.item_type == item_type,
+        models.LoanAccount.status == "OPEN"
+    ).all()
+
+    total_outstanding = sum(
+        float(loan.outstanding_principal or 0)
+        for loan in open_loans
+    )
+
+    # 5. CALCULATE AVAILABLE LOAN LIMIT
+    available_amount = max(
+        0.0,
+        max_eligible_loan - total_outstanding
+    )
+
+    if amount > available_amount:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Requested amount ₹{amount:,.2f} exceeds "
+                f"available amount ₹{available_amount:,.2f}"
+            )
+        )
+
+    # 6. GET NEXT CHILD SEQUENCE
+    child_query = db.query(models.LoanAccount).filter(
+        models.LoanAccount.parent_loan_id == parent_loan.id,
+        models.LoanAccount.loan_type == "CHILD"
+    )
+
+    last_child = child_query.order_by(
+        models.LoanAccount.sequence_no.desc()
+    ).first()
+
+    next_sequence = (
+        last_child.sequence_no + 1
+        if last_child
+        else 1
+    )
+
+    # 7. CREATE CHILD LOAN
+    child_loan = models.LoanAccount(
+        item_id=item_id,
+        item_type=item_type,
+        parent_loan_id=parent_loan.id,
+        loan_type="CHILD",
+        sequence_no=next_sequence,
+        principal_amount=amount,
+        outstanding_principal=amount,
+        interest_rate=interest_rate,
+        start_date=loan_date,
+        status="OPEN"
+    )
+
+    db.add(child_loan)
+    db.commit()
+    db.refresh(child_loan)
+
+    # 8. RESPONSE
+    return {
+        "message": "Child loan added successfully",
+        "loan_id": child_loan.id,
+        "parent_loan_id": parent_loan.id,
+        "item_id": item_id,
+        "item_type": item_type,
+        "loan_type": child_loan.loan_type,
+        "sequence_no": child_loan.sequence_no,
+        "principal_amount": child_loan.principal_amount,
+        "outstanding_principal": child_loan.outstanding_principal,
+        "interest_rate": child_loan.interest_rate,
+        "start_date": child_loan.start_date,
+        "status": child_loan.status,
+        "max_eligible_loan": max_eligible_loan,
+        "existing_outstanding": total_outstanding,
+        "available_amount": available_amount
+    }    
+
+
+def get_loan_stack(
+    db: Session,
+    item_id: int,
+    item_type: str,
+    today_date: date = None
+):
+    if item_type not in ["gold", "silver"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Item type must be gold or silver"
+        )
+
+    if today_date is None:
+        today_date = date.today()
+
+    # 1. FIND ITEM
+    if item_type == "gold":
+        item = db.query(models.GoldItem).filter(
+            models.GoldItem.id == item_id
+        ).first()
+    else:
+        item = db.query(models.SilverItem).filter(
+            models.SilverItem.id == item_id
+        ).first()
+
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item not found"
+        )
+
+    # Ensure parent loan is initialized
+    ensure_parent_loan_initialized(db, item_id, item_type, item)
+
+    # 2. GET LOAN STACK
+    loans = db.query(models.LoanAccount).filter(
+        models.LoanAccount.item_id == item_id,
+        models.LoanAccount.item_type == item_type
+    ).order_by(
+        models.LoanAccount.loan_type.desc(),
+        models.LoanAccount.sequence_no.asc()
+    ).all()
+
+    # 3. CALCULATE EACH LOAN
+    loan_list = []
+
+    total_principal = 0.0
+    total_outstanding = 0.0
+    total_interest = 0.0
+    total_payable = 0.0
+
+    for loan in loans:
+        outstanding = float(loan.outstanding_principal or 0)
+        principal = float(loan.principal_amount or 0)
+
+        interest_data = calculate_loan_interest(
+            outstanding_principal=outstanding if loan.status == "OPEN" else 0.0,
+            interest_rate=loan.interest_rate,
+            start_date=loan.start_date,
+            today_date=today_date
+        )
+
+        loan_interest = interest_data["total_interest"] if loan.status == "OPEN" else 0.0
+        loan_payable = interest_data["recoverable_amount"] if loan.status == "OPEN" else 0.0
+
+        if loan.status == "OPEN":
+            total_principal += principal
+            total_outstanding += outstanding
+            total_interest += loan_interest
+            total_payable += loan_payable
+
+        loan_list.append({
+            "id": loan.id,
+            "loan_type": loan.loan_type,
+            "sequence_no": loan.sequence_no,
+            "parent_loan_id": loan.parent_loan_id,
+
+            "principal_amount": principal,
+            "outstanding_principal": outstanding,
+
+            "interest_rate": loan.interest_rate,
+            "start_date": loan.start_date,
+            "status": loan.status,
+
+            "days_elapsed": interest_data["days_elapsed"] if loan.status == "OPEN" else 0,
+            "elapsed_months": interest_data["elapsed_months"] if loan.status == "OPEN" else 0,
+            "monthly_interest": interest_data["monthly_interest"] if loan.status == "OPEN" else 0.0,
+            "total_interest": loan_interest,
+            "recoverable_amount": loan_payable
+        })
+
+    # Fetch rates to get max_eligible_loan and available_amount
+    today_rate_record = db.query(GoldRate).filter(
+        GoldRate.date == today_date
+    ).first()
+
+    if not today_rate_record:
+        today_rate_record = db.query(GoldRate).order_by(
+            GoldRate.date.desc()
+        ).first()
+
+    if item_type == "gold":
+        today_rate_24k = today_rate_record.rate_24k if today_rate_record else 145000.0
+        calc = calculate_gold_loan(
+            today_rate_24k=today_rate_24k,
+            buy_gold_rate=item.buy_gold_rate,
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage,
+            monthly_interest_rate=item.monthly_interest_rate,
+            pledge_date=item.pledge_date,
+            actual_loan_amount=item.actual_loan_amount,
+            today_date=today_date
+        )
+    else:
+        today_silver_rate = (
+            today_rate_record.rate_silver
+            if (today_rate_record and today_rate_record.rate_silver is not None)
+            else 233000.0
+        )
+        calc = calculate_silver_loan(
+            today_silver_rate=today_silver_rate,
+            buy_silver_rate=item.buy_silver_rate,
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage,
+            monthly_interest_rate=item.monthly_interest_rate,
+            pledge_date=item.pledge_date,
+            actual_loan_amount=item.actual_loan_amount,
+            today_date=today_date
+        )
+
+    max_eligible_loan = float(calc.get("max_loan_amount", 0))
+    available_amount = max(0.0, max_eligible_loan - total_outstanding)
+
+    # 4. RESPONSE
+    return {
+        "item_id": item.id,
+        "item_type": item_type,
+        "item_name": item.item_name,
+
+        "total_principal": round(total_principal, 2),
+        "total_outstanding": round(total_outstanding, 2),
+        "total_interest": round(total_interest, 2),
+        "total_payable": round(total_payable, 2),
+        
+        "max_eligible_loan": round(max_eligible_loan, 2),
+        "available_amount": round(available_amount, 2),
+
+        "loan_count": len(loan_list),
+        "loans": loan_list
+    }
+
+
+def make_loan_payment(
+    db: Session,
+    loan_id: int,
+    amount: float,
+    payment_date: date = None
+):
+    if amount <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Payment amount must be greater than 0"
+        )
+
+    payment_date = payment_date or date.today()
+
+    # 1. FIND SELECTED LOAN
+    selected_loan = db.query(models.LoanAccount).filter(
+        models.LoanAccount.id == loan_id
+    ).first()
+
+    if not selected_loan:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Loan not found"
+        )
+
+    # 2. FIND PARENT LOAN
+    parent_loan = selected_loan
+
+    if selected_loan.parent_loan_id is not None:
+        parent_loan = db.query(models.LoanAccount).filter(
+            models.LoanAccount.id == selected_loan.parent_loan_id
+        ).first()
+
+    if not parent_loan:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Parent loan not found"
+        )   
+
+    # 3. FIND ALL OPEN LOANS IN THIS STACK
+    open_loans = db.query(models.LoanAccount).filter(
+        models.LoanAccount.item_id == parent_loan.item_id,
+        models.LoanAccount.item_type == parent_loan.item_type,
+        models.LoanAccount.status == "OPEN",
+        models.LoanAccount.outstanding_principal > 0
+    ).all()
+
+    # 4. CALCULATE CURRENT INTEREST
+    loan_interest_data = {}
+    total_interest = 0.0
+
+    for loan in open_loans:
+        interest_data = calculate_loan_interest(
+            outstanding_principal=loan.outstanding_principal,
+            interest_rate=loan.interest_rate,
+            start_date=loan.start_date,
+            today_date=payment_date
+        )
+
+        loan_interest = interest_data["total_interest"]
+        loan_interest_data[loan.id] = loan_interest
+        total_interest += loan_interest
+
+    total_interest = round(total_interest, 2)
+
+    # Validate that payment is at least equal to total interest
+    if amount < total_interest:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Payment amount ₹{amount:,.2f} is less than the total outstanding interest of ₹{total_interest:,.2f}. "
+                f"You must pay all interest first."
+            )
+        )
+
+    # 5. DISTRIBUTE PAYMENTS
+    remaining_payment = round(float(amount), 2)
+    loan_payments_summary = {}
+
+    # 1. Distribute interest payments
+    for loan in open_loans:
+        loan_interest = loan_interest_data[loan.id]
+        interest_paid = min(remaining_payment, loan_interest)
+        interest_paid = round(interest_paid, 2)
+
+        if interest_paid > 0 or loan.outstanding_principal > 0:
+            loan_payments_summary[loan.id] = {
+                "loan": loan,
+                "interest_paid": interest_paid,
+                "principal_paid": 0.0
+            }
+            remaining_payment = round(remaining_payment - interest_paid, 2)
+
+    # 2. Distribute principal payments (CHILD first ordered by sequence_no desc, then PARENT last)
+    children = [l for l in open_loans if l.loan_type == "CHILD"]
+    parent = [l for l in open_loans if l.loan_type == "PARENT"]
+    children.sort(key=lambda x: x.sequence_no, reverse=True)
+    repayment_order = children + parent
+
+    for loan in repayment_order:
+        if remaining_payment <= 0:
+            break
+
+        outstanding = float(loan.outstanding_principal or 0)
+        principal_paid = min(remaining_payment, outstanding)
+        principal_paid = round(principal_paid, 2)
+
+        if principal_paid > 0:
+            loan.outstanding_principal = round(outstanding - principal_paid, 2)
+            if loan.outstanding_principal <= 0:
+                loan.outstanding_principal = 0.0
+                loan.status = "CLOSED"
+
+            if loan.id not in loan_payments_summary:
+                loan_payments_summary[loan.id] = {
+                    "loan": loan,
+                    "interest_paid": 0.0,
+                    "principal_paid": principal_paid
+                }
+            else:
+                loan_payments_summary[loan.id]["principal_paid"] = principal_paid
+
+            remaining_payment = round(remaining_payment - principal_paid, 2)
+
+    # 6. ENFORCE PAYMENT LIMITS
+    if remaining_payment > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Payment exceeds current payable amount. "
+                f"Unused amount: ₹{remaining_payment:,.2f}"
+            )
+        )
+
+    # 7. SAVE PAYMENT TRANSACTION AND ALLOCATIONS
+    transaction = models.LoanPaymentTransaction(
+        payment_date=payment_date,
+        total_amount=amount
+    )
+    db.add(transaction)
+    db.flush()
+
+    total_interest_paid = 0.0
+    total_principal_paid = 0.0
+
+    for loan_id_key, summary in loan_payments_summary.items():
+        loan = summary["loan"]
+        i_paid = summary["interest_paid"]
+        p_paid = summary["principal_paid"]
+
+        if i_paid > 0 or p_paid > 0:
+            total_interest_paid += i_paid
+            total_principal_paid += p_paid
+
+            allocation = models.LoanPaymentAllocation(
+                transaction_id=transaction.id,
+                loan_id=loan.id,
+                interest_paid=i_paid,
+                principal_paid=p_paid
+            )
+            db.add(allocation)
+
+            legacy_payment = models.LoanPayment(
+                loan_id=loan.id,
+                payment_date=payment_date,
+                amount=i_paid + p_paid,
+                interest_paid=i_paid,
+                principal_paid=p_paid
+            )
+            db.add(legacy_payment)
+
+            # Shift start_date to payment_date to restart interest calculation
+            loan.start_date = payment_date
+
+    db.commit()
+
+    # 8. RESPONSE
+    return {
+        "message": "Payment processed successfully",
+        "loan_id": loan_id,
+        "payment_date": payment_date,
+        "total_payment": round(amount, 2),
+        "interest_paid": round(total_interest_paid, 2),
+        "principal_paid": round(total_principal_paid, 2),
+        "remaining_payment": round(remaining_payment, 2),
+        "loans": [
+            {
+                "loan_id": loan.id,
+                "loan_type": loan.loan_type,
+                "sequence_no": loan.sequence_no,
+                "principal_amount": loan.principal_amount,
+                "outstanding_principal": loan.outstanding_principal,
+                "status": loan.status
+            }
+            for loan in open_loans
+        ]
+    }    
+
+
+def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
+    loan = db.query(models.LoanAccount).filter(models.LoanAccount.id == loan_id).first()
+    if not loan:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Loan account not found")
+
+    loan.principal_amount = payload.principal_amount
+    loan.outstanding_principal = payload.outstanding_principal
+    loan.interest_rate = payload.interest_rate
+    loan.start_date = payload.start_date
+    loan.status = payload.status
+
+    # If this is the main PARENT loan, sync the edits back to the associated GoldItem/SilverItem
+    if loan.loan_type == "PARENT" and loan.parent_loan_id is None:
+        if loan.item_type == "gold":
+            item = db.query(models.GoldItem).filter(models.GoldItem.id == loan.item_id).first()
+        else:
+            item = db.query(models.SilverItem).filter(models.SilverItem.id == loan.item_id).first()
+        if item:
+            item.actual_loan_amount = payload.principal_amount
+            item.monthly_interest_rate = payload.interest_rate
+            item.pledge_date = payload.start_date
+
+    db.commit()
+    db.refresh(loan)
+    return {"message": "Loan account updated successfully"}

@@ -102,7 +102,7 @@ export default function RiskAssessment() {
 
             {/* Metric Summary Cards */}
             <div className="risk-metrics-grid">
-                <div 
+                <div
                     className={`risk-metric-card gold-accent ${activeAssetFilter === "GOLD" ? "active-card" : ""}`}
                     onClick={() => setActiveAssetFilter("GOLD")}
                     style={{ cursor: "pointer" }}
@@ -111,7 +111,7 @@ export default function RiskAssessment() {
                     <p className="risk-metric-value" style={{ color: "var(--gold-light)" }}>{totalGoldRisky}</p>
                     <p className="risk-metric-subtext">Loan Vol: ₹{Math.round(totalGoldLoanAtRisk).toLocaleString("en-IN")}</p>
                 </div>
-                <div 
+                <div
                     className={`risk-metric-card silver-accent ${activeAssetFilter === "SILVER" ? "active-card" : ""}`}
                     onClick={() => setActiveAssetFilter("SILVER")}
                     style={{ cursor: "pointer" }}
@@ -120,7 +120,7 @@ export default function RiskAssessment() {
                     <p className="risk-metric-value" style={{ color: "#cbd5e1" }}>{totalSilverRisky}</p>
                     <p className="risk-metric-subtext">Loan Vol: ₹{Math.round(totalSilverLoanAtRisk).toLocaleString("en-IN")}</p>
                 </div>
-                <div 
+                <div
                     className={`risk-metric-card danger-accent ${activeAssetFilter === "ALL" ? "active-card" : ""}`}
                     onClick={() => setActiveAssetFilter("ALL")}
                     style={{ cursor: "pointer" }}
@@ -184,7 +184,6 @@ export default function RiskAssessment() {
                         <section className="risk-section">
                             <div className="risk-section-header">
                                 <div className="risk-section-badge badge-gold">
-                                    <span>🥇</span>
                                     <span>{t("riskAssessment.goldSectionTitle", "Gold Asset Risk Assessment")}</span>
                                 </div>
                                 <span className="risk-section-count">
@@ -235,8 +234,8 @@ export default function RiskAssessment() {
                                                     <td>
                                                         <span className={`risk-delta-badge ${item.risk_delta < 0 ? "risk-delta-negative" : "risk-delta-positive"}`}>
                                                             <span className="risk-icon">{item.risk_delta < 0 ? "⚡" : "⚠️"}</span>
-                                                            {item.risk_delta < 0 
-                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}` 
+                                                            {item.risk_delta < 0
+                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}`
                                                                 : `+₹${Math.round(item.risk_delta).toLocaleString("en-IN")}`
                                                             }
                                                         </span>
@@ -256,7 +255,6 @@ export default function RiskAssessment() {
                         <section className="risk-section">
                             <div className="risk-section-header">
                                 <div className="risk-section-badge badge-silver">
-                                    <span>🥈</span>
                                     <span>{t("riskAssessment.silverSectionTitle", "Silver Asset Risk Assessment")}</span>
                                 </div>
                                 <span className="risk-section-count">
@@ -307,8 +305,8 @@ export default function RiskAssessment() {
                                                     <td>
                                                         <span className={`risk-delta-badge ${item.risk_delta < 0 ? "risk-delta-negative" : "risk-delta-positive"}`}>
                                                             <span className="risk-icon">{item.risk_delta < 0 ? "⚡" : "⚠️"}</span>
-                                                            {item.risk_delta < 0 
-                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}` 
+                                                            {item.risk_delta < 0
+                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}`
                                                                 : `+₹${Math.round(item.risk_delta).toLocaleString("en-IN")}`
                                                             }
                                                         </span>
