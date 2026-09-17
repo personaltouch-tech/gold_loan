@@ -104,13 +104,12 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             ]
 
             interest_paid = sum(k.nested_kisht for k in kisht_records if (getattr(k, 'payment_type', 'interest') or 'interest') == 'interest')
-            print("interest_paid", interest_paid)
             total_months = 0
             if kisht_records:
                 total_months = (today_date.year - kisht_records[-1].nested_kisht_date.year) * 12 + (today_date.month - kisht_records[-1].nested_kisht_date.month)
-                print("total_months", total_months)
             else:
                 total_months = calc["total_months"]
+            
             raw_total_interest = calc["total_interest"] if calc else 0
             net_interest = max(0.0, raw_total_interest - interest_paid)
 
