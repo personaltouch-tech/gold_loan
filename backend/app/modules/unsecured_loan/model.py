@@ -41,6 +41,7 @@ class nested_kisht(Base):
     nested_kisht = Column(Float)
     nested_kisht_date = Column(DateTime)
     pendding_amount = Column(Float, default=0.0)
+    payment_type = Column(String, default="interest")  # "interest" or "principal"
 
     is_active = Column(Boolean, default=True)
 

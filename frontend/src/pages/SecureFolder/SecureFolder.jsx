@@ -672,6 +672,30 @@ export default function SecureFolder() {
                 )}
             </div>
 
+            {/* Redirect Button to standalone /all-records Page */}
+            <div style={{ marginTop: "40px", marginBottom: "40px", textAlign: "center" }}>
+                <button
+                    onClick={() => navigate("/all-records")}
+                    className="action-btn"
+                    style={{
+                        padding: "12px 28px",
+                        fontSize: "15px",
+                        fontWeight: "600",
+                        borderRadius: "8px",
+                        background: "linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)",
+                        color: "#ffffff",
+                        border: "none",
+                        cursor: "pointer",
+                        boxShadow: "0 4px 14px rgba(79, 70, 229, 0.35)",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "8px"
+                    }}
+                >
+                    📋 View All Records Page →
+                </button>
+            </div>
+
             {/* Modals with isSecureFolder={true} */}
             {showCreateLockerModal && (
                 <div className="modal-backdrop">

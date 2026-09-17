@@ -59,6 +59,12 @@ export const getPrivetDashboardDataApi = async (todayDate) => {
     return response.data;
 };
 
+export const getAllRecordsApi = async (todayDate) => {
+    const url = todayDate ? `/customers/all_record?today_date=${todayDate}` : "/customers/all_record";
+    const response = await API.get(url);
+    return response.data;
+};
+
 export const verifySilverPriceApi = async (silverPrice) => {
     const response = await API.post("/customers/verify_silver_price", { silver_price: parseFloat(silverPrice) });
     return response.data;

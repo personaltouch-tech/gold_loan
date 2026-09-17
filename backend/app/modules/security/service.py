@@ -25,7 +25,9 @@ ALLOWED_ACTIONS = {
     "LOCKER_OPEN",
     "EDIT_UNSECURED_LOAN",
     "DELETE_UNSECURED_LOAN",
-    "LOAN_SECURITY_VIEW"
+    "LOAN_SECURITY_VIEW",
+    "UNSECURE_LOAN",
+    ""
 }
 
 
@@ -194,3 +196,4 @@ def verify_settings_access(
     return {
         "verified": True
     }    
+

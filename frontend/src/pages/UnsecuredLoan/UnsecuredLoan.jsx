@@ -300,13 +300,24 @@ export default function UnsecuredLoan() {
                                                                         </td>
                                                                         <td className="action-cell">
                                                                             {!loan.is_completed && (
-                                                                                <button
-                                                                                    onClick={() => setSelectedLoanForKisht({ loan, customer: cust })}
-                                                                                    className="btn-action btn-add-item"
-                                                                                    style={{ backgroundColor: "#2563eb", color: "#fff" }}
-                                                                                >
-                                                                                    Pay Kisht
-                                                                                </button>
+                                                                                <>
+                                                                                    <button
+                                                                                        onClick={() => setSelectedLoanForKisht({ loan, customer: cust, initialPaymentType: "interest" })}
+                                                                                        className="btn-action btn-add-item"
+                                                                                        style={{ backgroundColor: "#10b981", color: "#fff", marginRight: "4px" }}
+                                                                                        title="Pay monthly interest kisht"
+                                                                                    >
+                                                                                        Pay Kisht
+                                                                                    </button>
+                                                                                    <button
+                                                                                        onClick={() => setSelectedLoanForKisht({ loan, customer: cust, initialPaymentType: "principal" })}
+                                                                                        className="btn-action btn-delete-item"
+                                                                                        style={{ backgroundColor: "#ef4444", color: "#fff", marginRight: "4px" }}
+                                                                                        title="Pay and reduce principal loan amount"
+                                                                                    >
+                                                                                        Pay Loan Amount
+                                                                                    </button>
+                                                                                </>
                                                                             )}
                                                                             <button
                                                                                 disabled={loan.is_completed}
@@ -339,13 +350,18 @@ export default function UnsecuredLoan() {
                                                                                 <div className="kisht-history-wrapper">
                                                                                     <span className="kisht-history-label">📑 Installments Paid ({loan.kisht_history.length}):</span>
                                                                                     <div className="kisht-history-chips">
-                                                                                        {loan.kisht_history.map((k, idx) => (
-                                                                                            <div key={k.id || idx} className="kisht-chip">
-                                                                                                <span className="kisht-chip-date">{k.date || "N/A"}</span>
-                                                                                                <span className="kisht-chip-amount">+₹{Math.round(k.amount).toLocaleString("en-IN")}</span>
-                                                                                                <span className="kisht-chip-pending">(Bal: ₹{Math.round(k.pending_amount || 0).toLocaleString("en-IN")})</span>
-                                                                                            </div>
-                                                                                        ))}
+                                                                                        {loan.kisht_history.map((k, idx) => {
+                                                                                            const isPrincipal = k.payment_type === "principal";
+                                                                                            return (
+                                                                                                <div key={k.id || idx} className={`kisht-chip ${isPrincipal ? "chip-principal" : "chip-interest"}`}>
+                                                                                                    <span className="kisht-chip-date">{k.date || "N/A"}</span>
+                                                                                                    <span className={`kisht-chip-amount ${isPrincipal ? "amount-red" : "amount-green"}`}>
+                                                                                                        +₹{Math.round(k.amount).toLocaleString("en-IN")} ({isPrincipal ? "Loan Amount" : "Interest"})
+                                                                                                    </span>
+                                                                                                    <span className="kisht-chip-pending">(Bal: ₹{Math.round(k.pending_amount || 0).toLocaleString("en-IN")})</span>
+                                                                                                </div>
+                                                                                            );
+                                                                                        })}
                                                                                     </div>
                                                                                 </div>
                                                                             </td>
@@ -437,6 +453,7 @@ export default function UnsecuredLoan() {
                         <AddKishtModal
                             loan={selectedLoanForKisht.loan}
                             customer={selectedLoanForKisht.customer}
+                            initialPaymentType={selectedLoanForKisht.initialPaymentType || "interest"}
                             onClose={() => setSelectedLoanForKisht(null)}
                             onSuccess={() => {
                                 setSelectedLoanForKisht(null);

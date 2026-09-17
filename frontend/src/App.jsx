@@ -7,6 +7,7 @@ import Login from "./pages/Login/Login.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import Settings from "./pages/Settings/Settings.jsx";
 import SecureFolder from "./pages/SecureFolder/SecureFolder.jsx";
+import AllRecords from "./pages/AllRecords/AllRecords.jsx";
 import GoldCalculator from "./pages/GoldCalculator/GoldCalculator.jsx";
 import UnsecuredLoan from "./pages/UnsecuredLoan/UnsecuredLoan.jsx";
 import RiskAssessment from "./pages/RiskAssessment/RiskAssessment.jsx";
@@ -31,6 +32,7 @@ export default function App() {
                             <Route path="/analytics" element={<Analytics />} />
                             <Route path="/risk-assessment" element={<RiskAssessment />} />
                             <Route path="/secure-folder" element={<SecureFolder />} />
+                            <Route path="/all-records" element={<AllRecords />} />
                             <Route path="/unsecured-loan" element={<UnsecuredLoan />} />
                             <Route element={<SettingsAccessRoute />}>
                                 <Route
