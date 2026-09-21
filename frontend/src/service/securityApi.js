@@ -36,12 +36,16 @@ export const verifySecurityApi = async (
 };
 
 
-export const verifySettingsAccessApi = async (goldRate) => {
+export const verifySettingsAccessApi = async (goldRate, simulationDate = null) => {
+    const payload = {
+        gold_rate: goldRate,
+    };
+    if (simulationDate) {
+        payload.simulation_date = simulationDate;
+    }
     const response = await api.post(
         "/security/settings-access",
-        {
-            gold_rate: goldRate,
-        }
+        payload
     );
 
     return response.data;

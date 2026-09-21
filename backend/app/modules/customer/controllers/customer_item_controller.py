@@ -389,20 +389,28 @@ def delete_single_item(db: Session, item_id: int, item_type: str = None):
 
 
 def verify_silver_price(db: Session, silver_price: float):
+    entered_price = float(silver_price)
+
+    # 1. Check today's rate
     today_rate_record = db.query(GoldRate).filter(GoldRate.date == date.today()).first()
-    if not today_rate_record:
-        today_rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
-
-    actual_rate = (
-        today_rate_record.rate_silver
-        if today_rate_record and today_rate_record.rate_silver is not None
-        else 233000.0
-    )
-
-    if abs(float(silver_price) - float(actual_rate)) < 0.01:
+    if today_rate_record and today_rate_record.rate_silver is not None and abs(float(today_rate_record.rate_silver) - entered_price) < 0.01:
         return {"success": True, "message": "Silver price verified successfully"}
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Incorrect silver price. Access denied."
-        )
+
+    # 2. Check latest recorded rate in database
+    latest_rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
+    if latest_rate_record and latest_rate_record.rate_silver is not None and abs(float(latest_rate_record.rate_silver) - entered_price) < 0.01:
+        return {"success": True, "message": "Silver price verified successfully"}
+
+    # 3. Check if entered_price matches ANY silver rate recorded in GoldRate table
+    any_rate_record = db.query(GoldRate).filter(GoldRate.rate_silver == entered_price).first()
+    if any_rate_record:
+        return {"success": True, "message": "Silver price verified successfully"}
+
+    # 4. Fallback default
+    if abs(entered_price - 233000.0) < 0.01:
+        return {"success": True, "message": "Silver price verified successfully"}
+
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Incorrect password. Access denied."
+    )

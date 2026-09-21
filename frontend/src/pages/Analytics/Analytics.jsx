@@ -6,9 +6,16 @@ import Footer from "../../components/Footer/Footer";
 import { getAnalyticsHistoryApi } from "../../service/customerService";
 import InvestmentAnalyticsGraph from "../../components/InvestmentAnalytics/InvestmentAnalyticsGraph";
 import "./Analytics.css";
+import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
+
+
+
+
 
 export default function Analytics() {
     const { todayGoldRate, simulationDate } = useAuth();
+    const [isUnlocked, setIsUnlocked] = useState(false);
+
     const { t } = useTranslation();
 
     const [data, setData] = useState(null);
@@ -28,12 +35,27 @@ export default function Analytics() {
     };
 
     useEffect(() => {
-        fetchData(selectedYear);
-    }, [simulationDate, selectedYear]);
+        if (isUnlocked) {
+            fetchData(selectedYear);
+        }
+    }, [simulationDate, selectedYear, isUnlocked]);
 
     const handleYearChange = (year) => {
         setSelectedYear(year);
     };
+
+    if (!isUnlocked) {
+        return (
+            <SecurityPopup
+                isOpen={true}
+                action="ANALYTICS_VIEW"
+                title="Analytics Security"
+                message="Enter security password to view Analytics."
+                onSuccess={() => setIsUnlocked(true)}
+                onCancel={() => window.history.back()}
+            />
+        );
+    }
 
     return (
         <div className="analytics-page-root">

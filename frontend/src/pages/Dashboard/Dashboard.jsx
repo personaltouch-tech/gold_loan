@@ -446,7 +446,7 @@ export default function Dashboard() {
                                                             </td>
                                                             <td className="weight-purity-cell">
                                                                 {item.gross_weight}g
-                                                                {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(2)}g)`}
+                                                                {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(3)}g)`}
                                                                 {` (${item.purity_percentage}%)`}
                                                             </td>
                                                             <td className="gold-value-cell">

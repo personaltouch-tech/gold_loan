@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { verifySettingsAccessApi } from "../../service/securityApi";
+import { useAuth } from "../../context/AuthContext";
 import "./SettingsAccessPopup.css";
 
 export default function SettingsAccessPopup({
     isOpen,
-    todayGoldRate,
+    todayGoldRate: propGoldRate,
     onSuccess,
     onCancel,
 }) {
+    const { todayGoldRate: authGoldRate, simulationDate: authSimDate } = useAuth();
     const [goldRate, setGoldRate] = useState("");
     const [showRate, setShowRate] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -36,7 +38,16 @@ export default function SettingsAccessPopup({
             setLoading(true);
             setError("");
 
-            const result = await verifySettingsAccessApi(numericRate);
+            const simDate = authSimDate || sessionStorage.getItem("simulation_date") || null;
+            const currentSessionRate = parseFloat(authGoldRate || propGoldRate || sessionStorage.getItem("today_gold_rate") || "0");
+
+            // Instant match if entered rate equals the gold rate active in session
+            if (currentSessionRate > 0 && Math.abs(numericRate - currentSessionRate) < 0.01) {
+                onSuccess();
+                return;
+            }
+
+            const result = await verifySettingsAccessApi(numericRate, simDate);
 
             if (result.verified) {
                 onSuccess();

@@ -178,7 +178,7 @@ export default function SecurityPopup({
                         className="security-popup-toggle-password"
                         onClick={() => setShowPassword((prev) => !prev)}
                     >
-                        {showPassword ? "🙈" : "👁️"}
+                        {showPassword ? "view" : "hide"}
                     </button>
                 </div>
 

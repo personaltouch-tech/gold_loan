@@ -28,9 +28,7 @@ def auto_sync_columns():
                             conn.execute(text(f'ALTER TABLE "{table_name}" ADD COLUMN IF NOT EXISTS "{col.name}" {col_type}'))
             conn.commit()
     except Exception as e:
-        print(
-            e
-        )
+        print(e)
 
 auto_sync_columns()
 
