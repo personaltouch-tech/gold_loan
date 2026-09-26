@@ -79,3 +79,36 @@ def login_user(db: Session, data: LoginRequest):
         "today_silver_rate": gold_record.rate_silver,
         "simulation_date": gold_record.date
     }
+
+
+def update_rates_service(db: Session, data):
+    business_date = data.simulation_date
+
+    gold_record = (
+        db.query(GoldRate)
+        .filter(
+            GoldRate.date == business_date
+        )
+        .first()
+    )
+
+    if gold_record:
+        gold_record.rate_24k = data.today_gold_rate
+        gold_record.rate_silver = data.today_silver_rate
+    else:
+        gold_record = GoldRate(
+            date=business_date,
+            rate_24k=data.today_gold_rate,
+            rate_silver=data.today_silver_rate
+        )
+        db.add(gold_record)
+
+    db.commit()
+    db.refresh(gold_record)
+
+    return {
+        "message": "Market rates and simulation date updated successfully",
+        "today_gold_rate": gold_record.rate_24k,
+        "today_silver_rate": gold_record.rate_silver,
+        "simulation_date": gold_record.date
+    }

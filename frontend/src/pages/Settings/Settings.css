@@ -124,6 +124,35 @@
   gap: 0.5rem;
 }
 
+.update-rates-trigger-btn {
+  margin-top: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 0.6rem 1.2rem;
+  background: var(--gold-gradient);
+  color: #0c1614;
+  font-weight: 700;
+  font-size: 0.88rem;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(212, 175, 55, 0.25);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.update-rates-trigger-btn:hover {
+  background: var(--gold-gradient-hover);
+  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+  transform: translateY(-2px);
+}
+
+.update-rates-trigger-btn:active {
+  transform: translateY(0);
+}
+
+
 .hero-badge-tag {
   display: inline-flex;
   align-items: center;

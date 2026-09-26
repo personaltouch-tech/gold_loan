@@ -10,6 +10,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
     const totalKishtPaid = (loan?.kisht_history || []).reduce((sum, k) => sum + (k.amount || 0), 0);
     const currentPending = loan?.remaining_amount !== undefined ? loan.remaining_amount : Math.max(0, totalPayable - totalKishtPaid);
 
+
     const [paymentType, setPaymentType] = useState(initialPaymentType); // "interest" or "principal"
     const [amount, setAmount] = useState("");
     const [loading, setLoading] = useState(false);
@@ -24,7 +25,10 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             setError("Please enter a valid amount greater than 0.");
             return;
         }
-
+        if (paymentType === "principal" && loan.total_interest != 0) {
+            setError("Please pay all the interest first.");
+            return;
+        }
         const maxAllowed = paymentType === "principal" ? (loan.loan_amount || 0) : currentPending;
         if (numAmount > maxAllowed + 0.01) {
             const limitLabel = paymentType === "principal" ? "total principal loan amount" : "remaining pending amount";
@@ -128,7 +132,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                     </label>
                     <input
                         type="number"
-                        min="1"
+                        min={paymentType === "principal" ? 0 : loan.total_interest}
                         max={paymentType === "principal" ? loan.loan_amount : currentPending}
                         step="any"
                         placeholder={paymentType === "principal" ? "Enter principal amount to reduce" : "Enter interest amount to pay"}

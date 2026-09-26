@@ -45,7 +45,6 @@ def calculate_risk(db: Session, today_date: date | None = None):
         UnsecuredLoans.is_active == True
     ).all()
     for r in risky_unsecured_item:
-        print(r.loan_amount)
         total_months = (today_date.year - r.pledge_date.year) * 12 + (today_date.month - r.pledge_date.month)
         if total_months == 0:
             total_months = 1

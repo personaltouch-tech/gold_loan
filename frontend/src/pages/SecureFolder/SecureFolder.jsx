@@ -588,18 +588,12 @@ export default function SecureFolder() {
                                                                             if (!isClosed) setActiveLoanItem(item);
                                                                         }}
                                                                         disabled={isClosed}
-                                                                        className="btn-action btn-edit-item"
-                                                                        style={{
-                                                                            backgroundColor: isClosed ? "#4b5563" : "#3b82f6",
-                                                                            color: "#fff",
-                                                                            marginRight: "5px",
-                                                                            opacity: isClosed ? 0.4 : 1,
-                                                                            cursor: isClosed ? "not-allowed" : "pointer"
-                                                                        }}
-                                                                        title={isClosed ? "Loan is closed and settled" : "Manage Loans"}
+                                                                        className={`btn-action btn-loans-manage ${isClosed ? "paid" : "pending"}`}
+                                                                        title={isClosed ? "Loan is closed and settled" : "Manage Loans & Repayments"}
                                                                     >
-                                                                        Loans
+                                                                        {isClosed ? "✓ Loans (Paid)" : "⚡ Loans"}
                                                                     </button>
+
                                                                     <button
                                                                         onClick={() => {
                                                                             if (!isClosed) {

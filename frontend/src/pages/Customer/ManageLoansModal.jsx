@@ -6,6 +6,7 @@ import {
     makeLoanPaymentApi,
     updateLoanApi
 } from "../../service/customerService";
+import "./ManageLoansModal.css";
 
 export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode }) {
     const { simulationDate } = useAuth();
@@ -148,8 +149,6 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
             return;
         }
 
-        // We target the Parent Loan or any loan in stack;
-        // make_loan_payment in backend resolves all loans for the physical item stack
         const targetLoan = loanStack?.loans?.find(l => l.loan_type === "PARENT");
         if (!targetLoan) {
             setActionError("Parent loan not found in stack to apply payment.");
@@ -259,217 +258,194 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
         }
     };
 
-    return (
-        <div className="manage-loans-modal" style={{ color: "#fff", padding: "10px" }}>
-            <h2 style={{ color: "#eab308", marginBottom: "15px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span>Manage Loans: {item.item_name}</span>
-                <span style={{ fontSize: "0.9rem", color: "#9ca3af" }}>
-                    ({item.item_type === "silver" ? "Silver" : "Gold"})
-                </span>
-            </h2>
+    const isClosed = loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED"));
+    const availableAmount = loanStack?.available_amount || 0;
+    const totalOutstanding = loanStack?.total_outstanding || 0;
 
-            {/* Navigation Tabs */}
-            <div style={{ display: "flex", gap: "10px", marginBottom: "20px", borderBottom: "1px solid #4b5563", paddingBottom: "10px" }}>
+    return (
+        <div className="manage-loans-container">
+            {/* Header */}
+            <div className="manage-loans-header">
+                <div className="manage-loans-title-group">
+                    <h2 className="manage-loans-title">
+                        <span>Loan Management: {item.item_name}</span>
+                        <span className={`item-type-badge ${item.item_type === "silver" ? "silver" : "gold"}`}>
+                            {item.item_type === "silver" ? "Silver Item" : "Gold Item"}
+                        </span>
+                    </h2>
+                </div>
+            </div>
+
+            {/* Spaced Navigation Tabs */}
+            <div className="manage-loans-tabs">
                 <button
+                    type="button"
+                    className={`tab-btn ${activeTab === "view" ? "active" : ""}`}
                     onClick={() => { setActiveTab("view"); setActionError(null); setActionSuccess(null); }}
-                    style={{
-                        padding: "8px 16px",
-                        borderRadius: "6px",
-                        border: "none",
-                        backgroundColor: activeTab === "view" ? "#eab308" : "#374151",
-                        color: activeTab === "view" ? "#000" : "#fff",
-                        cursor: "pointer",
-                        fontWeight: "6px",
-                        transition: "all 0.2s ease"
-                    }}
                 >
-                    View Loan Stack
+                    📊 View Loan Stack
                 </button>
                 <button
+                    type="button"
+                    className={`tab-btn ${activeTab === "add" ? "active" : ""}`}
                     onClick={() => {
-                        const isClosed = loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED"));
-                        if (!isClosed && (loanStack?.available_amount || 0) > 0) {
+                        if (!isClosed && availableAmount > 0) {
                             setActiveTab("add");
                             setActionError(null);
                             setActionSuccess(null);
                         }
                     }}
-                    disabled={loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED") || (loanStack?.available_amount || 0) <= 0)}
-                    style={{
-                        padding: "8px 16px",
-                        borderRadius: "6px",
-                        border: "none",
-                        backgroundColor: activeTab === "add" ? "#eab308" : "#374151",
-                        color: activeTab === "add" ? "#000" : "#fff",
-                        cursor: (loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED") || (loanStack?.available_amount || 0) <= 0)) ? "not-allowed" : "pointer",
-                        opacity: (loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED") || (loanStack?.available_amount || 0) <= 0)) ? 0.45 : 1,
-                        fontWeight: "6px",
-                        transition: "all 0.2s ease"
-                    }}
-                    title={loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED")) ? "Loan is closed. Cannot add new kist." : (loanStack?.available_amount || 0) <= 0 ? "No available limit for kist" : "Add Kist / Child Loan"}
+                    disabled={isClosed || availableAmount <= 0}
+                    title={isClosed ? "Loan is closed. Cannot add new kist." : availableAmount <= 0 ? "No available limit for kist" : "Add Kist / Child Loan"}
                 >
-                    Add Kist / Child Loan {loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED")) ? "(Closed)" : ""}
+                    ➕ Borrow Additional (Kist) {isClosed ? "(Closed)" : ""}
                 </button>
                 <button
+                    type="button"
+                    className={`tab-btn ${activeTab === "pay" ? "active" : ""}`}
                     onClick={() => {
-                        if (loanStack?.total_outstanding > 0) {
+                        if (totalOutstanding > 0) {
                             setActiveTab("pay");
                             setActionError(null);
                             setActionSuccess(null);
                         }
                     }}
-                    disabled={loanStack?.total_outstanding <= 0}
-                    style={{
-                        padding: "8px 16px",
-                        borderRadius: "6px",
-                        border: "none",
-                        backgroundColor: activeTab === "pay" ? "#eab308" : "#374151",
-                        color: activeTab === "pay" ? "#000" : "#fff",
-                        cursor: loanStack?.total_outstanding <= 0 ? "not-allowed" : "pointer",
-                        opacity: loanStack?.total_outstanding <= 0 ? 0.45 : 1,
-                        fontWeight: "6px",
-                        transition: "all 0.2s ease"
-                    }}
-                    title={loanStack?.total_outstanding <= 0 ? "Loan is already fully repaid" : "Make Repayment"}
+                    disabled={totalOutstanding <= 0}
+                    title={totalOutstanding <= 0 ? "Loan is already fully repaid" : "Make Repayment"}
                 >
-                    Repay / Payment {loanStack?.total_outstanding <= 0 ? "(Paid)" : ""}
+                    💰 Repay / Payment {totalOutstanding <= 0 ? "(Paid)" : ""}
                 </button>
                 {activeTab === "edit" && (
-                    <button
-                        style={{
-                            padding: "8px 16px",
-                            borderRadius: "6px",
-                            border: "none",
-                            backgroundColor: "#eab308",
-                            color: "#000",
-                            cursor: "default",
-                            fontWeight: "6px"
-                        }}
-                    >
-                        Edit Loan
+                    <button type="button" className="tab-btn active">
+                        ✏️ Edit Loan Account
                     </button>
                 )}
             </div>
 
             {/* Error notifications */}
             {error && (
-                <div style={{ backgroundColor: "#ef444433", border: "1px solid #ef4444", borderRadius: "6px", padding: "12px", color: "#fca5a5", marginBottom: "15px" }}>
-                    {error}
+                <div style={{ backgroundColor: "rgba(239, 68, 68, 0.15)", border: "1px solid #ef4444", borderRadius: "8px", padding: "14px", color: "#fca5a5", marginBottom: "20px" }}>
+                    ⚠️ {error}
                 </div>
             )}
 
             {actionError && (
-                <div style={{ backgroundColor: "#ef444433", border: "1px solid #ef4444", borderRadius: "6px", padding: "12px", color: "#fca5a5", marginBottom: "15px" }}>
-                    {actionError}
+                <div style={{ backgroundColor: "rgba(239, 68, 68, 0.15)", border: "1px solid #ef4444", borderRadius: "8px", padding: "14px", color: "#fca5a5", marginBottom: "20px" }}>
+                    ⚠️ {actionError}
                 </div>
             )}
 
             {actionSuccess && (
-                <div style={{ backgroundColor: "#10b98133", border: "1px solid #10b981", borderRadius: "6px", padding: "12px", color: "#a7f3d0", marginBottom: "15px" }}>
-                    {actionSuccess}
+                <div style={{ backgroundColor: "rgba(16, 185, 129, 0.15)", border: "1px solid #10b981", borderRadius: "8px", padding: "14px", color: "#a7f3d0", marginBottom: "20px" }}>
+                    ✓ {actionSuccess}
                 </div>
             )}
 
             {loading ? (
-                <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
-                    <span style={{ fontSize: "1.2rem", color: "#eab308" }}>Loading loan stack data...</span>
+                <div style={{ display: "flex", justifyContent: "center", padding: "50px" }}>
+                    <span style={{ fontSize: "1.1rem", color: "#d4af37" }}>Loading loan portfolio data...</span>
                 </div>
             ) : (
                 <>
                     {/* VIEW TAB */}
                     {activeTab === "view" && loanStack && (
                         <div>
-                            {/* Summary Metrics */}
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "20px" }}>
-                                <div style={{ backgroundColor: "#1f2937", padding: "12px", borderRadius: "8px", borderLeft: "4px solid #38bdf8" }}>
-                                    <div style={{ fontSize: "0.85rem", color: "#9ca3af" }}>Total Principal Given</div>
-                                    <div style={{ fontSize: "1.3rem", fontWeight: "bold", color: "#38bdf8" }}>₹{loanStack.total_principal.toLocaleString("en-IN")}</div>
+                            {/* Summary Metrics with Field-based Color Coding */}
+                            <div className="summary-cards-grid">
+                                <div className="summary-card principal">
+                                    <span className="summary-card-label">Total Principal Given</span>
+                                    <span className="summary-card-value blue">₹{loanStack.total_principal.toLocaleString("en-IN")}</span>
                                 </div>
-                                <div style={{ backgroundColor: "#1f2937", padding: "12px", borderRadius: "8px", borderLeft: "4px solid #ef4444" }}>
-                                    <div style={{ fontSize: "0.85rem", color: "#9ca3af" }}>Total Outstanding Principal</div>
-                                    <div style={{ fontSize: "1.3rem", fontWeight: "bold", color: "#f87171" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</div>
+                                <div className={`summary-card ${loanStack.total_outstanding > 0 ? "outstanding-pending" : "payable-settled"}`}>
+                                    <span className="summary-card-label">Outstanding Principal (Debt)</span>
+                                    <span className={`summary-card-value ${loanStack.total_outstanding > 0 ? "red" : "green"}`}>
+                                        ₹{loanStack.total_outstanding.toLocaleString("en-IN")}
+                                    </span>
                                 </div>
-                                <div style={{ backgroundColor: "#1f2937", padding: "12px", borderRadius: "8px", borderLeft: "4px solid #fbbf24" }}>
-                                    <div style={{ fontSize: "0.85rem", color: "#9ca3af" }}>Accrued Interest (All Open Loans)</div>
-                                    <div style={{ fontSize: "1.3rem", fontWeight: "bold", color: "#fbbf24" }}>₹{loanStack.total_interest.toLocaleString("en-IN")}</div>
+                                <div className="summary-card interest">
+                                    <span className="summary-card-label">Accrued Interest Dues</span>
+                                    <span className="summary-card-value amber">₹{loanStack.total_interest.toLocaleString("en-IN")}</span>
                                 </div>
-                                <div style={{ backgroundColor: "#1f2937", padding: "12px", borderRadius: "8px", borderLeft: "4px solid #34d399" }}>
-                                    <div style={{ fontSize: "0.85rem", color: "#9ca3af" }}>Total Outstanding Payable</div>
-                                    <div style={{ fontSize: "1.3rem", fontWeight: "bold", color: "#34d399" }}>₹{loanStack.total_payable.toLocaleString("en-IN")}</div>
+                                <div className={`summary-card ${loanStack.total_payable > 0 ? "payable-pending" : "payable-settled"}`}>
+                                    <span className="summary-card-label">Final Total Outstanding</span>
+                                    <span className={`summary-card-value ${loanStack.total_payable > 0 ? "red" : "green"}`}>
+                                        ₹{loanStack.total_payable.toLocaleString("en-IN")}
+                                    </span>
                                 </div>
                             </div>
 
                             {/* Loans Table */}
-                            <div style={{ overflowX: "auto" }}>
-                                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.9rem" }}>
+                            <div className="table-container-card">
+                                <table className="loan-stack-table">
                                     <thead>
-                                        <tr style={{ borderBottom: "2px solid #4b5563" }}>
-                                            <th style={{ padding: "10px 5px", color: "#fbbf24" }}>Type / Seq</th>
-                                            <th style={{ padding: "10px 5px" }}>Principal</th>
-                                            <th style={{ padding: "10px 5px" }}>Outstanding</th>
-                                            <th style={{ padding: "10px 5px" }}>Rate</th>
-                                            <th style={{ padding: "10px 5px" }}>Start Date</th>
-                                            <th style={{ padding: "10px 5px" }}>Elapsed</th>
-                                            <th style={{ padding: "10px 5px" }}>Interest</th>
-                                            <th style={{ padding: "10px 5px" }}>Payable</th>
-                                            <th style={{ padding: "10px 5px" }}>Status</th>
-                                            <th style={{ padding: "10px 5px", textAlign: "center" }}>Actions</th>
+                                        <tr>
+                                            <th>Type / Seq</th>
+                                            <th>Principal</th>
+                                            <th>Outstanding</th>
+                                            <th>Rate</th>
+                                            <th>Start Date</th>
+                                            <th>Elapsed</th>
+                                            <th>Interest</th>
+                                            <th>Total Payable</th>
+                                            <th>Status</th>
+                                            <th style={{ textAlign: "center" }}>Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {loanStack.loans.map((loan) => (
-                                            <tr key={loan.id} style={{ borderBottom: "1px solid #374151", backgroundColor: loan.status === "CLOSED" ? "#111827" : "transparent" }}>
-                                                <td style={{ padding: "10px 5px", fontWeight: "bold", color: loan.loan_type === "PARENT" ? "#fbbf24" : "#cbd5e1" }}>
-                                                    {loan.loan_type} {loan.sequence_no > 0 ? `#${loan.sequence_no}` : ""}
-                                                </td>
-                                                <td style={{ padding: "10px 5px" }}>₹{loan.principal_amount.toLocaleString("en-IN")}</td>
-                                                <td style={{ padding: "10px 5px", color: loan.outstanding_principal > 0 ? "#f87171" : "#9ca3af" }}>
-                                                    ₹{loan.outstanding_principal.toLocaleString("en-IN")}
-                                                </td>
-                                                <td style={{ padding: "10px 5px" }}>{loan.interest_rate}%</td>
-                                                <td style={{ padding: "10px 5px" }}>{loan.start_date}</td>
-                                                <td style={{ padding: "10px 5px" }}>
-                                                    {loan.status === "OPEN" ? `${loan.elapsed_months}mo (${loan.days_elapsed}d)` : "-"}
-                                                </td>
-                                                <td style={{ padding: "10px 5px" }}>₹{loan.total_interest.toLocaleString("en-IN")}</td>
-                                                <td style={{ padding: "10px 5px", fontWeight: "bold" }}>₹{loan.recoverable_amount.toLocaleString("en-IN")}</td>
-                                                <td style={{ padding: "10px 5px" }}>
-                                                    <span style={{
-                                                        padding: "2px 8px",
-                                                        borderRadius: "4px",
-                                                        fontSize: "0.75rem",
-                                                        fontWeight: "bold",
-                                                        backgroundColor: loan.status === "CLOSED" ? "#374151" : "#065f46",
-                                                        color: loan.status === "CLOSED" ? "#9ca3af" : "#34d399"
-                                                    }}>
-                                                        {loan.status}
-                                                    </span>
-                                                </td>
-                                                <td style={{ padding: "10px 5px", textAlign: "center" }}>
-                                                    {loan.status === "CLOSED" ? (
-                                                        <span title="Closed loan cannot be edited" style={{ opacity: 0.4, cursor: "not-allowed", fontSize: "0.9rem" }}>
-                                                            🔒
+                                        {loanStack.loans.map((loan) => {
+                                            const isLoanClosed = loan.status === "CLOSED";
+                                            return (
+                                                <tr key={loan.id} className={isLoanClosed ? "row-closed" : ""}>
+                                                    <td>
+                                                        <span className={`loan-type-tag ${loan.loan_type === "PARENT" ? "parent" : "child"}`}>
+                                                            {loan.loan_type} {loan.sequence_no > 0 ? `#${loan.sequence_no}` : ""}
                                                         </span>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleStartEdit(loan)}
-                                                            style={{
-                                                                background: "none",
-                                                                border: "none",
-                                                                color: "#fbbf24",
-                                                                cursor: "pointer",
-                                                                fontSize: "1rem",
-                                                                padding: "2px 6px"
-                                                            }}
-                                                            title="Edit Loan Details"
-                                                        >
-                                                            ✏️
-                                                        </button>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
+                                                    </td>
+                                                    <td style={{ fontWeight: "600" }}>₹{loan.principal_amount.toLocaleString("en-IN")}</td>
+                                                    <td style={{ fontWeight: "700", color: loan.outstanding_principal > 0 ? "#ef4444" : "#10b981" }}>
+                                                        ₹{loan.outstanding_principal.toLocaleString("en-IN")}
+                                                    </td>
+                                                    <td style={{ color: "#d4af37", fontWeight: "600" }}>{loan.interest_rate}%</td>
+                                                    <td>{loan.start_date}</td>
+                                                    <td style={{ color: "#94a3b8" }}>
+                                                        {loan.status === "OPEN" ? `${loan.elapsed_months}mo (${loan.days_elapsed}d)` : "-"}
+                                                    </td>
+                                                    <td style={{ color: "#f59e0b", fontWeight: "600" }}>₹{loan.total_interest.toLocaleString("en-IN")}</td>
+                                                    <td style={{ fontWeight: "700", color: loan.recoverable_amount > 0 ? "#ef4444" : "#10b981" }}>
+                                                        ₹{loan.recoverable_amount.toLocaleString("en-IN")}
+                                                    </td>
+                                                    <td>
+                                                        <span className={`status-pill ${isLoanClosed ? "paid-closed" : "pending-open"}`}>
+                                                            {isLoanClosed ? "🟢 PAID" : "🔴 PENDING"}
+                                                        </span>
+                                                    </td>
+                                                    <td style={{ textAlign: "center" }}>
+                                                        {isLoanClosed ? (
+                                                            <span title="Closed loan cannot be edited" style={{ opacity: 0.4, cursor: "not-allowed" }}>
+                                                                🔒
+                                                            </span>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleStartEdit(loan)}
+                                                                style={{
+                                                                    background: "rgba(212, 175, 55, 0.15)",
+                                                                    border: "1px solid rgba(212, 175, 55, 0.3)",
+                                                                    color: "#d4af37",
+                                                                    borderRadius: "6px",
+                                                                    cursor: "pointer",
+                                                                    fontSize: "0.85rem",
+                                                                    padding: "4px 8px"
+                                                                }}
+                                                                title="Edit Loan Details"
+                                                            >
+                                                                ✏️ Edit
+                                                            </button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
                                     </tbody>
                                 </table>
                             </div>
@@ -478,84 +454,77 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
 
                     {/* ADD KIST TAB */}
                     {activeTab === "add" && loanStack && (
-                        <form onSubmit={handleAddKist} style={{ backgroundColor: "#1f2937", padding: "15px", borderRadius: "8px" }}>
-                            <h3 style={{ color: "#fbbf24", marginBottom: "15px" }}>Borrow Additional Amount (Kist)</h3>
+                        <form onSubmit={handleAddKist} className="manage-form-card">
+                            <h3 className="form-header-title kist">
+                                ➕ Borrow Additional Amount (Kist / Child Loan)
+                            </h3>
 
-                            {/* Loan Limits Info */}
-                            <div style={{ backgroundColor: "#111827", padding: "12px", borderRadius: "6px", marginBottom: "15px", fontSize: "0.85rem" }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
-                                    <span>Maximum Eligible Loan (Total):</span>
-                                    <strong style={{ color: "#34d399" }}>₹{loanStack.max_eligible_loan.toLocaleString("en-IN")}</strong>
+                            {/* Loan Limits Info Banner */}
+                            <div className="info-banner" style={{ borderLeft: "4px solid #d4af37" }}>
+                                <div className="info-banner-row">
+                                    <span>Maximum Eligible Loan Limit:</span>
+                                    <strong style={{ color: "#10b981" }}>₹{loanStack.max_eligible_loan.toLocaleString("en-IN")}</strong>
                                 </div>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
+                                <div className="info-banner-row">
                                     <span>Current Outstanding Debt:</span>
-                                    <strong style={{ color: "#f87171" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
+                                    <strong style={{ color: "#ef4444" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
                                 </div>
-                                <hr style={{ borderColor: "#374151", margin: "8px 0" }} />
-                                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem" }}>
-                                    <span style={{ fontWeight: "bold" }}>Available Additional Loan:</span>
-                                    <strong style={{ color: "#fbbf24" }}>₹{loanStack.available_amount.toLocaleString("en-IN")}</strong>
+                                <hr style={{ borderColor: "rgba(255,255,255,0.08)", margin: "4px 0" }} />
+                                <div className="info-banner-row">
+                                    <span style={{ fontWeight: "700" }}>Available Additional Loan Limit:</span>
+                                    <strong style={{ color: "#d4af37", fontSize: "1.1rem" }}>₹{loanStack.available_amount.toLocaleString("en-IN")}</strong>
                                 </div>
                             </div>
 
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "15px", marginBottom: "15px" }}>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Amount (₹)</label>
+                            <div className="form-grid-2">
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Additional Amount (₹)</label>
                                     <input
                                         type="number"
                                         step="0.01"
                                         placeholder="e.g. 20000"
                                         value={kistAmount}
                                         onChange={(e) => setKistAmount(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
                                 </div>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Monthly Interest Rate (%)</label>
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Monthly Interest Rate (%)</label>
                                     <input
                                         type="number"
                                         step="0.1"
                                         placeholder="2.0"
                                         value={kistRate}
                                         onChange={(e) => setKistRate(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
                                 </div>
                             </div>
 
-                            <div style={{ marginBottom: "20px" }}>
-                                <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Start Date</label>
+                            <div className="form-group-custom" style={{ marginBottom: "20px" }}>
+                                <label className="form-label-custom">Start Date</label>
                                 <input
                                     type="date"
                                     value={kistDate}
                                     onChange={(e) => setKistDate(e.target.value)}
-                                    style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                    className="form-input-custom"
                                     required
                                 />
                             </div>
 
-                            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+                            <div className="form-actions-bar">
                                 <button
                                     type="button"
+                                    className="btn-secondary-custom"
                                     onClick={() => setActiveTab("view")}
-                                    style={{ padding: "8px 16px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "transparent", color: "#fff", cursor: "pointer" }}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
-                                    style={{
-                                        padding: "8px 16px",
-                                        borderRadius: "4px",
-                                        border: "none",
-                                        backgroundColor: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? "#4b5563" : "#eab308",
-                                        color: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? "#9ca3af" : "#000",
-                                        fontWeight: "bold",
-                                        cursor: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? "not-allowed" : "pointer",
-                                        opacity: (loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0) ? 0.45 : 1
-                                    }}
+                                    className="btn-primary-kist"
                                     disabled={loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0}
                                 >
                                     Confirm Kist Loan
@@ -566,65 +535,67 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
 
                     {/* REPAY TAB */}
                     {activeTab === "pay" && loanStack && (
-                        <form onSubmit={handlePayment} style={{ backgroundColor: "#1f2937", padding: "15px", borderRadius: "8px" }}>
-                            <h3 style={{ color: "#34d399", marginBottom: "15px" }}>Make Loan Repayment</h3>
+                        <form onSubmit={handlePayment} className="manage-form-card">
+                            <h3 className="form-header-title repay">
+                                💰 Make Loan Repayment
+                            </h3>
 
-                            {/* Outstanding Debt Info */}
-                            <div style={{ backgroundColor: "#111827", padding: "12px", borderRadius: "6px", marginBottom: "15px", fontSize: "0.85rem" }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
-                                    <span>Accrued Interest (Interest to clear first):</span>
-                                    <strong style={{ color: "#fbbf24" }}>₹{loanStack.total_interest.toLocaleString("en-IN")}</strong>
+                            {/* Outstanding Debt Info Banner */}
+                            <div className="info-banner" style={{ borderLeft: "4px solid #ef4444" }}>
+                                <div className="info-banner-row">
+                                    <span>Accrued Interest Dues (Interest to clear first):</span>
+                                    <strong style={{ color: "#f59e0b" }}>₹{loanStack.total_interest.toLocaleString("en-IN")}</strong>
                                 </div>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
+                                <div className="info-banner-row">
                                     <span>Outstanding Principal:</span>
-                                    <strong style={{ color: "#f87171" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
+                                    <strong style={{ color: "#ef4444" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
                                 </div>
-                                <hr style={{ borderColor: "#374151", margin: "8px 0" }} />
-                                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem" }}>
-                                    <span style={{ fontWeight: "bold" }}>Total Outstanding Payable:</span>
-                                    <strong style={{ color: "#34d399" }}>₹{loanStack.total_payable.toLocaleString("en-IN")}</strong>
+                                <hr style={{ borderColor: "rgba(255,255,255,0.08)", margin: "4px 0" }} />
+                                <div className="info-banner-row">
+                                    <span style={{ fontWeight: "700" }}>Total Outstanding Payable:</span>
+                                    <strong style={{ color: "#ef4444", fontSize: "1.1rem" }}>₹{loanStack.total_payable.toLocaleString("en-IN")}</strong>
                                 </div>
                             </div>
 
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "15px", marginBottom: "20px" }}>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Amount to Pay (₹)</label>
+                            <div className="form-grid-2">
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Amount to Pay (₹)</label>
                                     <input
                                         type="number"
                                         step="0.01"
                                         placeholder={`Min: ₹${loanStack.total_interest}`}
                                         value={payAmount}
                                         onChange={(e) => setPayAmount(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
-                                    <span style={{ fontSize: "0.75rem", color: "#fbbf24", marginTop: "4px", display: "block" }}>
+                                    <span style={{ fontSize: "0.78rem", color: "#f59e0b", marginTop: "4px" }}>
                                         Must clear interest first (₹{loanStack.total_interest.toLocaleString("en-IN")})
                                     </span>
                                 </div>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Payment Date</label>
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Payment Date</label>
                                     <input
                                         type="date"
                                         value={payDate}
                                         onChange={(e) => setPayDate(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
                                 </div>
                             </div>
 
-                            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+                            <div className="form-actions-bar">
                                 <button
                                     type="button"
+                                    className="btn-secondary-custom"
                                     onClick={() => setActiveTab("view")}
-                                    style={{ padding: "8px 16px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "transparent", color: "#fff", cursor: "pointer" }}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
-                                    style={{ padding: "8px 16px", borderRadius: "4px", border: "none", backgroundColor: "#34d399", color: "#000", fontWeight: "bold", cursor: "pointer" }}
+                                    className="btn-primary-repay"
                                     disabled={loanStack.total_payable <= 0}
                                 >
                                     Confirm Repayment
@@ -635,83 +606,83 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
 
                     {/* EDIT TAB */}
                     {activeTab === "edit" && editingLoan && (
-                        <form onSubmit={handleUpdateLoan} style={{ backgroundColor: "#1f2937", padding: "15px", borderRadius: "8px" }}>
-                            <h3 style={{ color: "#fbbf24", marginBottom: "15px" }}>
-                                Edit Loan Details: {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
+                        <form onSubmit={handleUpdateLoan} className="manage-form-card">
+                            <h3 className="form-header-title edit">
+                                ✏️ Edit Loan Account: {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
                             </h3>
 
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "15px", marginBottom: "15px" }}>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Principal Amount (₹)</label>
+                            <div className="form-grid-2">
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Principal Amount (₹)</label>
                                     <input
                                         type="number"
                                         step="0.01"
                                         value={editPrincipal}
                                         onChange={(e) => setEditPrincipal(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
                                 </div>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Outstanding Principal (₹)</label>
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Outstanding Principal (₹)</label>
                                     <input
                                         type="number"
                                         step="0.01"
                                         value={editOutstanding}
                                         onChange={(e) => setEditOutstanding(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
                                 </div>
                             </div>
 
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "15px", marginBottom: "15px" }}>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Interest Rate (%)</label>
+                            <div className="form-grid-2">
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Interest Rate (%)</label>
                                     <input
                                         type="number"
                                         step="0.1"
                                         value={editRate}
                                         onChange={(e) => setEditRate(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
                                 </div>
-                                <div>
-                                    <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Start Date</label>
+                                <div className="form-group-custom">
+                                    <label className="form-label-custom">Start Date</label>
                                     <input
                                         type="date"
                                         value={editStartDate}
                                         onChange={(e) => setEditStartDate(e.target.value)}
-                                        style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                        className="form-input-custom"
                                         required
                                     />
                                 </div>
                             </div>
 
-                            <div style={{ marginBottom: "20px" }}>
-                                <label style={{ display: "block", fontSize: "0.85rem", color: "#9ca3af", marginBottom: "5px" }}>Status</label>
+                            <div className="form-group-custom" style={{ marginBottom: "20px" }}>
+                                <label className="form-label-custom">Status</label>
                                 <select
                                     value={editStatus}
                                     onChange={(e) => setEditStatus(e.target.value)}
-                                    style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "#374151", color: "#fff" }}
+                                    className="form-input-custom"
                                 >
-                                    <option value="OPEN">OPEN</option>
-                                    <option value="CLOSED">CLOSED</option>
+                                    <option value="OPEN">OPEN (Pending)</option>
+                                    <option value="CLOSED">CLOSED (Paid & Settled)</option>
                                 </select>
                             </div>
 
-                            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+                            <div className="form-actions-bar">
                                 <button
                                     type="button"
+                                    className="btn-secondary-custom"
                                     onClick={() => { setActiveTab("view"); setEditingLoan(null); }}
-                                    style={{ padding: "8px 16px", borderRadius: "4px", border: "1px solid #4b5563", backgroundColor: "transparent", color: "#fff", cursor: "pointer" }}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
-                                    style={{ padding: "8px 16px", borderRadius: "4px", border: "none", backgroundColor: "#eab308", color: "#000", fontWeight: "bold", cursor: "pointer" }}
+                                    className="btn-primary-edit"
                                 >
                                     Save Changes
                                 </button>
@@ -721,21 +692,13 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                 </>
             )}
 
-            <div style={{ marginTop: "20px", display: "flex", justifyContent: "flex-end" }}>
+            <div className="form-actions-bar" style={{ borderTop: "none", paddingTop: "0" }}>
                 <button
+                    type="button"
+                    className="btn-secondary-custom"
                     onClick={onClose}
-                    style={{
-                        padding: "10px 20px",
-                        backgroundColor: "#374151",
-                        border: "none",
-                        color: "#fff",
-                        borderRadius: "6px",
-                        cursor: "pointer",
-                        fontWeight: "6px",
-                        transition: "all 0.2s ease"
-                    }}
                 >
-                    Close Modal
+                    Close Window
                 </button>
             </div>
         </div>

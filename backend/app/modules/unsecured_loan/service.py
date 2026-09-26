@@ -28,6 +28,7 @@ def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     loan = UnsecuredLoans(
         customer_id=customer.id,
         loan_amount=payload.loan_amount,
+        calculation_amount=payload.loan_amount,
         monthly_interest_rate=payload.monthly_interest_rate,
         pledge_date=payload.pledge_date,
         today_date=payload.today_date,
@@ -55,6 +56,7 @@ def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
     loan = UnsecuredLoans(
         customer_id=customer.id,
         loan_amount=payload.loan_amount,
+        calculation_amount = payload.loan_amount,
         monthly_interest_rate=payload.monthly_interest_rate,
         pledge_date=payload.pledge_date,
         today_date=payload.today_date,
@@ -85,7 +87,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             calc = None
             if loan.is_completed == False: 
                 calc = calculate_unsecured_loan(
-                    loan_amount=loan.loan_amount,
+                    loan_amount=loan.calculation_amount,
                     monthly_interest_rate=loan.monthly_interest_rate,
                     pledge_date=pledge_dt,
                     today_date=today_date
@@ -106,15 +108,14 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             interest_paid = sum(k.nested_kisht for k in kisht_records if (getattr(k, 'payment_type', 'interest') or 'interest') == 'interest')
             total_months = 0
             if kisht_records:
-                total_months = (today_date.year - kisht_records[-1].nested_kisht_date.year) * 12 + (today_date.month - kisht_records[-1].nested_kisht_date.month)
+                total_months = max(0,(today_date.year - kisht_records[-1].nested_kisht_date.year) * 12 + (today_date.month - kisht_records[-1].nested_kisht_date.month))
+                print("total_months",total_months)
             else:
                 total_months = calc["total_months"]
-            
-            raw_total_interest = calc["total_interest"] if calc else 0
-            net_interest = max(0.0, raw_total_interest - interest_paid)
+            net_interest = max(0.0,loan.calculation_amount * (loan.monthly_interest_rate/100) * total_months)
 
             # Total payable = Current Loan Principal + Net Outstanding Interest
-            total_payable = loan.loan_amount + net_interest
+            total_payable = loan.calculation_amount + net_interest
             remaining_amount = total_payable if not loan.is_completed else 0.0
 
             loans_data.append({
@@ -146,11 +147,12 @@ def updateUnsecuredLoan(payload : updateUnsecuredLoan , db : Session):
     if not loan:
         return {"message" : "Loan Not Found"}
     loan.loan_amount = payload.loan_amount
+    loan.calculation_amount = payload.loan_amount
     loan.monthly_interest_rate = payload.monthly_interest_rate
     loan.pledge_date = payload.pledge_date
     loan.today_date = payload.today_date
     calc = calculate_unsecured_loan(
-        loan_amount=payload.loan_amount,
+        loan_amount=payload.calculation_amount,
         monthly_interest_rate=payload.monthly_interest_rate,
         pledge_date=payload.pledge_date,
         today_date=payload.today_date
@@ -171,14 +173,6 @@ def deleteUnsecuredLoan(loan_id: int, db: Session):
     db.commit()
     return {"message": "Loan Deleted"}
 
-def deleteUnsecuredCustomer(customer_id: int, db: Session):
-    customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == customer_id).first()
-    if not customer:
-        return {"message": "Customer Not Found"}
-    customer.is_active = False
-    db.commit()
-    return {"message": "Customer Deleted"}
-
 def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     loan = db.query(UnsecuredLoans).filter(UnsecuredLoans.id == loan_id, UnsecuredLoans.is_active == True).first()
     if not loan:
@@ -192,7 +186,7 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     pay_type = getattr(payload, 'payment_type', 'interest') or 'interest'
 
     calc = calculate_unsecured_loan(
-        loan_amount=loan.loan_amount,
+        loan_amount=loan.calculation_amount,
         monthly_interest_rate=loan.monthly_interest_rate,
         pledge_date=pledge_dt,
         today_date=today_dt
@@ -202,7 +196,7 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     interest_paid = sum(k.nested_kisht for k in paid_kishts if (getattr(k, 'payment_type', 'interest') or 'interest') == 'interest')
     
     current_net_interest = max(0.0, calc["total_interest"] - interest_paid)
-    current_pending = loan.loan_amount + current_net_interest
+    current_pending = loan.calculation_amount + current_net_interest
 
     if payload.amount_of_kishat > current_pending + 0.01:
         raise HTTPException(
@@ -211,13 +205,13 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
         )
 
     if pay_type == "principal":
-        new_loan_amount = max(0.0, loan.loan_amount - payload.amount_of_kishat)
-        loan.loan_amount = new_loan_amount
+        new_loan_amount = max(0.0, loan.calculation_amount - payload.amount_of_kishat)
+        loan.calculation_amount = new_loan_amount
         new_pending_amount = new_loan_amount + current_net_interest
     else:
         new_pending_amount = max(0.0, current_pending - payload.amount_of_kishat)
 
-    if new_pending_amount <= 0 or loan.loan_amount <= 0:
+    if new_pending_amount <= 0 or loan.calculation_amount <= 0:
         loan.is_completed = True
         new_pending_amount = 0.0
         

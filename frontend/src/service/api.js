@@ -17,4 +17,9 @@ export const verifyUserPasswordApi = async (username, password) => {
     return response.data;
 };
 
+export const updateRatesApi = async (data) => {
+    const response = await API.post("/auth/update-rates", data);
+    return response.data;
+};
+
 export default API;

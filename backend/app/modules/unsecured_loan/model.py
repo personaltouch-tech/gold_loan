@@ -18,6 +18,7 @@ class UnsecuredLoans(Base):
     id = Column(Integer, primary_key=True, index=True)
     customer_id = Column(Integer, ForeignKey("unsecured_loan.id"))
     loan_amount = Column(Float)
+    calculation_amount = Column(Float)
     monthly_interest_rate = Column(Float)
     pledge_date = Column(DateTime)
     today_date = Column(DateTime)

@@ -41,3 +41,24 @@ class LoginResponse(BaseModel):
 class VerifyPasswordRequest(BaseModel):
     username: str
     password: str
+
+
+class UpdateRatesRequest(BaseModel):
+    simulation_date: date
+    today_gold_rate: float = Field(
+        ...,
+        gt=0,
+        example=145000.0
+    )
+    today_silver_rate: float = Field(
+        ...,
+        gt=0,
+        example=233000.0
+    )
+
+
+class UpdateRatesResponse(BaseModel):
+    message: str
+    simulation_date: date
+    today_gold_rate: float
+    today_silver_rate: float

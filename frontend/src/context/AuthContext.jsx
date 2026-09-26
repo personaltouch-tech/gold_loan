@@ -46,6 +46,21 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.clear();
   };
 
+  const updateAuthRates = (rates) => {
+    if (rates.today_gold_rate !== undefined && rates.today_gold_rate !== null) {
+      setTodayGoldRate(rates.today_gold_rate);
+      sessionStorage.setItem("today_gold_rate", rates.today_gold_rate);
+    }
+    if (rates.today_silver_rate !== undefined && rates.today_silver_rate !== null) {
+      setTodaySilverRate(rates.today_silver_rate);
+      sessionStorage.setItem("today_silver_rate", rates.today_silver_rate);
+    }
+    if (rates.simulation_date !== undefined && rates.simulation_date !== null) {
+      setSimulationDate(rates.simulation_date);
+      sessionStorage.setItem("simulation_date", rates.simulation_date);
+    }
+  };
+
   return (
     <AuthContext.Provider value={{ user, todayGoldRate, todaySilverRate, simulationDate, login, logout, loading }}>
       {!loading && children}
