@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addItemToCustomerApi, getLockersApi } from "../../service/customerService";
+import SplitNumber from "../../components/Common/SplitNumber";
 import "../addcustomer/AddCustomer.css";
 
 export default function AddItemModal({ customerId, onClose, onSuccess, isSecureFolder = false }) {
@@ -10,8 +11,8 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
     const [item, setItem] = useState({
         item_name: "",
-        gross_weight: "4.0",
-        stone_weight: "0.0",
+        gross_weight: "4.000",
+        stone_weight: "0.000",
         purity_percentage: "75.0",
         security_percentage: "20.0",
         monthly_interest_rate: "2.0",
@@ -70,9 +71,9 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
         const maxLoan = assetValue - securityAmount;
 
         setCalc({
-            assetValue: assetValue.toFixed(2),
-            securityAmount: securityAmount.toFixed(2),
-            suggestedMaxLoan: maxLoan.toFixed(2)
+            assetValue: assetValue.toFixed(3),
+            securityAmount: securityAmount.toFixed(3),
+            suggestedMaxLoan: maxLoan.toFixed(3)
         });
     }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, item.buy_gold_rate, item.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
 
@@ -152,17 +153,17 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Gross Wt (g)</label>
-                        <input type="number" step="0.01" required className="form-input" value={item.gross_weight}
+                        <input type="number" step="0.001" required className="form-input" value={item.gross_weight}
                             onChange={e => setItem({ ...item, gross_weight: e.target.value })} />
                     </div>
                     <div className="form-group">
                         <label className="form-label">Stone Wt (g)</label>
-                        <input type="number" step="0.01" className="form-input" value={item.stone_weight}
+                        <input type="number" step="0.001" className="form-input" value={item.stone_weight}
                             onChange={e => setItem({ ...item, stone_weight: e.target.value })} />
                     </div>
                     <div className="form-group">
                         <label className="form-label">Purity (%)</label>
-                        <input type="number" step="0.1" required className="form-input" value={item.purity_percentage}
+                        <input type="number" step="0.01" required className="form-input" value={item.purity_percentage}
                             onChange={e => setItem({ ...item, purity_percentage: e.target.value })} />
                     </div>
                     <div className="form-group">
@@ -197,19 +198,30 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 <div className="calc-preview-box" style={{ margin: "1rem 0" }}>
                     <div className="calc-row">
                         <span className="calc-label">Net Weight:</span>
-                        <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0)).toFixed(2)} g</span>
+                        <span className="calc-val" style={{ fontWeight: "600" }}>
+                            <SplitNumber
+                                value={Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0)).toFixed(3)}
+                                suffix=" g"
+                            />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Pledge {assetType === "silver" ? "Silver" : "Gold"} Value:</span>
-                        <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>₹{calc.assetValue}</span>
+                        <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>
+                            <SplitNumber prefix="₹" value={calc.assetValue} />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Security Amount ({item.security_percentage}%):</span>
-                        <span className="calc-val calc-security-value">-₹{calc.securityAmount}</span>
+                        <span className="calc-val calc-security-value">
+                            <SplitNumber prefix="-₹" value={calc.securityAmount} />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Suggested Max Loan:</span>
-                        <span className="calc-val calc-suggested-value">₹{calc.suggestedMaxLoan}</span>
+                        <span className="calc-val calc-suggested-value">
+                            <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
+                        </span>
                     </div>
                 </div>
 
@@ -236,6 +248,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         </div>
                         <input
                             type="number"
+                            step="0.001"
                             placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
                             className="form-input form-input-highlight"
                             value={item.actual_loan_amount}

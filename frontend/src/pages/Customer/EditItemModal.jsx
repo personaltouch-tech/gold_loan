@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { updateGoldItemApi, getLockersApi } from "../../service/customerService";
+import SplitNumber from "../../components/Common/SplitNumber";
 import "../addcustomer/AddCustomer.css";
 
 export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder = false }) {
@@ -65,9 +66,9 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
         const maxLoan = assetValue - securityAmount;
 
         setCalc({
-            goldValue: assetValue.toFixed(2),
-            securityAmount: securityAmount.toFixed(2),
-            suggestedMaxLoan: maxLoan.toFixed(2)
+            goldValue: assetValue.toFixed(3),
+            securityAmount: securityAmount.toFixed(3),
+            suggestedMaxLoan: maxLoan.toFixed(3)
         });
 
         // Auto-update actual loan given if values changed
@@ -81,7 +82,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
         if (hasChanged) {
             setForm(prev => ({
                 ...prev,
-                actual_loan_amount: maxLoan.toFixed(2)
+                actual_loan_amount: maxLoan.toFixed(3)
             }));
         }
     }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate]);
@@ -141,17 +142,17 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                 <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Gross Wt (g)</label>
-                        <input type="number" step="0.01" required className="form-input" value={form.gross_weight}
+                        <input type="number" step="0.001" required className="form-input" value={form.gross_weight}
                             onChange={e => setForm({ ...form, gross_weight: e.target.value })} />
                     </div>
                     <div className="form-group">
                         <label className="form-label">Stone Wt (g)</label>
-                        <input type="number" step="0.01" className="form-input" value={form.stone_weight}
+                        <input type="number" step="0.001" className="form-input" value={form.stone_weight}
                             onChange={e => setForm({ ...form, stone_weight: e.target.value })} />
                     </div>
                     <div className="form-group">
                         <label className="form-label">Purity (%)</label>
-                        <input type="number" step="0.1" required className="form-input" value={form.purity_percentage}
+                        <input type="number" step="0.01" required className="form-input" value={form.purity_percentage}
                             onChange={e => setForm({ ...form, purity_percentage: e.target.value })} />
                     </div>
                     <div className="form-group">
@@ -183,19 +184,30 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                 <div className="calc-preview-box" style={{ margin: "1rem 0" }}>
                     <div className="calc-row">
                         <span className="calc-label">Net {isSilver ? "Silver" : "Gold"} Weight:</span>
-                        <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(2)} g</span>
+                        <span className="calc-val" style={{ fontWeight: "600" }}>
+                            <SplitNumber
+                                value={Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(3)}
+                                suffix=" g"
+                            />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Pledge {isSilver ? "Silver" : "Gold"} Value (Buy Price):</span>
-                        <span className="calc-val calc-gold-value" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>₹{calc.goldValue}</span>
+                        <span className="calc-val calc-gold-value" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
+                            <SplitNumber prefix="₹" value={calc.goldValue} />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Security Amount ({form.security_percentage}%):</span>
-                        <span className="calc-val calc-security-value">-₹{calc.securityAmount}</span>
+                        <span className="calc-val calc-security-value">
+                            <SplitNumber prefix="-₹" value={calc.securityAmount} />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Suggested Max Loan:</span>
-                        <span className="calc-val calc-suggested-value">₹{calc.suggestedMaxLoan}</span>
+                        <span className="calc-val calc-suggested-value">
+                            <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
+                        </span>
                     </div>
                 </div>
 
@@ -222,6 +234,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                         </div>
                         <input
                             type="number"
+                            step="0.001"
                             placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
                             className="form-input form-input-highlight"
                             value={form.actual_loan_amount}

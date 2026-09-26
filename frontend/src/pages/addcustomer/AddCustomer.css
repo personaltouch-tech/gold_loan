@@ -158,6 +158,41 @@
 .calc-val {
   color: var(--text-white, #f3f6f5);
   font-weight: 600;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+/* Split Number Typography: Larger integer, smaller decimal */
+.split-num-wrapper {
+  display: inline-flex;
+  align-items: baseline;
+  vertical-align: baseline;
+}
+
+.split-num-prefix {
+  font-size: 0.95em;
+  margin-right: 1px;
+}
+
+.split-num-int {
+  font-size: 1.06em;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.split-num-dec {
+  font-size: 0.88em;
+  font-weight: 600;
+  opacity: 0.95;
+  letter-spacing: 0.1px;
+  margin-left: 0.5px;
+}
+
+.split-num-suffix {
+  font-size: 0.92em;
+  font-weight: 500;
+  margin-left: 2px;
+  opacity: 0.95;
 }
 
 /* Specific highlight states inside calculation preview */
@@ -172,7 +207,7 @@
 .calc-suggested-value {
   color: #52c41a !important;
   /* Premium Emerald/Green success color */
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700 !important;
   text-shadow: 0 0 10px rgba(82, 196, 26, 0.15);
 }

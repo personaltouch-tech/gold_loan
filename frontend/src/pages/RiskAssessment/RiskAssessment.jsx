@@ -5,10 +5,11 @@ import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import { getDailySnapshotApi } from "../../service/customerService";
 import "./RiskAssessment.css";
-
+import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 export default function RiskAssessment() {
     const { simulationDate } = useAuth();
     const { t } = useTranslation();
+    const [isUnlocked, setIsUnlocked] = useState(false);
 
     const [snapshotData, setSnapshotData] = useState({
         original_risky_gold_item: [],
@@ -41,8 +42,23 @@ export default function RiskAssessment() {
     };
 
     useEffect(() => {
-        fetchSnapshotData();
-    }, [simulationDate]);
+        if (isUnlocked) {
+            fetchSnapshotData();
+        }
+    }, [simulationDate, isUnlocked]);
+
+    if (!isUnlocked) {
+        return (
+            <SecurityPopup
+                isOpen={true}
+                action="RISK_ASSESSMENT_VIEW"
+                title="Risk Assessment Security"
+                message="Enter security password to view Risk Assessment."
+                onSuccess={() => setIsUnlocked(true)}
+                onCancel={() => window.history.back()}
+            />
+        );
+    }
 
     // Filter items by customer name or mobile number or item name
     const filterItems = (items) => {

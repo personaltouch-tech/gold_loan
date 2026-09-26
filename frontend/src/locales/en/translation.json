@@ -157,47 +157,103 @@
     "closeLoan": "Close Loan"
   },
   "settings": {
-    "title": "Security Settings",
-    "subtitle": "Manage password protection for important actions.",
-    "secureFolder": "Secure Folder",
+    "title": "Security & Access Governance",
+    "subtitle": "Configure action-level cryptographic protection and sensitive workflow access.",
+    "secureFolder": "Private Customer Vault",
     "vaultProtected": "Vault Protected",
-    "vaultDesc": "Access protected private customer & pledged item records.",
-    "openFolder": "Open Old Customer Folder →",
-    "actionSecurity": "Action Security",
-    "actionSecurityDesc": "Enable protection for an action and set a password.",
-    "loading": "Loading security settings...",
+    "vaultDesc": "Securely access old customer profiles, custom lockers, and private asset appraisals.",
+    "openFolder": "Open Customer Vault →",
+    "actionSecurity": "Action Security Controls",
+    "actionSecurityDesc": "Toggle authorization barriers and set specialized PINs or passwords.",
+    "loading": "Loading security controls...",
+    "searchPlaceholder": "Search action by name or description...",
+    "stats": {
+      "totalControls": "Total Controls",
+      "protected": "Protected",
+      "unprotected": "Unprotected",
+      "vaultStatus": "Vault Status",
+      "vaultEncrypted": "Vault Secured"
+    },
+    "tabs": {
+      "all": "All Controls",
+      "vault": "Customer Vault",
+      "customer": "Customer Operations",
+      "inventory": "Asset & Inventory",
+      "loans": "Loans & Credit",
+      "system": "Page Access"
+    },
+    "sections": {
+      "customer": "Customer Operations",
+      "customerDesc": "Manage authorization requirements for adding, editing, and deleting customer profiles.",
+      "inventory": "Asset Collateral & Inventory",
+      "inventoryDesc": "Safeguard gold/silver appraisal edits, asset removals, and safe opening.",
+      "loans": "Loan Portfolio & Risk",
+      "loansDesc": "Restrict access to unsecured loan adjustments, deletions, and valuation views.",
+      "system": "System Navigation & Analytics",
+      "systemDesc": "Password-protect executive dashboards, analytics metrics, and risk assessment."
+    },
+    "controls": {
+      "statusOn": "Protected",
+      "statusOff": "Unprotected",
+      "enable": "Enable Protection",
+      "disable": "Disable Protection",
+      "savePassword": "Save Password",
+      "passwordPlaceholder": "Enter security password...",
+      "noResults": "No security actions matched your filter or search query.",
+      "clearSearch": "Clear Search Filter"
+    },
     "actions": {
       "ADD_CUSTOMER": {
         "label": "Add Customer",
-        "description": "Require a password before adding a new customer."
+        "description": "Require a password before registering a new customer file."
       },
       "EDIT_CUSTOMER": {
         "label": "Edit Customer",
-        "description": "Require a password before editing customer details."
+        "description": "Require a password before editing customer details and KYC."
+      },
+      "DELETE_CUSTOMER": {
+        "label": "Delete Customer",
+        "description": "Require a password before permanently removing a customer."
       },
       "ADD_ITEM": {
-        "label": "Add Item",
-        "description": "Require a password before adding Gold/Silver items."
+        "label": "Add Collateral Asset",
+        "description": "Require a password before adding new Gold or Silver item entries."
       },
       "EDIT_ITEM": {
-        "label": "Edit Item",
-        "description": "Require a password before editing a Gold/Silver item."
+        "label": "Edit Collateral Asset",
+        "description": "Require a password before modifying appraised weights, purity, or values."
       },
       "DELETE_ITEM": {
-        "label": "Delete Item",
-        "description": "Require a password before deleting a Gold/Silver item."
+        "label": "Delete Collateral Asset",
+        "description": "Require a password before deleting a Gold/Silver item record."
       },
       "LOCKER_OPEN": {
-        "label": "Locker Open",
-        "description": "Require a password before opening the locker."
+        "label": "Locker / Safe Access",
+        "description": "Require authorization before unlocking and opening safe inventory."
       },
       "EDIT_UNSECURED_LOAN": {
         "label": "Edit Unsecured Loan",
-        "description": "Require a password before editing an unsecured loan."
+        "description": "Require a password before updating unsecured loan terms or rates."
       },
       "DELETE_UNSECURED_LOAN": {
         "label": "Delete Unsecured Loan",
-        "description": "Require a password before deleting an unsecured loan."
+        "description": "Require a password before deleting an unsecured loan record."
+      },
+      "LOAN_SECURITY_VIEW": {
+        "label": "Loan Security View",
+        "description": "Require a password before viewing sensitive collateral valuation metrics."
+      },
+      "ANALYTICS_VIEW": {
+        "label": "Analytics Page Lock",
+        "description": "Require password before accessing the analytics dashboard."
+      },
+      "RISK_ASSESSMENT_VIEW": {
+        "label": "Risk Assessment Lock",
+        "description": "Require password before accessing the risk assessment portal."
+      },
+      "UNSECURED_LOAN_VIEW": {
+        "label": "Unsecured Loan Page Lock",
+        "description": "Require password before accessing the unsecured loan portfolio."
       }
     }
   }

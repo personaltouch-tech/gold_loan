@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import SplitNumber from "../Common/SplitNumber";
 import "./InvestmentAnalyticsGraph.css";
 
 export default function InvestmentAnalyticsGraph({
@@ -15,11 +16,11 @@ export default function InvestmentAnalyticsGraph({
     const isSilver = selectedMetal === "silver";
     const isCombined = selectedMetal === "combined";
 
-    const formatINR = (val) => {
+    const formatINR = (val, decimals = 3) => {
         const num = Number(val || 0);
         return "₹" + num.toLocaleString("en-IN", {
-            minimumFractionDigits: num % 1 !== 0 ? 2 : 0,
-            maximumFractionDigits: 2
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
         });
     };
 
@@ -131,15 +132,21 @@ export default function InvestmentAnalyticsGraph({
                 </div>
                 <div className="ribbon-item">
                     <span className="ribbon-label">Total Capital Disbursed:</span>
-                    <strong className="ribbon-val text-white">{formatINR(overallTotals.totalLoanGiven)}</strong>
+                    <strong className="ribbon-val text-white">
+                        <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(3)} useGrouping={true} />
+                    </strong>
                 </div>
                 <div className="ribbon-item">
                     <span className="ribbon-label">Realized Cash Profit:</span>
-                    <strong className="ribbon-val text-profit">+{formatINR(overallTotals.totalInterestPaid)}</strong>
+                    <strong className="ribbon-val text-profit">
+                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestPaid || 0).toFixed(3)} useGrouping={true} />
+                    </strong>
                 </div>
                 <div className="ribbon-item">
                     <span className="ribbon-label">Live Accrued Profit:</span>
-                    <strong className="ribbon-val text-blue">+{formatINR(overallTotals.totalInterestAccrued)}</strong>
+                    <strong className="ribbon-val text-blue">
+                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestAccrued || 0).toFixed(3)} useGrouping={true} />
+                    </strong>
                 </div>
             </div>
 
@@ -186,7 +193,7 @@ export default function InvestmentAnalyticsGraph({
                                             <div><span className="tooltip-subtext">(Paid: {formatINR(m.totalInterestPaid)} | Accrued: {formatINR(m.totalInterestAccrued)})</span></div>
                                             <div><strong>Collateral:</strong> {formatINR(m.marketCollateralValue)}</div>
                                             {m.pureWeight > 0 && (
-                                                <div><strong>Weight:</strong> {m.pureWeight.toFixed(2)}g</div>
+                                                <div><strong>Weight:</strong> {m.pureWeight.toFixed(3)}g</div>
                                             )}
                                         </div>
 
@@ -268,7 +275,7 @@ export default function InvestmentAnalyticsGraph({
                             <strong className="text-blue">{formatINR(activeMonthData.marketCollateralValue)}</strong>
                             {activeMonthData.pureWeight > 0 && (
                                 <small className="calc-item-sub">
-                                    {activeMonthData.pureWeight.toFixed(2)}g Pure Metal
+                                    {activeMonthData.pureWeight.toFixed(3)}g Pure Metal
                                 </small>
                             )}
                         </div>
@@ -338,15 +345,15 @@ export default function InvestmentAnalyticsGraph({
                                 : "TOTAL PORTFOLIO VALUE"}
                     </span>
                     <strong className="sketch-value text-accent">
-                        {formatINR(overallTotals.totalCollateralValue)}
+                        <SplitNumber prefix="₹" value={Number(overallTotals.totalCollateralValue || 0).toFixed(3)} useGrouping={true} />
                     </strong>
                     <span className="sketch-sub">
                         {isGold
-                            ? `${(overallTotals.totalPureWeight || 0).toFixed(2)}g Pure Gold`
+                            ? `${(overallTotals.totalPureWeight || 0).toFixed(3)}g Pure Gold`
                             : isSilver
                                 ? (overallTotals.totalPureWeight || 0) >= 1000
-                                    ? `${((overallTotals.totalPureWeight || 0) / 1000).toFixed(2)}kg Pure Silver`
-                                    : `${(overallTotals.totalPureWeight || 0).toFixed(1)}g Pure Silver`
+                                    ? `${((overallTotals.totalPureWeight || 0) / 1000).toFixed(3)}kg Pure Silver`
+                                    : `${(overallTotals.totalPureWeight || 0).toFixed(3)}g Pure Silver`
                                 : "Combined Collateral Value"}
                     </span>
                 </div>
@@ -356,7 +363,7 @@ export default function InvestmentAnalyticsGraph({
                 <div className="sketch-cell">
                     <span className="sketch-label">TOTAL LOAN GIVEN</span>
                     <strong className="sketch-value text-white">
-                        {formatINR(overallTotals.totalLoanGiven)}
+                        <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(3)} useGrouping={true} />
                     </strong>
                     <span className="sketch-sub">
                         {overallTotals.totalLoansCount || 0} Total Disbursed Loans
@@ -368,7 +375,7 @@ export default function InvestmentAnalyticsGraph({
                 <div className="sketch-cell">
                     <span className="sketch-label">TOTAL INTEREST PROFIT</span>
                     <strong className="sketch-value text-profit">
-                        +{formatINR(overallTotals.totalInterestProfit)}
+                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestProfit || 0).toFixed(3)} useGrouping={true} />
                     </strong>
                     <span className="sketch-sub">
                         Realized: {formatINR(overallTotals.totalInterestPaid)} | Accrued: {formatINR(overallTotals.totalInterestAccrued)}
@@ -380,9 +387,11 @@ export default function InvestmentAnalyticsGraph({
                 <div className="sketch-cell">
                     <span className="sketch-label">TOTAL INTEREST LOSS</span>
                     <strong className={`sketch-value ${overallTotals.totalInterestLoss > 0 ? "text-loss" : "text-safe"}`}>
-                        {overallTotals.totalInterestLoss > 0
-                            ? `-${formatINR(overallTotals.totalInterestLoss)}`
-                            : "₹0 (No Loss)"}
+                        <SplitNumber
+                            prefix={overallTotals.totalInterestLoss > 0 ? "-₹" : "₹"}
+                            value={Number(overallTotals.totalInterestLoss || 0).toFixed(3)}
+                            useGrouping={true}
+                        />
                     </strong>
                     <span className="sketch-sub">
                         {overallTotals.totalInterestLoss > 0 ? "Risk / Uncovered Deficit" : "100% Fully Covered"}

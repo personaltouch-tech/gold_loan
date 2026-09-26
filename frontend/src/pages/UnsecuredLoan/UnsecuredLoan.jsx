@@ -15,7 +15,6 @@ import {
 } from "../../service/unsecuredLoanService";
 import "../Dashboard/Dashboard.css";
 import "./UnsecuredLoan.css";
-
 const EyeIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px', verticalAlign: 'middle' }}>
         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -33,6 +32,8 @@ const EyeOffIcon = () => (
 export default function UnsecuredLoan() {
     const { simulationDate } = useAuth();
     const { t } = useTranslation();
+    const [isUnlocked, setIsUnlocked] = useState(false);
+
 
     const [customers, setCustomers] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
@@ -57,8 +58,10 @@ export default function UnsecuredLoan() {
     };
 
     useEffect(() => {
-        fetchUnsecuredLoans();
-    }, [simulationDate]);
+        if (isUnlocked) {
+            fetchUnsecuredLoans();
+        }
+    }, [simulationDate, isUnlocked]);
 
     const toggleCustomerExpand = (customerId) => {
         setExpandedCustomers(prev => ({
@@ -67,6 +70,19 @@ export default function UnsecuredLoan() {
         }));
     };
 
+    // 🔒 If locked, SecurityPopup checks and asks for password
+    if (!isUnlocked) {
+        return (
+            <SecurityPopup
+                isOpen={true}
+                action="UNSECURED_LOAN_VIEW"
+                title="Unsecured Loan Security"
+                message="Enter security password to view Unsecured Loans."
+                onSuccess={() => setIsUnlocked(true)}
+                onCancel={() => window.history.back()}
+            />
+        );
+    }
     const handleSecuritySuccess = async () => {
         if (!securityTarget) return;
 
@@ -309,14 +325,7 @@ export default function UnsecuredLoan() {
                                                                                     >
                                                                                         Pay Kisht
                                                                                     </button>
-                                                                                    <button
-                                                                                        onClick={() => setSelectedLoanForKisht({ loan, customer: cust, initialPaymentType: "principal" })}
-                                                                                        className="btn-action btn-delete-item"
-                                                                                        style={{ backgroundColor: "#ef4444", color: "#fff", marginRight: "4px" }}
-                                                                                        title="Pay and reduce principal loan amount"
-                                                                                    >
-                                                                                        Pay Loan Amount
-                                                                                    </button>
+
                                                                                 </>
                                                                             )}
                                                                             <button

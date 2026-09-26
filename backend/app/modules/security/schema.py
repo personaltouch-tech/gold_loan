@@ -1,4 +1,6 @@
 from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import date
 
 
 class SecuritySettingUpdate(BaseModel):
@@ -21,6 +23,7 @@ class SecurityVerifyResponse(BaseModel):
 
 class SettingsAccessRequest(BaseModel):
     gold_rate: float = Field(..., gt=0)
+    simulation_date: Optional[date] = None
 
 
 class SettingsAccessResponse(BaseModel):

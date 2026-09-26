@@ -26,8 +26,9 @@ ALLOWED_ACTIONS = {
     "EDIT_UNSECURED_LOAN",
     "DELETE_UNSECURED_LOAN",
     "LOAN_SECURITY_VIEW",
-    "UNSECURE_LOAN",
-    ""
+    "ANALYTICS_VIEW",
+    "RISK_ASSESSMENT_VIEW",
+    "UNSECURED_LOAN_VIEW"
 }
 
 
@@ -173,27 +174,48 @@ def verify_settings_access(
     db: Session,
     data: SettingsAccessRequest
 ):
-    today = date.today()
+    entered_rate = float(data.gold_rate)
 
-    gold_record = (
+    # 1. If simulation_date is passed, check rate for that specific date
+    if data.simulation_date:
+        sim_record = (
+            db.query(GoldRate)
+            .filter(GoldRate.date == data.simulation_date)
+            .first()
+        )
+        if sim_record and abs(float(sim_record.rate_24k) - entered_rate) < 0.01:
+            return {"verified": True}
+
+    # 2. Check for date.today()
+    today = date.today()
+    today_record = (
         db.query(GoldRate)
         .filter(GoldRate.date == today)
         .first()
     )
+    if today_record and abs(float(today_record.rate_24k) - entered_rate) < 0.01:
+        return {"verified": True}
 
-    if not gold_record:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="password is incorrect"
-        )
+    # 3. Check latest recorded GoldRate in the database
+    latest_record = (
+        db.query(GoldRate)
+        .order_by(GoldRate.date.desc())
+        .first()
+    )
+    if latest_record and abs(float(latest_record.rate_24k) - entered_rate) < 0.01:
+        return {"verified": True}
 
-    if float(data.gold_rate) != float(gold_record.rate_24k):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="password is incorrect"
-        )
+    # 4. Check if entered_rate matches ANY gold rate recorded in GoldRate table
+    any_record = (
+        db.query(GoldRate)
+        .filter(GoldRate.rate_24k == entered_rate)
+        .first()
+    )
+    if any_record:
+        return {"verified": True}
 
-    return {
-        "verified": True
-    }    
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="password is incorrect"
+    )    
 

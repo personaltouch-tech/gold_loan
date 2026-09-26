@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 // Change ../.. to ../../.. to reach the src/ folder
 import { useAuth } from "../../context/AuthContext";
 import { createCustomerApi, getLockersApi } from "../../service/customerService";
+import SplitNumber from "../../components/Common/SplitNumber";
 import "./AddCustomer.css";
 
 export default function AddCustomer({ onComplete, isSecureFolder = false }) {
@@ -14,8 +15,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         mobile: "",
         address: "",
         item_name: "",
-        gross_weight: "5.0",
-        stone_weight: "0.0",
+        gross_weight: "5.000",
+        stone_weight: "0.000",
         purity_percentage: "84.0",
         security_percentage: "20.0",
         monthly_interest_rate: "3.0",
@@ -73,9 +74,9 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         const maxLoan = assetValue - securityAmount;
 
         setCalc({
-            assetValue: assetValue.toFixed(2),
-            securityAmount: securityAmount.toFixed(2),
-            suggestedMaxLoan: maxLoan.toFixed(2)
+            assetValue: assetValue.toFixed(3),
+            securityAmount: securityAmount.toFixed(3),
+            suggestedMaxLoan: maxLoan.toFixed(3)
         });
     }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate]);
 
@@ -193,12 +194,12 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
                     <div className="form-group">
                         <label className="form-label">Gross Weight (g)</label>
-                        <input type="number" step="0.01" required className="form-input"
+                        <input type="number" step="0.001" required className="form-input"
                             value={form.gross_weight} onChange={e => setForm({ ...form, gross_weight: e.target.value })} />
                     </div>
                     <div className="form-group">
                         <label className="form-label">Stone Weight (g)</label>
-                        <input type="number" step="0.01" className="form-input"
+                        <input type="number" step="0.001" className="form-input"
                             value={form.stone_weight} onChange={e => setForm({ ...form, stone_weight: e.target.value })} />
                     </div>
                     <div className="form-group">
@@ -216,7 +217,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Purity (%)</label>
-                        <input type="number" step="0.1" required className="form-input"
+                        <input type="number" step="0.01" required className="form-input"
                             value={form.purity_percentage} onChange={e => setForm({ ...form, purity_percentage: e.target.value })} />
                     </div>
                     <div className="form-group">
@@ -240,19 +241,30 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 <div className="calc-preview-box">
                     <div className="calc-row">
                         <span className="calc-label">Net Weight:</span>
-                        <span className="calc-val" style={{ fontWeight: "600" }}>{Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(2)} g</span>
+                        <span className="calc-val" style={{ fontWeight: "600" }}>
+                            <SplitNumber
+                                value={Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(3)}
+                                suffix=" g"
+                            />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Pledge {assetType === "silver" ? "Silver" : "Gold"} Value:</span>
-                        <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>₹{calc.assetValue}</span>
+                        <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>
+                            <SplitNumber prefix="₹" value={calc.assetValue} />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Security Amount ({form.security_percentage}%):</span>
-                        <span className="calc-val calc-security-value">-₹{calc.securityAmount}</span>
+                        <span className="calc-val calc-security-value">
+                            <SplitNumber prefix="-₹" value={calc.securityAmount} />
+                        </span>
                     </div>
                     <div className="calc-row">
                         <span className="calc-label">Suggested Max Loan:</span>
-                        <span className="calc-val calc-suggested-value">₹{calc.suggestedMaxLoan}</span>
+                        <span className="calc-val calc-suggested-value">
+                            <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
+                        </span>
                     </div>
                 </div>
 
@@ -280,6 +292,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         </div>
                         <input
                             type="number"
+                            step="0.001"
                             placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
                             className="form-input form-input-highlight"
                             value={form.actual_loan_amount}

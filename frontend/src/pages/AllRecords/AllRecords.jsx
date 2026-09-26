@@ -235,9 +235,9 @@ export default function AllRecords() {
                                                                     </span>
                                                                 </td>
                                                                 <td className="item-name-cell">{item.item_name}</td>
-                                                                <td>{item.gross_weight}g</td>
-                                                                <td>{item.stone_weight || 0}g</td>
-                                                                <td className="font-semibold">{netW.toFixed(2)}g</td>
+                                                                <td>{Number(item.gross_weight || 0).toFixed(3)}g</td>
+                                                                <td>{Number(item.stone_weight || 0).toFixed(3)}g</td>
+                                                                <td className="font-semibold">{netW.toFixed(3)}g</td>
                                                                 <td>{item.purity_percentage}%</td>
                                                                 <td className="loan-cell">
                                                                     ₹{Number(item.actual_loan_amount || 0).toLocaleString("en-IN")}
