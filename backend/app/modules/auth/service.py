@@ -8,8 +8,13 @@ from app.modules.auth.schema import LoginRequest
 
 
 def login_user(db: Session, data: LoginRequest):
-
+    count = 0
     # 1. Find user
+    if count >= 5:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Too many failed login attempts"
+        )
     user = (
         db.query(User)
         .filter(
@@ -20,6 +25,7 @@ def login_user(db: Session, data: LoginRequest):
 
     # 2. User not found
     if not user:
+        count = count + 1
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials"

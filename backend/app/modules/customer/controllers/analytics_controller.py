@@ -3,11 +3,11 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.modules.customer import models
+from app.modules.unsecured_loan.model import UnsecuredLoans, nested_kisht
 from app.modules.auth.models import GoldRate
 from app.calculations.gold_calc import calculate_gold_loan
 from app.calculations.silver_calc import calculate_silver_loan
-from app.calculations.loan_calc import calculate_loan_interest
-
+from app.calculations.loan_calc import calculate_loan_interest  
 
 def actual_gold_value_calculation(gross_weight: float, stone_weight: float, purity_percentage: float, current_matel_value: float):
     product_weight = gross_weight - stone_weight
@@ -41,10 +41,20 @@ def calculate_risk(db: Session, today_date: date | None = None):
     risky_silver_item = db.query(models.SilverItem).filter(
         models.SilverItem.buy_silver_rate >= today_silver_value, models.SilverItem.is_active == True
     ).all()
-    
+    risky_unsecured_item = db.query(UnsecuredLoans).filter(
+        UnsecuredLoans.is_active == True
+    ).all()
+    for r in risky_unsecured_item:
+        print(r.loan_amount)
+        total_months = (today_date.year - r.pledge_date.year) * 12 + (today_date.month - r.pledge_date.month)
+        if total_months == 0:
+            total_months = 1
+        interest_value = r.loan_amount * (r.monthly_interest_rate / 100)
+        if total_months > 1 and interest_value >= 0:
+            pass
     original_risky_gold_item = []
     original_risky_silver_item = []
-    
+    original_risky_unsecured_item = []
     for r in risky_gold_item:
         calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
         calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date, today_date=today_date)
