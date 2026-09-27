@@ -37,7 +37,8 @@ app = FastAPI(title="Gold Loan Risk Management API", redirect_slashes=False)
 # Allow any port on localhost / 127.0.0.1
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?|https://gold-loan-risk-management-production\.up\.railway\.app",
+    allow_origins=["https://gold-loan-risk-management.vercel.app"],
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
