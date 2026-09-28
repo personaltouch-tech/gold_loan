@@ -347,15 +347,7 @@ export default function InvestmentAnalyticsGraph({
                     <strong className="sketch-value text-accent">
                         <SplitNumber prefix="₹" value={Number(overallTotals.totalCollateralValue || 0).toFixed(3)} useGrouping={true} />
                     </strong>
-                    <span className="sketch-sub">
-                        {isGold
-                            ? `${(overallTotals.totalPureWeight || 0).toFixed(3)}g Pure Gold`
-                            : isSilver
-                                ? (overallTotals.totalPureWeight || 0) >= 1000
-                                    ? `${((overallTotals.totalPureWeight || 0) / 1000).toFixed(3)}kg Pure Silver`
-                                    : `${(overallTotals.totalPureWeight || 0).toFixed(3)}g Pure Silver`
-                                : "Combined Collateral Value"}
-                    </span>
+
                 </div>
 
                 <div className="sketch-divider"></div>
