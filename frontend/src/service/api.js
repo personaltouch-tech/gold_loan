@@ -11,10 +11,17 @@ const API = axios.create({
 //     headers: { "Content-Type": "application/json" },
 // });
 
+// const API = axios.create({
+//     baseURL: "http://localhost:8000",  // local dev
+//     headers: { "Content-Type": "application/json" },
+// });
+
 export const loginApi = async (credentials) => {
     const response = await API.post("/auth/login", credentials);
     return response.data;
 };
+
+
 
 export const verifyUserPasswordApi = async (username, password) => {
     const response = await API.post("/auth/verify-password", { username, password });
@@ -25,5 +32,5 @@ export const updateRatesApi = async (data) => {
     const response = await API.post("/auth/update-rates", data);
     return response.data;
 };
-
+//add 
 export default API;
