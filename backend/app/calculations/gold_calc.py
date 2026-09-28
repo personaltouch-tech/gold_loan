@@ -20,20 +20,12 @@ def calculate_gold_loan(
     if pledge_date is None:
         pledge_date = today_date
 
-# Calculate days & calendar months (Handles 28, 29, 30, and 31-day months)
+    # Calculate days elapsed, 15-day minimum effective days, and completed months breakdown
     days_elapsed = max(0, (today_date - pledge_date).days)
-    
-    if today_date <= pledge_date:
-        elapsed_months = 1
-    else:
-        # Calculate raw calendar month difference
-        months_diff = (today_date.year - pledge_date.year) * 12 + (today_date.month - pledge_date.month)
-        
-        # If today's day of the month has passed the pledge day, enter the next month cycle
-        if today_date.day > pledge_date.day:
-            months_diff += 1
-            
-        elapsed_months = max(1, months_diff)
+    effective_days = max(15, days_elapsed)
+    completed_months = days_elapsed // 30
+    remaining_days = days_elapsed % 30
+    elapsed_months = round(effective_days / 30.0, 2)
 
     # Price Per Gram & Pure Gold Value (at purchase/pledge time)
     buy_price_per_gram = buy_gold_rate / 10.0
@@ -50,9 +42,10 @@ def calculate_gold_loan(
     max_loan_amount = round(pledge_gold_value - security_amount, 2)
     loan_amount = actual_loan_amount if actual_loan_amount is not None else max_loan_amount
 
-    # Dynamic Interest & Recoverable Amount (Loan + Total Interest)
+    # Day-wise Interest & Recoverable Amount (Min 15 days, then exact day-wise)
     monthly_interest = round(loan_amount * (monthly_interest_rate / 100.0), 2)
-    total_accumulated_interest = round(monthly_interest * elapsed_months, 2)
+    daily_interest = round((loan_amount * (monthly_interest_rate / 100.0)) / 30.0, 2)
+    total_accumulated_interest = round(loan_amount * (monthly_interest_rate / 100.0) * (effective_days / 30.0), 2)
     recoverable_amount = round(loan_amount + total_accumulated_interest, 2)
 
     # Difference between today's market value and total debt
@@ -82,8 +75,12 @@ def calculate_gold_loan(
         "security_amount": security_amount,
         "max_loan_amount": max_loan_amount,
         "loan_amount": loan_amount,
+        "days_elapsed": days_elapsed,
+        "effective_days": effective_days,
+        "completed_months": completed_months,
+        "remaining_days": remaining_days,
         "elapsed_months": elapsed_months,
-        "days_elapsed": max(0, days_elapsed),
+        "daily_interest": daily_interest,
         "monthly_interest": monthly_interest,
         "total_interest": total_accumulated_interest,
         "recoverable_amount": recoverable_amount,

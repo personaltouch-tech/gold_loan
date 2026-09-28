@@ -287,7 +287,11 @@ export default function UnsecuredLoan() {
                                                                         <td>{loan.monthly_interest_rate}% / mo</td>
                                                                         <td className="pledge-date-cell">{loan.pledge_date || "N/A"}</td>
                                                                         <td className="duration-tag font-bold text-blue-600">
-                                                                            Month {loan.total_months || 0}
+                                                                            {(loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
+                                                                                ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
+                                                                                : (loan.days_elapsed || 0) <= 15
+                                                                                    ? `${loan.days_elapsed || 0}d (Min 15d)`
+                                                                                    : `${loan.days_elapsed || 0}d`}
                                                                         </td>
                                                                         <td className="interest-cell">
                                                                             ₹{Math.round(loan.total_interest || 0).toLocaleString("en-IN")}

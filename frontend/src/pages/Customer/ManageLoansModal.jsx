@@ -408,7 +408,13 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                                     <td style={{ color: "#d4af37", fontWeight: "600" }}>{loan.interest_rate}%</td>
                                                     <td>{loan.start_date}</td>
                                                     <td style={{ color: "#94a3b8" }}>
-                                                        {loan.status === "OPEN" ? `${loan.elapsed_months}mo (${loan.days_elapsed}d)` : "-"}
+                                                        {loan.status === "OPEN"
+                                                            ? ((loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
+                                                                ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
+                                                                : (loan.days_elapsed || 0) <= 15
+                                                                    ? `${loan.days_elapsed || 0}d (Min 15d)`
+                                                                    : `${loan.days_elapsed || 0}d`)
+                                                            : "-"}
                                                     </td>
                                                     <td style={{ color: "#f59e0b", fontWeight: "600" }}>₹{loan.total_interest.toLocaleString("en-IN")}</td>
                                                     <td style={{ fontWeight: "700", color: loan.recoverable_amount > 0 ? "#ef4444" : "#10b981" }}>

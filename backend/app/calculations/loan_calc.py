@@ -28,21 +28,10 @@ def calculate_loan_interest(
         (today_date - start_date).days
     )
 
-    if today_date <= start_date:
-        elapsed_months = 1
-    else:
-        months_diff = (
-            (today_date.year - start_date.year) * 12
-            + (today_date.month - start_date.month)
-        )
-
-        if today_date.day > start_date.day:
-            months_diff += 1
-
-        elapsed_months = max(
-            1,
-            months_diff
-        )
+    effective_days = max(15, days_elapsed)
+    completed_months = days_elapsed // 30
+    remaining_days = days_elapsed % 30
+    elapsed_months = round(effective_days / 30.0, 2)
 
     monthly_interest = round(
         outstanding_principal *
@@ -50,9 +39,15 @@ def calculate_loan_interest(
         2
     )
 
+    daily_interest = round(
+        (outstanding_principal * (interest_rate / 100.0)) / 30.0,
+        2
+    )
+
     total_interest = round(
-        monthly_interest *
-        elapsed_months,
+        outstanding_principal *
+        (interest_rate / 100.0) *
+        (effective_days / 30.0),
         2
     )
 
@@ -67,7 +62,11 @@ def calculate_loan_interest(
         "start_date": start_date,
         "today_date": today_date,
         "days_elapsed": days_elapsed,
+        "effective_days": effective_days,
+        "completed_months": completed_months,
+        "remaining_days": remaining_days,
         "elapsed_months": elapsed_months,
+        "daily_interest": daily_interest,
         "monthly_interest": monthly_interest,
         "total_interest": total_interest,
         "recoverable_amount": recoverable_amount

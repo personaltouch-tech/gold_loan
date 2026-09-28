@@ -126,10 +126,13 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "pledge_date": pledge_dt.strftime("%Y-%m-%d") if pledge_dt else None,
                 "today_date": today_date.strftime("%Y-%m-%d") if today_date else None,
                 "is_privet": loan.is_privet,
+                "days_elapsed": calc["days_elapsed"] if calc else 0,
+                "completed_months": calc["completed_months"] if calc else 0,
+                "remaining_days": calc["remaining_days"] if calc else 0,
                 "total_months": calc["total_months"] if calc else 0,
-                "total_interest": net_interest,
-                "total_payable_amount": total_payable,
-                "remaining_amount": remaining_amount,
+                "total_interest": calc["total_interest"] if calc else 0,
+                "total_payable_amount": calc["total_payable_amount"] if calc else 0,
+                "remaining_amount": calc["remaining_amount"] if calc else 0,
                 "is_completed": loan.is_completed,
                 "kisht_history": kisht_history
             })

@@ -466,7 +466,11 @@ export default function Dashboard() {
                                                                     </span>
                                                                 ) : (
                                                                     <span className="duration-tag font-bold text-blue-600">
-                                                                        Month {item.calculations?.elapsed_months || 1} continue
+                                                                        {(item.calculations?.completed_months > 0 || (item.calculations?.days_elapsed || 0) >= 30)
+                                                                            ? `${item.calculations?.completed_months ?? Math.floor((item.calculations?.days_elapsed || 0) / 30)}m ${item.calculations?.remaining_days ?? ((item.calculations?.days_elapsed || 0) % 30)}d (${item.calculations?.days_elapsed || 0}d)`
+                                                                            : (item.calculations?.days_elapsed || 0) <= 15
+                                                                                ? `${item.calculations?.days_elapsed || 0}d (Min 15d)`
+                                                                                : `${item.calculations?.days_elapsed || 0}d`}
                                                                     </span>
                                                                 )}
                                                             </td>

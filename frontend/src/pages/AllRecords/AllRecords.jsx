@@ -246,7 +246,11 @@ export default function AllRecords() {
                                                                 <td className="interest-cell">₹{Number(calc.monthly_interest || 0).toLocaleString("en-IN")}</td>
                                                                 <td>
                                                                     <span className="elapsed-time-text">
-                                                                        {calc.elapsed_months || 0}m {calc.days_elapsed || 0}d
+                                                                        {(calc.completed_months > 0 || (calc.days_elapsed || 0) >= 30)
+                                                                            ? `${calc.completed_months ?? Math.floor((calc.days_elapsed || 0) / 30)}m ${calc.remaining_days ?? ((calc.days_elapsed || 0) % 30)}d (${calc.days_elapsed || 0}d)`
+                                                                            : (calc.days_elapsed || 0) <= 15
+                                                                                ? `${calc.days_elapsed || 0}d (Min 15d)`
+                                                                                : `${calc.days_elapsed || 0}d`}
                                                                     </span>
                                                                 </td>
                                                                 <td className="recoverable-cell font-bold highlight-green">
