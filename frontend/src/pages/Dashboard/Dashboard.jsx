@@ -338,7 +338,7 @@ export default function Dashboard() {
                                             {t("dashboard.riskAlert")}
                                         </span>
                                     ) : cust.totals?.total_loan === 0 ? (
-                                        <span style={{ backgroundColor: "#065f46", color: "#6ee7b7", padding: "4px 10px", borderRadius: "8px", fontSize: "0.8rem", fontWeight: "600" }}>
+                                        <span className="settled-loans-badge">
                                             ✓ All Loans Settled
                                         </span>
                                     ) : null}

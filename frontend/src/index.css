@@ -1,6 +1,9 @@
 :root {
-  --bg-main: #080f0d;
-  --text-main: #f3f6f5;
+  --bg-main: #060606;
+  --text-main: #f4f4f5;
+  --gold-primary: #d4af37;
+  --gold-light: #f0cf65;
+  --gold-dark: #8e6c10;
 }
 
 [data-theme="light"] {

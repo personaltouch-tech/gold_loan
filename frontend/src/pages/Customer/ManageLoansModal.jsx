@@ -6,6 +6,8 @@ import {
     makeLoanPaymentApi,
     updateLoanApi
 } from "../../service/customerService";
+import { sanitizeDecimal } from "../../utils/validation";
+import SplitNumber from "../../components/Common/SplitNumber";
 import "./ManageLoansModal.css";
 
 export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode }) {
@@ -273,17 +275,23 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                             {item.item_type === "silver" ? "Silver Item" : "Gold Item"}
                         </span>
                     </h2>
+                    <p className="manage-loans-desc">
+                        Pledge Account & Sub-Loan (Kist) Stack Ledger
+                    </p>
                 </div>
+                <button type="button" className="modal-top-close-btn" onClick={onClose} title="Close">
+                    &times;
+                </button>
             </div>
 
-            {/* Spaced Navigation Tabs */}
+            {/* Navigation Tabs */}
             <div className="manage-loans-tabs">
                 <button
                     type="button"
                     className={`tab-btn ${activeTab === "view" ? "active" : ""}`}
                     onClick={() => { setActiveTab("view"); setActionError(null); setActionSuccess(null); }}
                 >
-                    📊 View Loan Stack
+                    View Loan Stack
                 </button>
                 <button
                     type="button"
@@ -298,7 +306,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                     disabled={isClosed || availableAmount <= 0}
                     title={isClosed ? "Loan is closed. Cannot add new kist." : availableAmount <= 0 ? "No available limit for kist" : "Add Kist / Child Loan"}
                 >
-                    ➕ Borrow Additional (Kist) {isClosed ? "(Closed)" : ""}
+                    + Borrow Additional (Kist) {isClosed ? "(Closed)" : ""}
                 </button>
                 <button
                     type="button"
@@ -313,80 +321,109 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                     disabled={totalOutstanding <= 0}
                     title={totalOutstanding <= 0 ? "Loan is already fully repaid" : "Make Repayment"}
                 >
-                    💰 Repay / Payment {totalOutstanding <= 0 ? "(Paid)" : ""}
+                    Repay / Payment {totalOutstanding <= 0 ? "(Paid)" : ""}
                 </button>
                 {activeTab === "edit" && (
                     <button type="button" className="tab-btn active">
-                        ✏️ Edit Loan Account
+                        Edit Loan Account
                     </button>
                 )}
             </div>
 
             {/* Error notifications */}
             {error && (
-                <div style={{ backgroundColor: "rgba(239, 68, 68, 0.15)", border: "1px solid #ef4444", borderRadius: "8px", padding: "14px", color: "#fca5a5", marginBottom: "20px" }}>
+                <div className="loan-notify-box notify-error">
                     ⚠️ {error}
                 </div>
             )}
 
             {actionError && (
-                <div style={{ backgroundColor: "rgba(239, 68, 68, 0.15)", border: "1px solid #ef4444", borderRadius: "8px", padding: "14px", color: "#fca5a5", marginBottom: "20px" }}>
+                <div className="loan-notify-box notify-error">
                     ⚠️ {actionError}
                 </div>
             )}
 
             {actionSuccess && (
-                <div style={{ backgroundColor: "rgba(16, 185, 129, 0.15)", border: "1px solid #10b981", borderRadius: "8px", padding: "14px", color: "#a7f3d0", marginBottom: "20px" }}>
+                <div className="loan-notify-box notify-success">
                     ✓ {actionSuccess}
                 </div>
             )}
 
             {loading ? (
                 <div style={{ display: "flex", justifyContent: "center", padding: "50px" }}>
-                    <span style={{ fontSize: "1.1rem", color: "#d4af37" }}>Loading loan portfolio data...</span>
+                    <span style={{ fontSize: "0.95rem", color: "#c5a059" }}>Loading loan portfolio data...</span>
                 </div>
             ) : (
                 <>
                     {/* VIEW TAB */}
                     {activeTab === "view" && loanStack && (
                         <div>
-                            {/* Summary Metrics with Field-based Color Coding */}
+                            {/* 2x2 Compact Summary Grid */}
                             <div className="summary-cards-grid">
-                                <div className="summary-card principal">
-                                    <span className="summary-card-label">Total Principal Given</span>
-                                    <span className="summary-card-value blue">₹{loanStack.total_principal.toLocaleString("en-IN")}</span>
+                                {/* Row 1 - Col 1: Total Loan Given */}
+                                <div className="summary-card card-principal">
+                                    <div className="summary-card-header">
+                                        <span className="summary-card-label">Total Loan Given</span>
+                                        <span className="summary-card-badge badge-neutral">Given</span>
+                                    </div>
+                                    <div className="summary-card-value val-neutral">
+                                        <SplitNumber prefix="₹" value={Number(loanStack.total_principal || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
+                                    </div>
+                                    <span className="summary-card-sub">Total Disbursed Amount</span>
                                 </div>
-                                <div className={`summary-card ${loanStack.total_outstanding > 0 ? "outstanding-pending" : "payable-settled"}`}>
-                                    <span className="summary-card-label">Outstanding Principal (Debt)</span>
-                                    <span className={`summary-card-value ${loanStack.total_outstanding > 0 ? "red" : "green"}`}>
-                                        ₹{loanStack.total_outstanding.toLocaleString("en-IN")}
-                                    </span>
+
+                                {/* Row 1 - Col 2: Remaining Loan Amount */}
+                                <div className="summary-card card-outstanding">
+                                    <div className="summary-card-header">
+                                        <span className="summary-card-label">Remaining Loan Amount</span>
+                                        <span className={`summary-card-badge ${loanStack.total_outstanding > 0 ? "badge-pending" : "badge-settled"}`}>
+                                            {loanStack.total_outstanding > 0 ? "Remaining" : "Paid"}
+                                        </span>
+                                    </div>
+                                    <div className="summary-card-value val-neutral">
+                                        <SplitNumber prefix="₹" value={Number(loanStack.total_outstanding || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
+                                    </div>
+                                    <span className="summary-card-sub">Remaining Principal</span>
                                 </div>
-                                <div className="summary-card interest">
-                                    <span className="summary-card-label">Accrued Interest Dues</span>
-                                    <span className="summary-card-value amber">₹{loanStack.total_interest.toLocaleString("en-IN")}</span>
+
+                                {/* Row 2 - Col 1: Total Interest Due */}
+                                <div className="summary-card card-interest">
+                                    <div className="summary-card-header">
+                                        <span className="summary-card-label">Total Interest Due</span>
+                                        <span className="summary-card-badge badge-amber">Interest</span>
+                                    </div>
+                                    <div className="summary-card-value val-neutral">
+                                        <SplitNumber prefix="₹" value={Number(loanStack.total_interest || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
+                                    </div>
+                                    <span className="summary-card-sub">Unpaid Interest Amount</span>
                                 </div>
-                                <div className={`summary-card ${loanStack.total_payable > 0 ? "payable-pending" : "payable-settled"}`}>
-                                    <span className="summary-card-label">Final Total Outstanding</span>
-                                    <span className={`summary-card-value ${loanStack.total_payable > 0 ? "red" : "green"}`}>
-                                        ₹{loanStack.total_payable.toLocaleString("en-IN")}
-                                    </span>
+
+                                {/* Row 2 - Col 2: HIGHLIGHTED Final Amount Card */}
+                                <div className="summary-card card-total-highlight">
+                                    <div className="summary-card-header">
+                                        <span className="summary-card-label highlight-label">Final Amount</span>
+                                        <span className="summary-card-badge badge-gold">Total Due</span>
+                                    </div>
+                                    <div className="summary-card-value val-highlight">
+                                        <SplitNumber prefix="₹" value={Number(loanStack.total_payable || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
+                                    </div>
+                                    <span className="summary-card-sub" style={{ color: "#a1a1aa" }}>Loan + Interest Total</span>
                                 </div>
                             </div>
 
-                            {/* Loans Table */}
+                            {/* Loans Table (One View - Zero Side Scroll) */}
                             <div className="table-container-card">
                                 <table className="loan-stack-table">
                                     <thead>
                                         <tr>
                                             <th>Type / Seq</th>
-                                            <th>Principal</th>
-                                            <th>Outstanding</th>
+                                            <th>Loan Given</th>
+                                            <th>Remaining</th>
                                             <th>Rate</th>
                                             <th>Start Date</th>
                                             <th>Elapsed</th>
                                             <th>Interest</th>
-                                            <th>Total Payable</th>
+                                            <th>Final Amount</th>
                                             <th>Status</th>
                                             <th style={{ textAlign: "center" }}>Actions</th>
                                         </tr>
@@ -401,13 +438,15 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                                             {loan.loan_type} {loan.sequence_no > 0 ? `#${loan.sequence_no}` : ""}
                                                         </span>
                                                     </td>
-                                                    <td style={{ fontWeight: "600" }}>₹{loan.principal_amount.toLocaleString("en-IN")}</td>
-                                                    <td style={{ fontWeight: "700", color: loan.outstanding_principal > 0 ? "#ef4444" : "#10b981" }}>
+                                                    <td className="cell-num">
+                                                        ₹{loan.principal_amount.toLocaleString("en-IN")}
+                                                    </td>
+                                                    <td className="cell-num">
                                                         ₹{loan.outstanding_principal.toLocaleString("en-IN")}
                                                     </td>
-                                                    <td style={{ color: "#d4af37", fontWeight: "600" }}>{loan.interest_rate}%</td>
-                                                    <td>{loan.start_date}</td>
-                                                    <td style={{ color: "#94a3b8" }}>
+                                                    <td className="cell-gold">{loan.interest_rate}%</td>
+                                                    <td className="cell-muted">{loan.start_date}</td>
+                                                    <td className="cell-muted-sm">
                                                         {loan.status === "OPEN"
                                                             ? ((loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
                                                                 ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
@@ -416,13 +455,16 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                                                     : `${loan.days_elapsed || 0}d`)
                                                             : "-"}
                                                     </td>
-                                                    <td style={{ color: "#f59e0b", fontWeight: "600" }}>₹{loan.total_interest.toLocaleString("en-IN")}</td>
-                                                    <td style={{ fontWeight: "700", color: loan.recoverable_amount > 0 ? "#ef4444" : "#10b981" }}>
-                                                        ₹{loan.recoverable_amount.toLocaleString("en-IN")}
+                                                    <td className="cell-num">
+                                                        ₹{loan.total_interest.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    </td>
+                                                    <td className="cell-num cell-payable">
+                                                        ₹{loan.recoverable_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </td>
                                                     <td>
                                                         <span className={`status-pill ${isLoanClosed ? "paid-closed" : "pending-open"}`}>
-                                                            {isLoanClosed ? "🟢 PAID" : "🔴 PENDING"}
+                                                            <span className="status-dot"></span>
+                                                            {isLoanClosed ? "PAID" : "PENDING"}
                                                         </span>
                                                     </td>
                                                     <td style={{ textAlign: "center" }}>
@@ -434,18 +476,10 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleStartEdit(loan)}
-                                                                style={{
-                                                                    background: "rgba(212, 175, 55, 0.15)",
-                                                                    border: "1px solid rgba(212, 175, 55, 0.3)",
-                                                                    color: "#d4af37",
-                                                                    borderRadius: "6px",
-                                                                    cursor: "pointer",
-                                                                    fontSize: "0.85rem",
-                                                                    padding: "4px 8px"
-                                                                }}
+                                                                className="btn-table-edit"
                                                                 title="Edit Loan Details"
                                                             >
-                                                                ✏️ Edit
+                                                                Edit
                                                             </button>
                                                         )}
                                                     </td>
@@ -462,23 +496,23 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                     {activeTab === "add" && loanStack && (
                         <form onSubmit={handleAddKist} className="manage-form-card">
                             <h3 className="form-header-title kist">
-                                ➕ Borrow Additional Amount (Kist / Child Loan)
+                                Borrow Additional Amount (Kist / Child Loan)
                             </h3>
 
                             {/* Loan Limits Info Banner */}
-                            <div className="info-banner" style={{ borderLeft: "4px solid #d4af37" }}>
+                            <div className="info-banner" style={{ borderLeft: "4px solid #c5a059" }}>
                                 <div className="info-banner-row">
                                     <span>Maximum Eligible Loan Limit:</span>
-                                    <strong style={{ color: "#10b981" }}>₹{loanStack.max_eligible_loan.toLocaleString("en-IN")}</strong>
+                                    <strong style={{ color: "#ffffff" }}>₹{loanStack.max_eligible_loan.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <div className="info-banner-row">
-                                    <span>Current Outstanding Debt:</span>
-                                    <strong style={{ color: "#ef4444" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
+                                    <span>Remaining Loan Amount:</span>
+                                    <strong style={{ color: "#ffffff" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <hr style={{ borderColor: "rgba(255,255,255,0.08)", margin: "4px 0" }} />
                                 <div className="info-banner-row">
-                                    <span style={{ fontWeight: "700" }}>Available Additional Loan Limit:</span>
-                                    <strong style={{ color: "#d4af37", fontSize: "1.1rem" }}>₹{loanStack.available_amount.toLocaleString("en-IN")}</strong>
+                                    <span style={{ fontWeight: "700" }}>Available Additional Limit:</span>
+                                    <strong style={{ color: "#c5a059", fontSize: "1.05rem" }}>₹{loanStack.available_amount.toLocaleString("en-IN")}</strong>
                                 </div>
                             </div>
 
@@ -486,11 +520,11 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                 <div className="form-group-custom">
                                     <label className="form-label-custom">Additional Amount (₹)</label>
                                     <input
-                                        type="number"
-                                        step="0.01"
+                                        type="text"
+                                        inputMode="decimal"
                                         placeholder="e.g. 20000"
                                         value={kistAmount}
-                                        onChange={(e) => setKistAmount(e.target.value)}
+                                        onChange={(e) => setKistAmount(sanitizeDecimal(e.target.value, 2))}
                                         className="form-input-custom"
                                         required
                                     />
@@ -498,11 +532,11 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                 <div className="form-group-custom">
                                     <label className="form-label-custom">Monthly Interest Rate (%)</label>
                                     <input
-                                        type="number"
-                                        step="0.1"
+                                        type="text"
+                                        inputMode="decimal"
                                         placeholder="2.0"
                                         value={kistRate}
-                                        onChange={(e) => setKistRate(e.target.value)}
+                                        onChange={(e) => setKistRate(sanitizeDecimal(e.target.value, 2))}
                                         className="form-input-custom"
                                         required
                                     />
@@ -541,25 +575,25 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
 
                     {/* REPAY TAB */}
                     {activeTab === "pay" && loanStack && (
-                        <form onSubmit={handlePayment} className="manage-form-card">
+                        <form onSubmit={handlePayment} className="manage-form-card" noValidate>
                             <h3 className="form-header-title repay">
-                                💰 Make Loan Repayment
+                                Make Loan Repayment
                             </h3>
 
                             {/* Outstanding Debt Info Banner */}
                             <div className="info-banner" style={{ borderLeft: "4px solid #ef4444" }}>
                                 <div className="info-banner-row">
-                                    <span>Accrued Interest Dues (Interest to clear first):</span>
-                                    <strong style={{ color: "#f59e0b" }}>₹{loanStack.total_interest.toLocaleString("en-IN")}</strong>
+                                    <span>Total Interest Due (To clear first):</span>
+                                    <strong style={{ color: "#ffffff" }}>₹{loanStack.total_interest.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <div className="info-banner-row">
-                                    <span>Outstanding Principal:</span>
-                                    <strong style={{ color: "#ef4444" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
+                                    <span>Remaining Loan Amount:</span>
+                                    <strong style={{ color: "#ffffff" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <hr style={{ borderColor: "rgba(255,255,255,0.08)", margin: "4px 0" }} />
                                 <div className="info-banner-row">
-                                    <span style={{ fontWeight: "700" }}>Total Outstanding Payable:</span>
-                                    <strong style={{ color: "#ef4444", fontSize: "1.1rem" }}>₹{loanStack.total_payable.toLocaleString("en-IN")}</strong>
+                                    <span style={{ fontWeight: "700" }}>Final Amount Payable:</span>
+                                    <strong style={{ color: "#ef4444", fontSize: "1.12rem", fontWeight: "800" }}>₹{loanStack.total_payable.toLocaleString("en-IN")}</strong>
                                 </div>
                             </div>
 
@@ -567,11 +601,11 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                 <div className="form-group-custom">
                                     <label className="form-label-custom">Amount to Pay (₹)</label>
                                     <input
-                                        type="number"
-                                        step="0.01"
+                                        type="text"
+                                        inputMode="decimal"
                                         placeholder={`Min: ₹${loanStack.total_interest}`}
                                         value={payAmount}
-                                        onChange={(e) => setPayAmount(e.target.value)}
+                                        onChange={(e) => setPayAmount(sanitizeDecimal(e.target.value, 2))}
                                         className="form-input-custom"
                                         required
                                     />
@@ -612,19 +646,19 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
 
                     {/* EDIT TAB */}
                     {activeTab === "edit" && editingLoan && (
-                        <form onSubmit={handleUpdateLoan} className="manage-form-card">
+                        <form onSubmit={handleUpdateLoan} className="manage-form-card" noValidate>
                             <h3 className="form-header-title edit">
-                                ✏️ Edit Loan Account: {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
+                                Edit Loan Account: {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
                             </h3>
 
                             <div className="form-grid-2">
                                 <div className="form-group-custom">
                                     <label className="form-label-custom">Principal Amount (₹)</label>
                                     <input
-                                        type="number"
-                                        step="0.01"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={editPrincipal}
-                                        onChange={(e) => setEditPrincipal(e.target.value)}
+                                        onChange={(e) => setEditPrincipal(sanitizeDecimal(e.target.value, 2))}
                                         className="form-input-custom"
                                         required
                                     />
@@ -632,10 +666,10 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                 <div className="form-group-custom">
                                     <label className="form-label-custom">Outstanding Principal (₹)</label>
                                     <input
-                                        type="number"
-                                        step="0.01"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={editOutstanding}
-                                        onChange={(e) => setEditOutstanding(e.target.value)}
+                                        onChange={(e) => setEditOutstanding(sanitizeDecimal(e.target.value, 2))}
                                         className="form-input-custom"
                                         required
                                     />
@@ -646,10 +680,10 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                 <div className="form-group-custom">
                                     <label className="form-label-custom">Interest Rate (%)</label>
                                     <input
-                                        type="number"
-                                        step="0.1"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={editRate}
-                                        onChange={(e) => setEditRate(e.target.value)}
+                                        onChange={(e) => setEditRate(sanitizeDecimal(e.target.value, 2))}
                                         className="form-input-custom"
                                         required
                                     />

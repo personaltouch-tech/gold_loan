@@ -1,5 +1,15 @@
 import React, { useState } from "react";
 import { createUnsecuredLoanApi } from "../../service/unsecuredLoanService";
+import {
+    sanitizeCustomerName,
+    sanitizeMobile,
+    sanitizeAddress,
+    sanitizeDecimal,
+    validateCustomerName,
+    validateMobileNumber,
+    validateAddress,
+    validateInterestRate
+} from "../../utils/validation";
 
 export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
     const todayStr = new Date().toISOString().split("T")[0];
@@ -15,40 +25,63 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [fieldErrors, setFieldErrors] = useState({});
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+    const handleNameChange = (e) => {
+        const clean = sanitizeCustomerName(e.target.value);
+        setFormData(prev => ({ ...prev, customer_name: clean }));
+    };
+
+    const handleMobileChange = (e) => {
+        const clean = sanitizeMobile(e.target.value);
+        setFormData(prev => ({ ...prev, customer_mobile_number: clean }));
+    };
+
+    const handleAddressChange = (e) => {
+        const clean = sanitizeAddress(e.target.value);
+        setFormData(prev => ({ ...prev, customer_address: clean }));
+    };
+
+    const handleDecimalChange = (field, maxDecimals = 2) => (e) => {
+        const clean = sanitizeDecimal(e.target.value, maxDecimals);
+        setFormData(prev => ({ ...prev, [field]: clean }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
+        const errs = {};
 
-        if (!formData.customer_name || !formData.customer_mobile_number || !formData.customer_address) {
-            setError("Please fill out all customer details.");
-            return;
+        const nameErr = validateCustomerName(formData.customer_name);
+        if (nameErr) errs.customer_name = nameErr;
+
+        const mobileErr = validateMobileNumber(formData.customer_mobile_number);
+        if (mobileErr) errs.customer_mobile_number = mobileErr;
+
+        const addrErr = validateAddress(formData.customer_address);
+        if (addrErr) errs.customer_address = addrErr;
+
+        const loan = parseFloat(formData.loan_amount);
+        if (!formData.loan_amount || isNaN(loan) || loan <= 0) {
+            errs.loan_amount = "Loan amount must be greater than 0.";
         }
 
-        if (!formData.loan_amount || parseFloat(formData.loan_amount) <= 0) {
-            setError("Loan amount must be greater than 0.");
-            return;
-        }
+        const rateErr = validateInterestRate(formData.monthly_interest_rate);
+        if (rateErr) errs.monthly_interest_rate = rateErr;
 
-        if (formData.monthly_interest_rate === "" || parseFloat(formData.monthly_interest_rate) < 0) {
-            setError("Please enter a valid monthly interest rate.");
+        setFieldErrors(errs);
+
+        if (Object.keys(errs).length > 0) {
+            setError(Object.values(errs)[0]);
             return;
         }
 
         try {
             setLoading(true);
             const payload = {
-                customer_name: formData.customer_name,
-                customer_mobile_number: formData.customer_mobile_number,
-                customer_address: formData.customer_address,
+                customer_name: formData.customer_name.trim(),
+                customer_mobile_number: formData.customer_mobile_number.trim(),
+                customer_address: formData.customer_address.trim(),
                 loan_amount: parseFloat(formData.loan_amount),
                 monthly_interest_rate: parseFloat(formData.monthly_interest_rate),
                 pledge_date: formData.pledge_date,
@@ -82,36 +115,43 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="unsecured-form">
+            <form onSubmit={handleSubmit} className="unsecured-form" noValidate>
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Customer Name *
+                            Customer Name * (Letters only)
                         </label>
                         <input
                             type="text"
                             name="customer_name"
                             value={formData.customer_name}
-                            onChange={handleChange}
+                            onChange={handleNameChange}
                             placeholder="e.g. Ramesh Kumar"
                             required
-                            className="unsecured-form-input"
+                            className={`unsecured-form-input ${fieldErrors.customer_name ? "form-input-error" : ""}`}
                         />
+                        {fieldErrors.customer_name && (
+                            <span className="form-error-text">⚠️ {fieldErrors.customer_name}</span>
+                        )}
                     </div>
 
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Mobile Number *
+                            Mobile Number * ({formData.customer_mobile_number.length}/10 digits)
                         </label>
                         <input
-                            type="number"
+                            type="tel"
+                            maxLength={10}
                             name="customer_mobile_number"
                             value={formData.customer_mobile_number}
-                            onChange={handleChange}
+                            onChange={handleMobileChange}
                             placeholder="e.g. 9876543210"
                             required
-                            className="unsecured-form-input"
+                            className={`unsecured-form-input ${fieldErrors.customer_mobile_number ? "form-input-error" : ""}`}
                         />
+                        {fieldErrors.customer_mobile_number && (
+                            <span className="form-error-text">⚠️ {fieldErrors.customer_mobile_number}</span>
+                        )}
                     </div>
                 </div>
 
@@ -123,11 +163,14 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                         type="text"
                         name="customer_address"
                         value={formData.customer_address}
-                        onChange={handleChange}
+                        onChange={handleAddressChange}
                         placeholder="e.g. Main Market, City"
                         required
-                        className="unsecured-form-input"
+                        className={`unsecured-form-input ${fieldErrors.customer_address ? "form-input-error" : ""}`}
                     />
+                    {fieldErrors.customer_address && (
+                        <span className="form-error-text">⚠️ {fieldErrors.customer_address}</span>
+                    )}
                 </div>
 
                 <div className="unsecured-form-grid-2">
@@ -136,15 +179,18 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                             Loan Amount (₹) *
                         </label>
                         <input
-                            type="number"
-                            step="any"
+                            type="text"
+                            inputMode="decimal"
                             name="loan_amount"
                             value={formData.loan_amount}
-                            onChange={handleChange}
+                            onChange={handleDecimalChange("loan_amount", 2)}
                             placeholder="e.g. 50000"
                             required
-                            className="unsecured-form-input"
+                            className={`unsecured-form-input ${fieldErrors.loan_amount ? "form-input-error" : ""}`}
                         />
+                        {fieldErrors.loan_amount && (
+                            <span className="form-error-text">⚠️ {fieldErrors.loan_amount}</span>
+                        )}
                     </div>
 
                     <div className="unsecured-form-group">
@@ -152,15 +198,18 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                             Monthly Interest Rate (%) *
                         </label>
                         <input
-                            type="number"
-                            step="any"
+                            type="text"
+                            inputMode="decimal"
                             name="monthly_interest_rate"
                             value={formData.monthly_interest_rate}
-                            onChange={handleChange}
+                            onChange={handleDecimalChange("monthly_interest_rate", 2)}
                             placeholder="e.g. 2.5"
                             required
-                            className="unsecured-form-input"
+                            className={`unsecured-form-input ${fieldErrors.monthly_interest_rate ? "form-input-error" : ""}`}
                         />
+                        {fieldErrors.monthly_interest_rate && (
+                            <span className="form-error-text">⚠️ {fieldErrors.monthly_interest_rate}</span>
+                        )}
                     </div>
                 </div>
 
@@ -173,7 +222,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                             type="date"
                             name="pledge_date"
                             value={formData.pledge_date}
-                            onChange={handleChange}
+                            onChange={(e) => setFormData(p => ({ ...p, pledge_date: e.target.value }))}
                             required
                             className="unsecured-form-input"
                         />
@@ -187,7 +236,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                             type="date"
                             name="today_date"
                             value={formData.today_date}
-                            onChange={handleChange}
+                            onChange={(e) => setFormData(p => ({ ...p, today_date: e.target.value }))}
                             className="unsecured-form-input"
                         />
                     </div>
@@ -213,4 +262,3 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
         </div>
     );
 }
-

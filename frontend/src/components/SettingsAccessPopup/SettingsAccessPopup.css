@@ -8,7 +8,7 @@
   border: 1px solid rgba(212, 175, 55, 0.35);
   border-radius: 12px;
   padding: 3rem 2.25rem;
-  box-shadow: 
+  box-shadow:
     0 25px 50px -12px rgba(0, 0, 0, 0.75),
     0 0 40px rgba(197, 160, 40, 0.08);
   backdrop-filter: blur(20px) saturate(160%);
@@ -26,7 +26,7 @@
 [data-theme="light"] .security-popup-container {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.95) 100%);
   border-color: rgba(197, 160, 40, 0.45);
-  box-shadow: 
+  box-shadow:
     0 20px 40px rgba(15, 23, 42, 0.1),
     0 0 30px rgba(197, 160, 40, 0.05);
   color: #0f172a;
@@ -156,7 +156,7 @@
 .security-popup-input:focus {
   outline: none;
   border-color: var(--gold-primary, #c5a028);
-  box-shadow: 
+  box-shadow:
     0 0 0 1px var(--gold-primary, #c5a028),
     0 0 20px rgba(197, 160, 40, 0.12);
   background-color: rgba(24, 45, 41, 0.45);
@@ -164,7 +164,7 @@
 
 [data-theme="light"] .security-popup-input:focus {
   background-color: #ffffff;
-  box-shadow: 
+  box-shadow:
     0 0 0 1px var(--gold-primary, #b8860b),
     0 0 15px rgba(197, 160, 40, 0.1);
 }
@@ -266,7 +266,7 @@
 
 .security-popup-btn-verify:hover:not(:disabled) {
   background: linear-gradient(135deg, var(--gold-primary, #c5a028) 0%, var(--gold-light, #e6c666) 100%);
-  box-shadow: 
+  box-shadow:
     0 6px 20px rgba(197, 160, 40, 0.25),
     0 0 10px rgba(197, 160, 40, 0.1);
   transform: translateY(-2px);
@@ -301,16 +301,31 @@
 
 /* Animations */
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-4px); }
-  40%, 80% { transform: translateX(4px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
 }
 
 @keyframes pulseGold {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 15px rgba(197, 160, 40, 0.15);
     border-color: rgba(197, 160, 40, 0.45);
   }
+
   50% {
     box-shadow: 0 0 30px rgba(197, 160, 40, 0.35);
     border-color: rgba(197, 160, 40, 0.8);
@@ -322,6 +337,7 @@
     transform: translateY(20px) scale(0.96);
     opacity: 0;
   }
+
   to {
     transform: translateY(0) scale(1);
     opacity: 1;

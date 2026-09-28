@@ -4,7 +4,6 @@ import "./InvestmentAnalyticsGraph.css";
 
 export default function InvestmentAnalyticsGraph({
     data,
-    todayGoldRate,
     selectedYear = 0,
     onYearChange
 }) {
@@ -16,7 +15,7 @@ export default function InvestmentAnalyticsGraph({
     const isSilver = selectedMetal === "silver";
     const isCombined = selectedMetal === "combined";
 
-    const formatINR = (val, decimals = 3) => {
+    const formatINR = (val, decimals = 2) => {
         const num = Number(val || 0);
         return "₹" + num.toLocaleString("en-IN", {
             minimumFractionDigits: decimals,
@@ -47,23 +46,23 @@ export default function InvestmentAnalyticsGraph({
             {/* 1. Header & Controls (Year Selector + Metal Switcher) */}
             <div className="analytics-comp-header">
                 <div className="analytics-comp-title-group">
-                    <h3 className="analytics-comp-title">
+                    <h2 className="analytics-comp-title">
                         Investment & Interest Analytics
-                    </h3>
+                    </h2>
                     <p className="analytics-comp-desc">
-                        Historical portfolio records across 3–4+ years. Settled & active loans are permanently preserved.
+                        Track loan disbursements, collected interest, and historical portfolio growth
                     </p>
                 </div>
 
                 <div className="analytics-controls-group">
-                    {/* Year Filter Pills */}
+                    {/* Year Filter Switcher */}
                     {availableYears.length > 0 && (
                         <div className="year-toggle-switch">
                             <button
                                 type="button"
                                 className={`year-toggle-btn ${selectedYear === 0 ? "active-year" : ""}`}
                                 onClick={() => {
-                                    onYearChange && onYearChange(0);
+                                    if (onYearChange) onYearChange(0);
                                     setActiveMonthKey(null);
                                 }}
                             >
@@ -75,7 +74,7 @@ export default function InvestmentAnalyticsGraph({
                                     type="button"
                                     className={`year-toggle-btn ${selectedYear === yr ? "active-year" : ""}`}
                                     onClick={() => {
-                                        onYearChange && onYearChange(yr);
+                                        if (onYearChange) onYearChange(yr);
                                         setActiveMonthKey(null);
                                     }}
                                 >
@@ -121,44 +120,52 @@ export default function InvestmentAnalyticsGraph({
                 </div>
             </div>
 
-            {/* Quick Status Ribbon */}
-            <div className="analytics-stats-ribbon">
-                <div className="ribbon-item">
-                    <span className="ribbon-label">Total Loans Originated:</span>
-                    <strong className="ribbon-val">{overallTotals.totalLoansCount || 0} Loans</strong>
-                    <span className="ribbon-sub">
-                        ({overallTotals.settledLoansCount || 0} Settled / {overallTotals.activeLoansCount || 0} Active)
+            {/* 4 Professional Compact Rectangular Stat Boxes (Matching Project Theme) */}
+            <div className="analytics-stats-grid">
+                <div className="analytics-stat-card">
+                    <span className="stat-card-label">Total Loans Given</span>
+                    <strong className="stat-card-value text-gold">
+                        {overallTotals.totalLoansCount || 0} Loans
+                    </strong>
+                    <span className="stat-card-sub">
+                        {overallTotals.settledLoansCount || 0} Settled / {overallTotals.activeLoansCount || 0} Active
                     </span>
                 </div>
-                <div className="ribbon-item">
-                    <span className="ribbon-label">Total Capital Disbursed:</span>
-                    <strong className="ribbon-val text-white">
-                        <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(3)} useGrouping={true} />
+
+                <div className="analytics-stat-card">
+                    <span className="stat-card-label">Total Loan Amount</span>
+                    <strong className="stat-card-value text-white">
+                        <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(2)} useGrouping={true} />
                     </strong>
+                    <span className="stat-card-sub">Total Principal Disbursed</span>
                 </div>
-                <div className="ribbon-item">
-                    <span className="ribbon-label">Realized Cash Profit:</span>
-                    <strong className="ribbon-val text-profit">
-                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestPaid || 0).toFixed(3)} useGrouping={true} />
+
+                <div className="analytics-stat-card">
+                    <span className="stat-card-label">Collected Interest</span>
+                    <strong className="stat-card-value text-gold">
+                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestPaid || 0).toFixed(2)} useGrouping={true} />
                     </strong>
+                    <span className="stat-card-sub">Realized Cash Profit</span>
                 </div>
-                <div className="ribbon-item">
-                    <span className="ribbon-label">Live Accrued Profit:</span>
-                    <strong className="ribbon-val text-blue">
-                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestAccrued || 0).toFixed(3)} useGrouping={true} />
+
+                <div className="analytics-stat-card">
+                    <span className="stat-card-label">Running Accrued Interest</span>
+                    <strong className="stat-card-value text-silver">
+                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestAccrued || 0).toFixed(2)} useGrouping={true} />
                     </strong>
+                    <span className="stat-card-sub">Live Accumulating Dues</span>
                 </div>
             </div>
 
-            {/* 2. Top Bar Chart: Loan Amount Given Month-Wise */}
+            {/* 2. Monthly Disbursement Graph Card */}
             <div className="chart-wrapper-card">
                 <div className="chart-header-row">
                     <div>
                         <div className="chart-title">
-                            Loan Disbursement & Volume Graph (Month-Wise)
+                            Monthly Loan Disbursement
                         </div>
                         <div className="chart-subtitle">
-                            Click any month bar to view full breakdown, interest profit, and customer loans
+                            Click on any month to view loan details and interest profit
                         </div>
                     </div>
                     <div className="chart-legend">
@@ -169,7 +176,7 @@ export default function InvestmentAnalyticsGraph({
 
                 {monthlyData.length === 0 ? (
                     <div className="no-chart-data">
-                        No {isGold ? "gold" : isSilver ? "silver" : "portfolio"} loan disbursements found for {selectedYear === 0 ? "the entire history" : `year ${selectedYear}`}.
+                        No {isGold ? "gold" : isSilver ? "silver" : "loan"} disbursements found for {selectedYear === 0 ? "the selected period" : `year ${selectedYear}`}.
                     </div>
                 ) : (
                     <div className="bars-graph-container">
@@ -187,11 +194,11 @@ export default function InvestmentAnalyticsGraph({
                                         {/* Tooltip on hover */}
                                         <div className="pillar-tooltip">
                                             <div className="tooltip-month">{m.fullLabel}</div>
-                                            <div><strong>Disbursed:</strong> {formatINR(m.loanAmountDisbursed)}</div>
+                                            <div><strong>Loan Given:</strong> {formatINR(m.loanAmountDisbursed)}</div>
                                             <div><strong>Total Loans:</strong> {m.totalLoansCount} ({m.settledLoansCount} Settled, {m.activeLoansCount} Active)</div>
                                             <div><strong>Interest Profit:</strong> +{formatINR(m.totalInterestProfit)}</div>
-                                            <div><span className="tooltip-subtext">(Paid: {formatINR(m.totalInterestPaid)} | Accrued: {formatINR(m.totalInterestAccrued)})</span></div>
-                                            <div><strong>Collateral:</strong> {formatINR(m.marketCollateralValue)}</div>
+                                            <div><span className="tooltip-subtext">(Collected: {formatINR(m.totalInterestPaid)} | Accrued: {formatINR(m.totalInterestAccrued)})</span></div>
+                                            <div><strong>Market Value:</strong> {formatINR(m.marketCollateralValue)}</div>
                                             {m.pureWeight > 0 && (
                                                 <div><strong>Weight:</strong> {m.pureWeight.toFixed(3)}g</div>
                                             )}
@@ -199,7 +206,7 @@ export default function InvestmentAnalyticsGraph({
 
                                         {/* Value Label above bar */}
                                         <div className="bar-val-label">
-                                            {formatINR(m.loanAmountDisbursed)}
+                                            {formatINR(m.loanAmountDisbursed, 0)}
                                         </div>
 
                                         {/* Vertical Bar */}
@@ -208,7 +215,7 @@ export default function InvestmentAnalyticsGraph({
                                                 className={`bar-pillar ${isGold ? "pillar-gold" : isSilver ? "pillar-silver" : "pillar-combined"}`}
                                                 style={{ height: `${heightPercent}%` }}
                                             >
-                                                {/* Loans count badge inside/on top of pillar */}
+                                                {/* Loans count badge inside pillar */}
                                                 <span className="pillar-count-badge">
                                                     {m.totalLoansCount} {m.totalLoansCount === 1 ? 'loan' : 'loans'}
                                                 </span>
@@ -227,12 +234,14 @@ export default function InvestmentAnalyticsGraph({
                 )}
             </div>
 
-            {/* 3. Selected Month Total Interest Detail (If Month Selected) */}
+            {/* 3. Selected Month Detail Card (If Month Selected) */}
             {activeMonthData && (
                 <div className="month-detail-calc-box">
                     <div className="month-calc-header">
-                        <div>
-                            <strong>{activeMonthData.fullLabel} — Loan & Interest Performance</strong>
+                        <div className="month-calc-title-group">
+                            <strong className="month-calc-title">
+                                {activeMonthData.fullLabel} — Monthly Summary
+                            </strong>
                             <span className="month-loan-pill">
                                 {activeMonthData.totalLoansCount} {activeMonthData.totalLoansCount === 1 ? 'Loan' : 'Loans'} ({activeMonthData.settledLoansCount} Settled, {activeMonthData.activeLoansCount} Active)
                             </span>
@@ -260,19 +269,19 @@ export default function InvestmentAnalyticsGraph({
 
                     <div className="month-calc-grid">
                         <div className="calc-item">
-                            <span>Loan Disbursed In Month:</span>
+                            <span>Loan Given In Month</span>
                             <strong>{formatINR(activeMonthData.loanAmountDisbursed)}</strong>
                         </div>
                         <div className="calc-item">
-                            <span>Total Interest Profit:</span>
-                            <strong className="text-profit">+{formatINR(activeMonthData.totalInterestProfit)}</strong>
+                            <span>Total Interest Profit</span>
+                            <strong className="text-gold">+{formatINR(activeMonthData.totalInterestProfit)}</strong>
                             <small className="calc-item-sub">
                                 (Collected: {formatINR(activeMonthData.totalInterestPaid)} | Accrued: {formatINR(activeMonthData.totalInterestAccrued)})
                             </small>
                         </div>
                         <div className="calc-item">
-                            <span>Collateral Market Value:</span>
-                            <strong className="text-blue">{formatINR(activeMonthData.marketCollateralValue)}</strong>
+                            <span>Collateral Market Value</span>
+                            <strong className="text-silver">{formatINR(activeMonthData.marketCollateralValue)}</strong>
                             {activeMonthData.pureWeight > 0 && (
                                 <small className="calc-item-sub">
                                     {activeMonthData.pureWeight.toFixed(3)}g Pure Metal
@@ -280,8 +289,8 @@ export default function InvestmentAnalyticsGraph({
                             )}
                         </div>
                         <div className="calc-item">
-                            <span>Interest Loss / Deficit:</span>
-                            <strong className={activeMonthData.interestLoss > 0 ? "text-loss" : "text-profit"}>
+                            <span>Interest Loss / Deficit</span>
+                            <strong>
                                 {activeMonthData.interestLoss > 0 ? `-${formatINR(activeMonthData.interestLoss)}` : "₹0 (Safe)"}
                             </strong>
                             <small className="calc-item-sub">
@@ -297,31 +306,31 @@ export default function InvestmentAnalyticsGraph({
                                 <thead>
                                     <tr>
                                         <th>Customer</th>
-                                        <th>Item</th>
-                                        <th>Disbursed</th>
-                                        <th>Outstanding</th>
-                                        <th>Total Interest</th>
-                                        <th>Status</th>
-                                        <th>Pledge Date</th>
+                                        <th>Item Name</th>
+                                        <th className="text-right">Given Loan</th>
+                                        <th className="text-right">Outstanding</th>
+                                        <th className="text-right">Total Interest</th>
+                                        <th className="text-center">Status</th>
+                                        <th>Loan Date</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {activeMonthData.itemsList?.map((it, idx) => (
                                         <tr key={idx}>
                                             <td>
-                                                <strong>{it.customerName}</strong>
-                                                <div className="sub-text">{it.customerMobile}</div>
+                                                <div className="table-cust-name">{it.customerName}</div>
+                                                <div className="table-cust-mobile">{it.customerMobile}</div>
                                             </td>
                                             <td>
-                                                <span>{it.itemName}</span>
+                                                <div className="table-item-title">{it.itemName}</div>
                                                 <span className="badge-asset">{it.assetType}</span>
                                             </td>
-                                            <td>{formatINR(it.principalAmount)}</td>
-                                            <td>{formatINR(it.outstandingPrincipal)}</td>
-                                            <td className="text-profit">+{formatINR(it.totalInterest)}</td>
-                                            <td>
+                                            <td className="text-right font-bold">{formatINR(it.principalAmount)}</td>
+                                            <td className="text-right">{formatINR(it.outstandingPrincipal)}</td>
+                                            <td className="text-right text-gold font-bold">+{formatINR(it.totalInterest)}</td>
+                                            <td className="text-center">
                                                 <span className={`status-badge ${it.status === "CLOSED" ? "badge-settled" : "badge-open"}`}>
-                                                    {it.status === "CLOSED" ? "✓ Settled" : "⚡ Active"}
+                                                    {it.status === "CLOSED" ? "Settled" : "Active"}
                                                 </span>
                                             </td>
                                             <td>{it.pledgeDate}</td>
@@ -344,10 +353,9 @@ export default function InvestmentAnalyticsGraph({
                                 ? "TOTAL SILVER VALUE"
                                 : "TOTAL PORTFOLIO VALUE"}
                     </span>
-                    <strong className="sketch-value text-accent">
-                        <SplitNumber prefix="₹" value={Number(overallTotals.totalCollateralValue || 0).toFixed(3)} useGrouping={true} />
+                    <strong className="sketch-value text-gold">
+                        <SplitNumber prefix="₹" value={Number(overallTotals.totalCollateralValue || 0).toFixed(2)} useGrouping={true} />
                     </strong>
-
                 </div>
 
                 <div className="sketch-divider"></div>
@@ -355,7 +363,7 @@ export default function InvestmentAnalyticsGraph({
                 <div className="sketch-cell">
                     <span className="sketch-label">TOTAL LOAN GIVEN</span>
                     <strong className="sketch-value text-white">
-                        <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(3)} useGrouping={true} />
+                        <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(2)} useGrouping={true} />
                     </strong>
                     <span className="sketch-sub">
                         {overallTotals.totalLoansCount || 0} Total Disbursed Loans
@@ -366,31 +374,30 @@ export default function InvestmentAnalyticsGraph({
 
                 <div className="sketch-cell">
                     <span className="sketch-label">TOTAL INTEREST PROFIT</span>
-                    <strong className="sketch-value text-profit">
-                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestProfit || 0).toFixed(3)} useGrouping={true} />
+                    <strong className="sketch-value text-gold">
+                        <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestProfit || 0).toFixed(2)} useGrouping={true} />
                     </strong>
                     <span className="sketch-sub">
-                        Realized: {formatINR(overallTotals.totalInterestPaid)} | Accrued: {formatINR(overallTotals.totalInterestAccrued)}
+                        Collected: {formatINR(overallTotals.totalInterestPaid, 2)} | Accrued: {formatINR(overallTotals.totalInterestAccrued, 2)}
                     </span>
                 </div>
 
                 <div className="sketch-divider"></div>
 
                 <div className="sketch-cell">
-                    <span className="sketch-label">TOTAL INTEREST LOSS</span>
-                    <strong className={`sketch-value ${overallTotals.totalInterestLoss > 0 ? "text-loss" : "text-safe"}`}>
+                    <span className="sketch-label">TOTAL UNCOVERED DEFICIT</span>
+                    <strong className="sketch-value">
                         <SplitNumber
                             prefix={overallTotals.totalInterestLoss > 0 ? "-₹" : "₹"}
-                            value={Number(overallTotals.totalInterestLoss || 0).toFixed(3)}
+                            value={Number(overallTotals.totalInterestLoss || 0).toFixed(2)}
                             useGrouping={true}
                         />
                     </strong>
                     <span className="sketch-sub">
-                        {overallTotals.totalInterestLoss > 0 ? "Risk / Uncovered Deficit" : "100% Fully Covered"}
+                        {overallTotals.totalInterestLoss > 0 ? "Portfolio Risk Deficit" : "100% Fully Covered"}
                     </span>
                 </div>
             </div>
         </div>
     );
 }
-
