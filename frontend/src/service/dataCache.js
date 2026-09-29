@@ -74,3 +74,8 @@ export const invalidateUnsecuredCache = () => {
 export const clearEntireCache = () => {
   dataCache.invalidate();
 };
+
+// Expose to window so you can inspect it in Browser DevTools Console
+if (typeof window !== "undefined") {
+  window.__DATA_CACHE__ = dataCache;
+}
