@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
@@ -73,10 +73,10 @@ export default function UnsecuredLoan() {
   const [securityTarget, setSecurityTarget] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchUnsecuredLoans = async () => {
+  const fetchUnsecuredLoans = async (forceRefresh = false) => {
     try {
       setLoading(true);
-      const data = await getUnsecuredLoansApi(simulationDate);
+      const data = await getUnsecuredLoansApi(simulationDate, forceRefresh);
       setCustomers(data || []);
     } catch (err) {
       console.error("Failed to fetch unsecured loans:", err);
@@ -141,27 +141,38 @@ export default function UnsecuredLoan() {
     }
   };
 
-  // Calculate dynamic frontend stats
-  let totalCustomers = customers.length;
-  let totalActiveLoans = 0;
-  let totalLoanAmount = 0;
-  let totalInterest = 0;
-  let totalPayableAmount = 0;
+  // Calculate dynamic frontend stats (Memoized for high performance)
+  const { totalCustomers, totalActiveLoans, totalLoanAmount, totalInterest, totalPayableAmount } = useMemo(() => {
+    let activeLoans = 0;
+    let loanAmt = 0;
+    let interest = 0;
+    let payable = 0;
 
-  customers.forEach(cust => {
-    (cust.loans || []).forEach(loan => {
-      totalActiveLoans += 1;
-      totalLoanAmount += (loan.loan_amount || 0);
-      totalInterest += (loan.total_interest || 0);
-      totalPayableAmount += (loan.total_payable_amount || 0);
+    customers.forEach(cust => {
+      (cust.loans || []).forEach(loan => {
+        activeLoans += 1;
+        loanAmt += (loan.loan_amount || 0);
+        interest += (loan.total_interest || 0);
+        payable += (loan.total_payable_amount || 0);
+      });
     });
-  });
 
-  const filteredCustomers = customers.filter(c => {
-    const matchesName = c.name?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesMobile = c.mobile?.includes(searchQuery);
-    return matchesName || matchesMobile;
-  });
+    return {
+      totalCustomers: customers.length,
+      totalActiveLoans: activeLoans,
+      totalLoanAmount: loanAmt,
+      totalInterest: interest,
+      totalPayableAmount: payable
+    };
+  }, [customers]);
+
+  const filteredCustomers = useMemo(() => {
+    return customers.filter(c => {
+      const matchesName = c.name?.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesMobile = c.mobile?.includes(searchQuery);
+      return matchesName || matchesMobile;
+    });
+  }, [customers, searchQuery]);
 
   return (
     <div className="dashboard-container unsecured-loan-container">

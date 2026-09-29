@@ -1,68 +1,82 @@
 import API from "../service/api";
+import { dataCache, invalidateCustomerCache, invalidateLockerCache } from "./dataCache";
 
-export const getDashboardDataApi = async (todayDate) => {
-    const url = todayDate ? `/customers/?today_date=${todayDate}` : "/customers/";
-    const response = await API.get(url);
-    return response.data;
+export const getDashboardDataApi = async (todayDate, forceRefresh = false) => {
+    const key = `dashboard_${todayDate || "default"}`;
+    return dataCache.getOrFetch(key, async () => {
+        const url = todayDate ? `/customers/?today_date=${todayDate}` : "/customers/";
+        const response = await API.get(url);
+        return response.data;
+    }, forceRefresh);
 };
 
-export const getAnalyticsHistoryApi = async (todayDate, year) => {
-    const params = new URLSearchParams();
-    if (todayDate) params.append("today_date", todayDate);
-    if (year && year !== "all" && year !== 0) params.append("year", year);
-    const queryString = params.toString();
-    const url = queryString ? `/customers/analytics-history?${queryString}` : "/customers/analytics-history";
-    const response = await API.get(url);
-    return response.data;
+export const getAnalyticsHistoryApi = async (todayDate, year, forceRefresh = false) => {
+    const key = `analytics_${todayDate || "all"}_${year || "all"}`;
+    return dataCache.getOrFetch(key, async () => {
+        const params = new URLSearchParams();
+        if (todayDate) params.append("today_date", todayDate);
+        if (year && year !== "all" && year !== 0) params.append("year", year);
+        const queryString = params.toString();
+        const url = queryString ? `/customers/analytics-history?${queryString}` : "/customers/analytics-history";
+        const response = await API.get(url);
+        return response.data;
+    }, forceRefresh);
 };
-
 
 export const createCustomerApi = async (data) => {
     const response = await API.post("/customers/", data);
+    invalidateCustomerCache();
     return response.data;
 };
 
 export const addItemToCustomerApi = async (customerId, itemData) => {
     const response = await API.post(`/customers/${customerId}/items`, itemData);
+    invalidateCustomerCache();
     return response.data;
 };
 
 export const updateGoldItemApi = async (itemId, data) => {
     const response = await API.put(`/customers/items/${itemId}`, data);
+    invalidateCustomerCache();
     return response.data;
 };
 
 export const deleteGoldItemApi = async (itemId, itemType = "gold") => {
     const url = itemType ? `/customers/items/${itemId}?item_type=${itemType}` : `/customers/items/${itemId}`;
     const response = await API.delete(url);
+    invalidateCustomerCache();
     return response.data;
 };
 
-// export const deleteCustomerApi = async (customerId) => {
-//     const response = await API.delete(`/customers/${customerId}`);
-//     return response.data;
-// };
-
-export const getLockersApi = async () => {
-    const response = await API.get("/customers/get_locker");
-    return response.data;
+export const getLockersApi = async (forceRefresh = false) => {
+    return dataCache.getOrFetch("lockers", async () => {
+        const response = await API.get("/customers/get_locker");
+        return response.data;
+    }, forceRefresh);
 };
 
 export const createLockerApi = async (lockerData) => {
     const response = await API.post("/customers/create_locker", lockerData);
+    invalidateLockerCache();
     return response.data;
 };
 
-export const getPrivetDashboardDataApi = async (todayDate) => {
-    const url = todayDate ? `/customers/privet_customers?today_date=${todayDate}` : "/customers/privet_customers";
-    const response = await API.get(url);
-    return response.data;
+export const getPrivetDashboardDataApi = async (todayDate, forceRefresh = false) => {
+    const key = `privet_${todayDate || "default"}`;
+    return dataCache.getOrFetch(key, async () => {
+        const url = todayDate ? `/customers/privet_customers?today_date=${todayDate}` : "/customers/privet_customers";
+        const response = await API.get(url);
+        return response.data;
+    }, forceRefresh);
 };
 
-export const getAllRecordsApi = async (todayDate) => {
-    const url = todayDate ? `/customers/all_record?today_date=${todayDate}` : "/customers/all_record";
-    const response = await API.get(url);
-    return response.data;
+export const getAllRecordsApi = async (todayDate, forceRefresh = false) => {
+    const key = `all_records_${todayDate || "default"}`;
+    return dataCache.getOrFetch(key, async () => {
+        const url = todayDate ? `/customers/all_record?today_date=${todayDate}` : "/customers/all_record";
+        const response = await API.get(url);
+        return response.data;
+    }, forceRefresh);
 };
 
 export const verifySilverPriceApi = async (silverPrice) => {
@@ -78,16 +92,19 @@ export const getLoanStackApi = async (itemType, itemId, todayDate) => {
 
 export const addChildLoanApi = async (data) => {
     const response = await API.post("/customers/child-loan", data);
+    invalidateCustomerCache();
     return response.data;
 };
 
 export const makeLoanPaymentApi = async (data) => {
     const response = await API.post("/customers/loan-payment", data);
+    invalidateCustomerCache();
     return response.data;
 };
 
 export const updateLoanApi = async (loanId, data) => {
     const response = await API.put(`/customers/loans/${loanId}`, data);
+    invalidateCustomerCache();
     return response.data;
 };
 
