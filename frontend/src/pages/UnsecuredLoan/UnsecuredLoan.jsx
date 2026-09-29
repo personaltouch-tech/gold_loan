@@ -98,6 +98,39 @@ export default function UnsecuredLoan() {
     }));
   };
 
+  // Calculate dynamic frontend stats (Memoized for high performance - must be before any return)
+  const { totalCustomers, totalActiveLoans, totalLoanAmount, totalInterest, totalPayableAmount } = useMemo(() => {
+    let activeLoans = 0;
+    let loanAmt = 0;
+    let interest = 0;
+    let payable = 0;
+
+    customers.forEach(cust => {
+      (cust.loans || []).forEach(loan => {
+        activeLoans += 1;
+        loanAmt += (loan.loan_amount || 0);
+        interest += (loan.total_interest || 0);
+        payable += (loan.total_payable_amount || 0);
+      });
+    });
+
+    return {
+      totalCustomers: customers.length,
+      totalActiveLoans: activeLoans,
+      totalLoanAmount: loanAmt,
+      totalInterest: interest,
+      totalPayableAmount: payable
+    };
+  }, [customers]);
+
+  const filteredCustomers = useMemo(() => {
+    return customers.filter(c => {
+      const matchesName = c.name?.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesMobile = c.mobile?.includes(searchQuery);
+      return matchesName || matchesMobile;
+    });
+  }, [customers, searchQuery]);
+
   // 🔒 If locked, SecurityPopup checks and asks for password
   if (!isUnlocked) {
     return (
@@ -140,39 +173,6 @@ export default function UnsecuredLoan() {
       alert(err.response?.data?.detail || "Failed to delete customer.");
     }
   };
-
-  // Calculate dynamic frontend stats (Memoized for high performance)
-  const { totalCustomers, totalActiveLoans, totalLoanAmount, totalInterest, totalPayableAmount } = useMemo(() => {
-    let activeLoans = 0;
-    let loanAmt = 0;
-    let interest = 0;
-    let payable = 0;
-
-    customers.forEach(cust => {
-      (cust.loans || []).forEach(loan => {
-        activeLoans += 1;
-        loanAmt += (loan.loan_amount || 0);
-        interest += (loan.total_interest || 0);
-        payable += (loan.total_payable_amount || 0);
-      });
-    });
-
-    return {
-      totalCustomers: customers.length,
-      totalActiveLoans: activeLoans,
-      totalLoanAmount: loanAmt,
-      totalInterest: interest,
-      totalPayableAmount: payable
-    };
-  }, [customers]);
-
-  const filteredCustomers = useMemo(() => {
-    return customers.filter(c => {
-      const matchesName = c.name?.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesMobile = c.mobile?.includes(searchQuery);
-      return matchesName || matchesMobile;
-    });
-  }, [customers, searchQuery]);
 
   return (
     <div className="dashboard-container unsecured-loan-container">
