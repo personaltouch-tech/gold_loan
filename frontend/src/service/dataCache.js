@@ -5,7 +5,7 @@
  */
 
 class DataCache {
-  constructor(defaultTtlMs = 5 * 60 * 1000) { // 5 minutes default TTL
+  constructor(defaultTtlMs = 5 * 60 * 1000) {
     this.cache = new Map();
     this.defaultTtl = defaultTtlMs;
   }
@@ -75,7 +75,7 @@ export const clearEntireCache = () => {
   dataCache.invalidate();
 };
 
-// Expose to window so you can inspect it in Browser DevTools Console
-if (typeof window !== "undefined") {
-  window.__DATA_CACHE__ = dataCache;
-}
+// // Expose to window so you can inspect it in Browser DevTools Console
+// if (typeof window !== "undefined") {
+//   window.__DATA_CACHE__ = dataCache;
+// }
