@@ -35,7 +35,7 @@ def calculate_unsecured_loan(
     total_payable_amount = round(loan_amount + total_interest, 2)
     
     # Calculate remaining amount
-    remaining_amount = total_interest
+    remaining_amount = total_interest + loan_amount
     
     # Return the results
     return {

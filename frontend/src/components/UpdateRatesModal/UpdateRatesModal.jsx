@@ -58,11 +58,13 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
       const response = await updateRatesApi(payload);
 
       // Update Auth Context & sessionStorage
-      updateAuthRates({
-        today_gold_rate: response.today_gold_rate,
-        today_silver_rate: response.today_silver_rate,
-        simulation_date: response.simulation_date,
-      });
+      if (typeof updateAuthRates === "function") {
+        updateAuthRates({
+          today_gold_rate: response.today_gold_rate,
+          today_silver_rate: response.today_silver_rate,
+          simulation_date: response.simulation_date,
+        });
+      }
 
       if (onSuccess) {
         onSuccess("Date, Gold & Silver prices updated successfully in database!");

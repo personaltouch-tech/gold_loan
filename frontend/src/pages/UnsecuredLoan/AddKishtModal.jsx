@@ -133,6 +133,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                     <input
                         type="text"
                         inputMode="decimal"
+                        max={paymentType === "interest" ? `${loan.total_interest}` : `${loan.loan_amount}`}
                         placeholder={paymentType === "principal" ? "Enter principal amount to reduce" : "Enter interest amount to pay"}
                         value={amount}
                         onChange={(e) => {

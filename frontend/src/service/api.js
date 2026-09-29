@@ -6,16 +6,6 @@ const API = axios.create({
         "Content-Type": "application/json",
     },
 });
-// const API = axios.create({
-//     baseURL: "http://localhost:8000",  // local dev
-//     headers: { "Content-Type": "application/json" },
-// });
-
-// const API = axios.create({
-//     baseURL: "http://localhost:8000",  // local dev
-//     headers: { "Content-Type": "application/json" },
-// });
-
 export const loginApi = async (credentials) => {
     const response = await API.post("/auth/login", credentials);
     return response.data;

@@ -136,7 +136,10 @@
       "pledgeDate": "ગિરવે રાખવાની તારીખ",
       "elapsedMonths": "વીતેલા મહિનાઓ",
       "accumulatedInterest": "સંચિત વ્યાજ",
+      "interestAndRate": "વ્યાજ અને દર",
+      "dateAndDuration": "તારીખ અને અવધિ",
       "totalPayable": "કુલ ચૂકવવાપાત્ર",
+      "paidKisht": "ચૂકવેલ (કિસ્ત)",
       "remainingAmount": "બાકી રકમ",
       "status": "સ્થિતિ",
       "actions": "ક્રિયાઓ"
