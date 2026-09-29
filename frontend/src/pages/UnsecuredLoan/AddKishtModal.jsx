@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { addKishtApi } from "../../service/unsecuredLoanService";
 import { useAuth } from "../../context/AuthContext";
+import { sanitizeDecimal } from "../../utils/validation";
 
 export default function AddKishtModal({ loan, customer, initialPaymentType = "interest", onClose, onSuccess }) {
     const { simulationDate } = useAuth();
@@ -9,7 +10,6 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
     const totalPayable = loan?.total_payable_amount ?? ((loan?.loan_amount || 0) + (loan?.total_interest || 0));
     const totalKishtPaid = (loan?.kisht_history || []).reduce((sum, k) => sum + (k.amount || 0), 0);
     const currentPending = loan?.remaining_amount !== undefined ? loan.remaining_amount : Math.max(0, totalPayable - totalKishtPaid);
-
 
     const [paymentType, setPaymentType] = useState(initialPaymentType); // "interest" or "principal"
     const [amount, setAmount] = useState("");
@@ -25,7 +25,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             setError("Please enter a valid amount greater than 0.");
             return;
         }
-        if (paymentType === "principal" && loan.total_interest != 0) {
+        if (paymentType === "principal" && loan.total_interest !== 0) {
             setError("Please pay all the interest first.");
             return;
         }
@@ -125,20 +125,18 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                 </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="unsecured-form">
+            <form onSubmit={handleSubmit} className="unsecured-form" noValidate>
                 <div className="unsecured-form-group">
                     <label className="unsecured-form-label">
                         {paymentType === "principal" ? "Principal Paid Amount (₹) *" : "Interest Kisht Amount (₹) *"}
                     </label>
                     <input
-                        type="number"
-                        min={paymentType === "principal" ? 0 : loan.total_interest}
-                        max={paymentType === "principal" ? loan.loan_amount : currentPending}
-                        step="any"
+                        type="text"
+                        inputMode="decimal"
                         placeholder={paymentType === "principal" ? "Enter principal amount to reduce" : "Enter interest amount to pay"}
                         value={amount}
                         onChange={(e) => {
-                            setAmount(e.target.value);
+                            setAmount(sanitizeDecimal(e.target.value, 2));
                             setError("");
                         }}
                         autoFocus
@@ -185,4 +183,3 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
         </div>
     );
 }
-

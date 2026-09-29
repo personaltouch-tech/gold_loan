@@ -2,6 +2,20 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addItemToCustomerApi, getLockersApi } from "../../service/customerService";
 import SplitNumber from "../../components/Common/SplitNumber";
+import {
+    sanitizeItemName,
+    sanitizeDecimal,
+    sanitizeInteger,
+    sanitizeLockerName,
+    validateItemName,
+    validateGrossWeight,
+    validateStoneWeight,
+    validatePurity,
+    validateSecurityMargin,
+    validateInterestRate,
+    validateTenure,
+    validateLoanAmount
+} from "../../utils/validation";
 import "../addcustomer/AddCustomer.css";
 
 export default function AddItemModal({ customerId, onClose, onSuccess, isSecureFolder = false }) {
@@ -24,6 +38,8 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
         is_privet: isSecureFolder ? true : false
     });
 
+    const [errors, setErrors] = useState({});
+    const [submitted, setSubmitted] = useState(false);
 
     useEffect(() => {
         const fetchLockers = async () => {
@@ -77,22 +93,61 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
         });
     }, [item.gross_weight, item.stone_weight, item.purity_percentage, item.security_percentage, item.buy_gold_rate, item.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
 
+    const runValidation = (currentItem = item) => {
+        const errs = {};
+        const nameErr = validateItemName(currentItem.item_name);
+        if (nameErr) errs.item_name = nameErr;
+
+        const grossErr = validateGrossWeight(currentItem.gross_weight, currentItem.stone_weight);
+        if (grossErr) errs.gross_weight = grossErr;
+
+        const stoneErr = validateStoneWeight(currentItem.stone_weight, currentItem.gross_weight);
+        if (stoneErr) errs.stone_weight = stoneErr;
+
+        const purityErr = validatePurity(currentItem.purity_percentage);
+        if (purityErr) errs.purity_percentage = purityErr;
+
+        const secErr = validateSecurityMargin(currentItem.security_percentage);
+        if (secErr) errs.security_percentage = secErr;
+
+        const intErr = validateInterestRate(currentItem.monthly_interest_rate);
+        if (intErr) errs.monthly_interest_rate = intErr;
+
+        const tenureErr = validateTenure(currentItem.months);
+        if (tenureErr) errs.months = tenureErr;
+
+        const loanErr = validateLoanAmount(currentItem.actual_loan_amount);
+        if (loanErr) errs.actual_loan_amount = loanErr;
+
+        return errs;
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setSubmitted(true);
+
+        const currentErrors = runValidation(item);
+        setErrors(currentErrors);
+
+        if (Object.keys(currentErrors).length > 0) {
+            alert(`Please fix item errors:\n• ${Object.values(currentErrors).join("\n• ")}`);
+            return;
+        }
+
         try {
             const grossWeight = parseFloat(item.gross_weight) || 0.0;
             const stoneWeight = parseFloat(item.stone_weight) || 0.0;
             const purityPct = parseFloat(item.purity_percentage) || 0.0;
             const securityPct = parseFloat(item.security_percentage) || 20.0;
             const interestRate = parseFloat(item.monthly_interest_rate) || 2.0;
-            const monthsTenure = parseInt(item.months) || 12;
+            const monthsTenure = parseInt(item.months, 10) || 12;
 
             const suggestedLoan = parseFloat(calc.suggestedMaxLoan) || 0.0;
             const finalLoan = item.actual_loan_amount !== "" ? (parseFloat(item.actual_loan_amount) || suggestedLoan) : suggestedLoan;
 
             await addItemToCustomerApi(customerId, {
                 asset_type: assetType,
-                item_name: item.item_name || (assetType === "silver" ? "Silver Item" : "Gold Item"),
+                item_name: item.item_name.trim() || (assetType === "silver" ? "Silver Item" : "Gold Item"),
                 gross_weight: grossWeight,
                 stone_weight: stoneWeight,
                 purity_percentage: purityPct,
@@ -100,7 +155,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 monthly_interest_rate: interestRate,
                 months: monthsTenure,
                 actual_loan_amount: finalLoan,
-                locker: item.locker || "Locker B",
+                locker: item.locker ? item.locker.trim() : "Locker B",
                 buy_gold_rate: parseFloat(item.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
                 buy_silver_rate: parseFloat(item.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
                 is_privet: isSecureFolder ? true : Boolean(item.is_privet)
@@ -108,14 +163,21 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
 
             onSuccess();
         } catch (err) {
-            alert("Error adding item. Check server logs.");
+            let errorMsg = "Error adding item. Check server logs.";
+            const detail = err.response?.data?.detail;
+            if (typeof detail === "string") {
+                errorMsg = detail;
+            } else if (Array.isArray(detail)) {
+                errorMsg = detail.map(d => `${d.loc.slice(-1)}: ${d.msg}`).join("\n");
+            }
+            alert(`Error Adding Item:\n${errorMsg}`);
         }
     };
 
     return (
         <div className="add-customer-container" style={{ padding: "1.5rem", maxHeight: "85vh", overflowY: "auto" }}>
             <h3 className="form-title">Add Additional Item</h3>
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
 
                 {/* Asset Type Selector */}
                 <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
@@ -145,52 +207,177 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 </div>
 
                 <div className="form-group form-group-full">
-                    <label className="form-label">Item Name</label>
-                    <input type="text" required className="form-input"
-                        value={item.item_name} onChange={e => setItem({ ...item, item_name: e.target.value })} />
+                    <div className="form-label-wrapper">
+                        <label className="form-label">Item Name</label>
+                        <span className="form-field-hint">String only (letters and spaces)</span>
+                    </div>
+                    <input
+                        type="text"
+                        required
+                        placeholder="e.g. Ring, Bangle, Necklace"
+                        className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                        value={item.item_name}
+                        onChange={e => {
+                            const clean = sanitizeItemName(e.target.value);
+                            setItem(prev => ({ ...prev, item_name: clean }));
+                            if (submitted) {
+                                const err = validateItemName(clean);
+                                setErrors(prev => ({ ...prev, item_name: err }));
+                            }
+                        }}
+                    />
+                    {submitted && errors.item_name && (
+                        <span className="form-error-text">⚠️ {errors.item_name}</span>
+                    )}
                 </div>
 
                 <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Gross Wt (g)</label>
-                        <input type="number" step="0.001" required className="form-input" value={item.gross_weight}
-                            onChange={e => setItem({ ...item, gross_weight: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="0.000"
+                            className={`form-input ${submitted && errors.gross_weight ? "form-input-error" : ""}`}
+                            value={item.gross_weight}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 3);
+                                setItem(prev => ({ ...prev, gross_weight: clean }));
+                                if (submitted) {
+                                    const err = validateGrossWeight(clean, item.stone_weight);
+                                    setErrors(prev => ({ ...prev, gross_weight: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.gross_weight && (
+                            <span className="form-error-text">⚠️ {errors.gross_weight}</span>
+                        )}
                     </div>
                     <div className="form-group">
                         <label className="form-label">Stone Wt (g)</label>
-                        <input type="number" step="0.001" className="form-input" value={item.stone_weight}
-                            onChange={e => setItem({ ...item, stone_weight: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="0.000"
+                            className={`form-input ${submitted && errors.stone_weight ? "form-input-error" : ""}`}
+                            value={item.stone_weight}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 3);
+                                setItem(prev => ({ ...prev, stone_weight: clean }));
+                                if (submitted) {
+                                    const err = validateStoneWeight(clean, item.gross_weight);
+                                    setErrors(prev => ({ ...prev, stone_weight: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.stone_weight && (
+                            <span className="form-error-text">⚠️ {errors.stone_weight}</span>
+                        )}
                     </div>
                     <div className="form-group">
                         <label className="form-label">Purity (%)</label>
-                        <input type="number" step="0.01" required className="form-input" value={item.purity_percentage}
-                            onChange={e => setItem({ ...item, purity_percentage: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="e.g. 75.0"
+                            className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
+                            value={item.purity_percentage}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setItem(prev => ({ ...prev, purity_percentage: clean }));
+                                if (submitted) {
+                                    const err = validatePurity(clean);
+                                    setErrors(prev => ({ ...prev, purity_percentage: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.purity_percentage && (
+                            <span className="form-error-text">⚠️ {errors.purity_percentage}</span>
+                        )}
                     </div>
                     <div className="form-group">
                         <label className="form-label">
                             {assetType === "silver" ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
                         </label>
-                        <input type="number" disabled required className="form-input"
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            disabled
+                            required
+                            className="form-input"
                             value={assetType === "silver" ? item.buy_silver_rate : item.buy_gold_rate}
-                            onChange={e => setItem({ ...item, [assetType === "silver" ? "buy_silver_rate" : "buy_gold_rate"]: e.target.value })} />
+                        />
                     </div>
                 </div>
 
                 <div className="form-grid-3">
                     <div className="form-group">
                         <label className="form-label">Security Margin (%)</label>
-                        <input type="number" required className="form-input" value={item.security_percentage}
-                            onChange={e => setItem({ ...item, security_percentage: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="e.g. 20.0"
+                            className={`form-input ${submitted && errors.security_percentage ? "form-input-error" : ""}`}
+                            value={item.security_percentage}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setItem(prev => ({ ...prev, security_percentage: clean }));
+                                if (submitted) {
+                                    const err = validateSecurityMargin(clean);
+                                    setErrors(prev => ({ ...prev, security_percentage: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.security_percentage && (
+                            <span className="form-error-text">⚠️ {errors.security_percentage}</span>
+                        )}
                     </div>
                     <div className="form-group">
                         <label className="form-label">Monthly Interest (%)</label>
-                        <input type="number" step="0.1" required className="form-input" value={item.monthly_interest_rate}
-                            onChange={e => setItem({ ...item, monthly_interest_rate: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="e.g. 2.0"
+                            className={`form-input ${submitted && errors.monthly_interest_rate ? "form-input-error" : ""}`}
+                            value={item.monthly_interest_rate}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setItem(prev => ({ ...prev, monthly_interest_rate: clean }));
+                                if (submitted) {
+                                    const err = validateInterestRate(clean);
+                                    setErrors(prev => ({ ...prev, monthly_interest_rate: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.monthly_interest_rate && (
+                            <span className="form-error-text">⚠️ {errors.monthly_interest_rate}</span>
+                        )}
                     </div>
                     <div className="form-group">
                         <label className="form-label">Tenure (Months)</label>
-                        <input type="number" required className="form-input" value={item.months}
-                            onChange={e => setItem({ ...item, months: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            placeholder="e.g. 12"
+                            className={`form-input ${submitted && errors.months ? "form-input-error" : ""}`}
+                            value={item.months}
+                            onChange={e => {
+                                const clean = sanitizeInteger(e.target.value, 3);
+                                setItem(prev => ({ ...prev, months: clean }));
+                                if (submitted) {
+                                    const err = validateTenure(clean);
+                                    setErrors(prev => ({ ...prev, months: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.months && (
+                            <span className="form-error-text">⚠️ {errors.months}</span>
+                        )}
                     </div>
                 </div>
 
@@ -247,13 +434,23 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                             </button>
                         </div>
                         <input
-                            type="number"
-                            step="0.001"
+                            type="text"
+                            inputMode="decimal"
                             placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
-                            className="form-input form-input-highlight"
+                            className={`form-input form-input-highlight ${submitted && errors.actual_loan_amount ? "form-input-error" : ""}`}
                             value={item.actual_loan_amount}
-                            onChange={e => setItem({ ...item, actual_loan_amount: e.target.value })}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 3);
+                                setItem(prev => ({ ...prev, actual_loan_amount: clean }));
+                                if (submitted) {
+                                    const err = validateLoanAmount(clean);
+                                    setErrors(prev => ({ ...prev, actual_loan_amount: err }));
+                                }
+                            }}
                         />
+                        {submitted && errors.actual_loan_amount && (
+                            <span className="form-error-text">⚠️ {errors.actual_loan_amount}</span>
+                        )}
                     </div>
                     <div className="form-group">
                         <label className="form-label">Locker Location</label>
@@ -274,7 +471,10 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                 type="text"
                                 className="form-input"
                                 value={item.locker}
-                                onChange={e => setItem({ ...item, locker: e.target.value })}
+                                onChange={e => {
+                                    const clean = sanitizeLockerName(e.target.value);
+                                    setItem(prev => ({ ...prev, locker: clean }));
+                                }}
                             />
                         )}
                     </div>
@@ -294,8 +494,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                     </label>
                 </div>
 
-
-                <div className="flex space-x-2 pt-4">
+                <div className="flex space-x-2 pt-4" style={{ display: "flex", gap: "0.5rem" }}>
                     <button type="submit" className="btn-submit-gold" style={{ flex: 1, marginTop: 0 }}>Save Item</button>
                     <button type="button" onClick={onClose} className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold" style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}>Cancel</button>
                 </div>

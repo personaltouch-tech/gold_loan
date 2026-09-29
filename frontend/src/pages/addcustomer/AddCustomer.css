@@ -1,25 +1,75 @@
-/* Premium Rolex Emerald & Metallic Gold Showroom Theme - Add Customer Styling */
+/* =========================================================
+   ADD CUSTOMER & ITEM MODAL - Luxury Showroom Theme
+   Clean High-Contrast Light & Dark Modes
+   ========================================================= */
+
+:root {
+  --cust-bg-panel: #0d1715;
+  --cust-bg-deep: #080f0d;
+  --cust-bg-input: #080f0d;
+  --cust-bg-preview: linear-gradient(135deg, rgba(20, 36, 32, 0.85), rgba(8, 15, 13, 0.95));
+  --cust-border-gold: rgba(212, 175, 55, 0.2);
+  --cust-border-subtle: rgba(212, 175, 55, 0.12);
+  --cust-text-bright: #f3f6f5;
+  --cust-text-muted: #7ca196;
+  --cust-text-gold: #d4af37;
+  --cust-gold-light: #e6c666;
+  --cust-gold-primary: #c5a028;
+  --cust-security-red: #ff6b6b;
+  --cust-suggested-green: #52c41a;
+  --cust-highlight-bg: rgba(197, 160, 40, 0.05);
+  --cust-highlight-color: #e6c666;
+}
+
+[data-theme="light"] {
+  --cust-bg-panel: #ffffff;
+  --cust-bg-deep: #f8fafc;
+  --cust-bg-input: #ffffff;
+  --cust-bg-preview: #f8fafc;
+  --cust-border-gold: rgba(184, 134, 11, 0.28);
+  --cust-border-subtle: #e2e8f0;
+  --cust-text-bright: #0f172a;
+  --cust-text-muted: #475569;
+  --cust-text-gold: #854d0e;
+  --cust-gold-light: #996515;
+  --cust-gold-primary: #b8860b;
+  --cust-security-red: #dc2626;
+  --cust-suggested-green: #15803d;
+  --cust-highlight-bg: #fefce8;
+  --cust-highlight-color: #854d0e;
+}
 
 .add-customer-container {
-  background-color: var(--emerald-panel, #0d1715);
+  background-color: var(--cust-bg-panel);
   padding: 2.5rem;
-  border-radius: 4px;
+  border-radius: 6px;
   max-width: 100%;
   box-sizing: border-box;
-  color: var(--text-white, #f3f6f5);
+  color: var(--cust-text-bright);
   font-family: 'Inter', sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+[data-theme="light"] .add-customer-container {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
 }
 
 .add-customer-container .form-title {
   font-family: 'Playfair Display', serif;
   font-size: 1.8rem;
-  font-weight: 500;
-  color: var(--text-white, #f3f6f5);
-  border-bottom: 1px solid var(--emerald-border, rgba(212, 175, 55, 0.15));
+  font-weight: 600;
+  color: var(--cust-text-bright);
+  border-bottom: 1px solid var(--cust-border-gold);
   padding-bottom: 0.75rem;
   margin-top: 0;
   margin-bottom: 1.5rem;
   letter-spacing: -0.5px;
+}
+
+[data-theme="light"] .add-customer-container .form-title {
+  color: #0f172a !important;
+  border-bottom-color: rgba(184, 134, 11, 0.25) !important;
 }
 
 .add-customer-container .form-section-title {
@@ -27,13 +77,18 @@
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 2px;
-  color: var(--gold-light, #e6c666);
-  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+  color: var(--cust-gold-light);
+  border-bottom: 1px solid var(--cust-border-subtle);
   padding-top: 0.75rem;
   padding-bottom: 0.5rem;
   margin-top: 1.5rem;
   margin-bottom: 1rem;
   text-transform: uppercase;
+}
+
+[data-theme="light"] .add-customer-container .form-section-title {
+  color: #854d0e !important;
+  border-bottom-color: #e2e8f0 !important;
 }
 
 /* Grids and Layout */
@@ -64,7 +119,6 @@
 
 /* Responsive Grids */
 @media (max-width: 768px) {
-
   .form-grid-2,
   .form-grid-3,
   .form-grid-4 {
@@ -83,36 +137,50 @@
 .form-label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--text-muted, #7ca196);
+  color: var(--cust-text-muted);
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+
+[data-theme="light"] .form-label {
+  color: #475569 !important;
 }
 
 .form-input {
   width: 100%;
   padding: 10px 14px;
-  background-color: var(--emerald-deep, #080f0d);
-  border: 1px solid var(--emerald-border, rgba(212, 175, 55, 0.15));
-  border-radius: 4px;
+  background-color: var(--cust-bg-input);
+  border: 1px solid var(--cust-border-subtle);
+  border-radius: 6px;
   font-size: 0.95rem;
-  color: var(--text-white, #f3f6f5);
+  color: var(--cust-text-bright);
   box-sizing: border-box;
   outline: none;
   transition: all 0.25s ease;
 }
 
+[data-theme="light"] .form-input {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
 .form-input:focus {
-  border-color: var(--gold-primary, #c5a028);
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.15);
-  background-color: var(--emerald-light, #182d29);
+  border-color: var(--cust-gold-primary);
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+}
+
+[data-theme="light"] .form-input:focus {
+  border-color: #b8860b !important;
+  box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.15) !important;
 }
 
 /* Highlighting the main dynamic input */
 .form-input-highlight {
-  border: 1px solid var(--gold-primary, #c5a028) !important;
-  background-color: rgba(197, 160, 40, 0.04) !important;
-  color: var(--gold-light, #e6c666) !important;
-  font-weight: 600;
+  border: 1px solid var(--cust-gold-primary) !important;
+  background-color: var(--cust-highlight-bg) !important;
+  color: var(--cust-highlight-color) !important;
+  font-weight: 700;
   font-size: 1.05rem !important;
 }
 
@@ -120,19 +188,28 @@
   color: rgba(230, 198, 102, 0.4);
 }
 
+[data-theme="light"] .form-input-highlight::placeholder {
+  color: rgba(133, 77, 14, 0.45);
+}
+
 .form-input-highlight:focus {
-  background-color: rgba(197, 160, 40, 0.08) !important;
   box-shadow: 0 0 12px rgba(197, 160, 40, 0.25) !important;
 }
 
 /* Live Calculations Box - Luxury Glassmorphic Preview */
 .calc-preview-box {
-  background: linear-gradient(135deg, rgba(20, 36, 32, 0.8), rgba(8, 15, 13, 0.9));
-  border: 1px solid rgba(212, 175, 55, 0.2);
-  border-radius: 6px;
+  background: var(--cust-bg-preview);
+  border: 1px solid var(--cust-border-gold);
+  border-radius: 8px;
   padding: 1.25rem;
   margin: 1.5rem 0;
-  box-shadow: inset 0 0 15px rgba(212, 175, 55, 0.03);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .calc-preview-box {
+  background: #f8fafc !important;
+  border: 1px solid rgba(184, 134, 11, 0.3) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
 }
 
 .calc-row {
@@ -141,7 +218,11 @@
   align-items: center;
   font-size: 0.85rem;
   padding: 0.6rem 0;
-  border-bottom: 1px dashed rgba(212, 175, 55, 0.08);
+  border-bottom: 1px dashed var(--cust-border-subtle);
+}
+
+[data-theme="light"] .calc-row {
+  border-bottom: 1px dashed #e2e8f0 !important;
 }
 
 .calc-row:last-child {
@@ -151,73 +232,60 @@
 }
 
 .calc-label {
-  color: var(--text-muted, #7ca196);
+  color: var(--cust-text-muted);
   font-weight: 500;
+}
+
+[data-theme="light"] .calc-label {
+  color: #475569 !important;
 }
 
 .calc-val {
-  color: var(--text-white, #f3f6f5);
+  color: var(--cust-text-bright);
   font-weight: 600;
   display: inline-flex;
   align-items: baseline;
 }
 
-/* Split Number Typography: Larger integer, smaller decimal */
-.split-num-wrapper {
-  display: inline-flex;
-  align-items: baseline;
-  vertical-align: baseline;
-}
-
-.split-num-prefix {
-  font-size: 0.95em;
-  margin-right: 1px;
-}
-
-.split-num-int {
-  font-size: 1.06em;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-}
-
-.split-num-dec {
-  font-size: 0.88em;
-  font-weight: 600;
-  opacity: 0.95;
-  letter-spacing: 0.1px;
-  margin-left: 0.5px;
-}
-
-.split-num-suffix {
-  font-size: 0.92em;
-  font-weight: 500;
-  margin-left: 2px;
-  opacity: 0.95;
+[data-theme="light"] .calc-val {
+  color: #0f172a !important;
 }
 
 /* Specific highlight states inside calculation preview */
 .calc-gold-value {
-  color: var(--text-gold, #d4af37) !important;
+  color: var(--cust-text-gold) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="light"] .calc-gold-value {
+  color: #854d0e !important;
 }
 
 .calc-security-value {
-  color: var(--danger, #ff6b6b) !important;
+  color: var(--cust-security-red) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="light"] .calc-security-value {
+  color: #dc2626 !important;
 }
 
 .calc-suggested-value {
-  color: #52c41a !important;
-  /* Premium Emerald/Green success color */
-  font-size: 1.1rem;
+  color: var(--cust-suggested-green) !important;
+  font-size: 1.15rem;
   font-weight: 700 !important;
-  text-shadow: 0 0 10px rgba(82, 196, 26, 0.15);
+}
+
+[data-theme="light"] .calc-suggested-value {
+  color: #15803d !important;
+  text-shadow: none !important;
 }
 
 /* CTA submit button styling */
 .btn-submit-gold {
   width: 100%;
-  background: linear-gradient(135deg, var(--gold-light, #e6c666), var(--gold-primary, #c5a028));
+  background: linear-gradient(135deg, var(--cust-gold-light), var(--cust-gold-primary));
   color: #050807;
-  /* Super dark color for contract contrast */
   font-weight: 700;
   font-size: 0.95rem;
   letter-spacing: 1.5px;
@@ -231,13 +299,60 @@
   margin-top: 1.5rem;
 }
 
+[data-theme="light"] .btn-submit-gold {
+  background: linear-gradient(135deg, #d4af37, #b8860b);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(184, 134, 11, 0.3);
+}
+
 .btn-submit-gold:hover {
   background: linear-gradient(135deg, #f5d77f, #d6b23b);
   box-shadow: 0 8px 25px rgba(197, 160, 40, 0.4);
   transform: translateY(-2px);
 }
 
+[data-theme="light"] .btn-submit-gold:hover {
+  background: linear-gradient(135deg, #e5be38, #a37508);
+  box-shadow: 0 6px 18px rgba(184, 134, 11, 0.45);
+}
+
 .btn-submit-gold:active {
   transform: translateY(0);
   box-shadow: 0 4px 10px rgba(197, 160, 40, 0.2);
+}
+
+/* Form Validation Indicators */
+.form-input-error {
+  border-color: #ef4444 !important;
+  background-color: rgba(239, 68, 68, 0.06) !important;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.25) !important;
+}
+
+.form-error-text {
+  font-size: 0.72rem;
+  color: #ef4444;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.15rem;
+  line-height: 1.2;
+}
+
+.form-label-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.form-field-hint {
+  font-size: 0.68rem;
+  color: var(--cust-text-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-theme="light"] .form-field-hint {
+  color: #64748b !important;
 }

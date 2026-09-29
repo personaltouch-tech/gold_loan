@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { addUnsecuredLoanToCustomerApi } from "../../service/unsecuredLoanService";
 import { useAuth } from "../../context/AuthContext";
+import { sanitizeDecimal, validateInterestRate } from "../../utils/validation";
 
 export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) {
     const { simulationDate } = useAuth();
@@ -15,25 +16,24 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+    const handleDecimalChange = (field) => (e) => {
+        const clean = sanitizeDecimal(e.target.value, 2);
+        setFormData(prev => ({ ...prev, [field]: clean }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
 
-        if (!formData.loan_amount || parseFloat(formData.loan_amount) <= 0) {
+        const loan = parseFloat(formData.loan_amount);
+        if (!formData.loan_amount || isNaN(loan) || loan <= 0) {
             setError("Loan amount must be greater than 0.");
             return;
         }
 
-        if (formData.monthly_interest_rate === "" || parseFloat(formData.monthly_interest_rate) < 0) {
-            setError("Please enter a valid monthly interest rate.");
+        const rateErr = validateInterestRate(formData.monthly_interest_rate);
+        if (rateErr) {
+            setError(rateErr);
             return;
         }
 
@@ -74,18 +74,18 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="unsecured-form">
+            <form onSubmit={handleSubmit} className="unsecured-form" noValidate>
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
                             Loan Amount (₹) *
                         </label>
                         <input
-                            type="number"
-                            step="any"
+                            type="text"
+                            inputMode="decimal"
                             name="loan_amount"
                             value={formData.loan_amount}
-                            onChange={handleChange}
+                            onChange={handleDecimalChange("loan_amount")}
                             placeholder="e.g. 50000"
                             required
                             className="unsecured-form-input"
@@ -97,11 +97,11 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
                             Monthly Interest Rate (%) *
                         </label>
                         <input
-                            type="number"
-                            step="any"
+                            type="text"
+                            inputMode="decimal"
                             name="monthly_interest_rate"
                             value={formData.monthly_interest_rate}
-                            onChange={handleChange}
+                            onChange={handleDecimalChange("monthly_interest_rate")}
                             placeholder="e.g. 2.5"
                             required
                             className="unsecured-form-input"
@@ -118,7 +118,7 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
                             type="date"
                             name="pledge_date"
                             value={formData.pledge_date}
-                            onChange={handleChange}
+                            onChange={(e) => setFormData(p => ({ ...p, pledge_date: e.target.value }))}
                             required
                             className="unsecured-form-input"
                         />
@@ -132,7 +132,7 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
                             type="date"
                             name="today_date"
                             value={formData.today_date}
-                            onChange={handleChange}
+                            onChange={(e) => setFormData(p => ({ ...p, today_date: e.target.value }))}
                             className="unsecured-form-input"
                         />
                     </div>

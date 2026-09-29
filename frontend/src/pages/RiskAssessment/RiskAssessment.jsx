@@ -1,345 +1,722 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import { getDailySnapshotApi } from "../../service/customerService";
-import "./RiskAssessment.css";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
+import {
+  Shield,
+  ShieldCheck,
+  RefreshCw,
+  Search,
+  Coins,
+  CircleDot,
+  Layers,
+  Phone,
+  TrendingDown,
+  TrendingUp,
+  Calendar,
+  ArrowUpDown,
+  X,
+  Check,
+  Copy,
+  AlertCircle
+} from "lucide-react";
+import "./RiskAssessment.css";
+
 export default function RiskAssessment() {
-    const { simulationDate } = useAuth();
-    const { t } = useTranslation();
-    const [isUnlocked, setIsUnlocked] = useState(false);
+  const { simulationDate } = useAuth();
+  const { t } = useTranslation();
+  const [isUnlocked, setIsUnlocked] = useState(false);
 
-    const [snapshotData, setSnapshotData] = useState({
-        original_risky_gold_item: [],
-        original_risky_silver_item: []
-    });
-    const [activeAssetFilter, setActiveAssetFilter] = useState("ALL"); // "ALL" | "GOLD" | "SILVER"
-    const [searchQuery, setSearchQuery] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [error, setError] = useState(null);
+  const [snapshotData, setSnapshotData] = useState({
+    original_risky_gold_item: [],
+    original_risky_silver_item: []
+  });
+  const [activeAssetFilter, setActiveAssetFilter] = useState("ALL"); // "ALL" | "GOLD" | "SILVER"
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("RISK_DESC"); // "RISK_DESC" | "LOAN_DESC" | "NAME_ASC" | "DATE_DESC"
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
+  const [copiedMobileId, setCopiedMobileId] = useState(null);
 
-    const fetchSnapshotData = async (isManualRefresh = false) => {
-        try {
-            if (isManualRefresh) setRefreshing(true);
-            else setLoading(true);
-            setError(null);
+  const fetchSnapshotData = async (isManualRefresh = false) => {
+    try {
+      if (isManualRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
 
-            const data = await getDailySnapshotApi(simulationDate);
-            setSnapshotData({
-                original_risky_gold_item: data?.original_risky_gold_item || [],
-                original_risky_silver_item: data?.original_risky_silver_item || []
-            });
-        } catch (err) {
-            console.error("Failed to fetch daily snapshot data:", err);
-            setError(err.response?.data?.detail || "Failed to load risk snapshot.");
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    };
-
-    useEffect(() => {
-        if (isUnlocked) {
-            fetchSnapshotData();
-        }
-    }, [simulationDate, isUnlocked]);
-
-    if (!isUnlocked) {
-        return (
-            <SecurityPopup
-                isOpen={true}
-                action="RISK_ASSESSMENT_VIEW"
-                title="Risk Assessment Security"
-                message="Enter security password to view Risk Assessment."
-                onSuccess={() => setIsUnlocked(true)}
-                onCancel={() => window.history.back()}
-            />
-        );
+      const data = await getDailySnapshotApi(simulationDate);
+      setSnapshotData({
+        original_risky_gold_item: data?.original_risky_gold_item || [],
+        original_risky_silver_item: data?.original_risky_silver_item || []
+      });
+    } catch (err) {
+      console.error("Failed to fetch daily snapshot data:", err);
+      setError(err.response?.data?.detail || "Failed to load risk snapshot.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
+  };
 
-    // Filter items by customer name or mobile number or item name
-    const filterItems = (items) => {
-        if (!searchQuery.trim()) return items;
+  useEffect(() => {
+    if (isUnlocked) {
+      fetchSnapshotData();
+    }
+  }, [simulationDate, isUnlocked]);
+
+  const handleCopyPhone = (id, phone, e) => {
+    e.stopPropagation();
+    if (!phone || phone === "N/A") return;
+    navigator.clipboard.writeText(phone);
+    setCopiedMobileId(id);
+    setTimeout(() => setCopiedMobileId(null), 2000);
+  };
+
+  // Filter and sort items helper
+  const processItems = useCallback(
+    (items) => {
+      if (!items || !items.length) return [];
+
+      let filtered = items;
+      if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        return items.filter(item => {
-            const matchesName = item.customer_name?.toLowerCase().includes(q);
-            const matchesMobile = item.customer_mobile?.includes(q);
-            const matchesItem = item.item_name?.toLowerCase().includes(q);
-            return matchesName || matchesMobile || matchesItem;
+        filtered = items.filter((item) => {
+          const matchesName = item.customer_name?.toLowerCase().includes(q);
+          const matchesMobile = item.customer_mobile?.includes(q);
+          const matchesItem = item.item_name?.toLowerCase().includes(q);
+          const matchesId = String(item.id).includes(q);
+          return matchesName || matchesMobile || matchesItem || matchesId;
         });
-    };
+      }
 
-    const riskyGoldItems = filterItems(snapshotData.original_risky_gold_item);
-    const riskySilverItems = filterItems(snapshotData.original_risky_silver_item);
+      return [...filtered].sort((a, b) => {
+        if (sortBy === "RISK_DESC") {
+          return (b.risk_delta || 0) - (a.risk_delta || 0);
+        }
+        if (sortBy === "LOAN_DESC") {
+          return (b.actual_loan_amount || 0) - (a.actual_loan_amount || 0);
+        }
+        if (sortBy === "NAME_ASC") {
+          return (a.customer_name || "").localeCompare(b.customer_name || "");
+        }
+        if (sortBy === "DATE_DESC") {
+          return new Date(b.pledge_date || 0) - new Date(a.pledge_date || 0);
+        }
+        return 0;
+      });
+    },
+    [searchQuery, sortBy]
+  );
 
-    // Summary calculations
-    const totalGoldRisky = snapshotData.original_risky_gold_item.length;
-    const totalSilverRisky = snapshotData.original_risky_silver_item.length;
+  const riskyGoldItems = useMemo(
+    () => processItems(snapshotData.original_risky_gold_item),
+    [processItems, snapshotData.original_risky_gold_item]
+  );
 
-    const totalGoldLoanAtRisk = snapshotData.original_risky_gold_item.reduce(
-        (sum, item) => sum + (item.actual_loan_amount || 0), 0
+  const riskySilverItems = useMemo(
+    () => processItems(snapshotData.original_risky_silver_item),
+    [processItems, snapshotData.original_risky_silver_item]
+  );
+
+  // Summary statistics calculations
+  const totalGoldRisky = snapshotData.original_risky_gold_item.length;
+  const totalSilverRisky = snapshotData.original_risky_silver_item.length;
+  const totalRiskyCount = totalGoldRisky + totalSilverRisky;
+
+  const totalGoldLoanAtRisk = snapshotData.original_risky_gold_item.reduce(
+    (sum, item) => sum + (item.actual_loan_amount || 0),
+    0
+  );
+  const totalSilverLoanAtRisk = snapshotData.original_risky_silver_item.reduce(
+    (sum, item) => sum + (item.actual_loan_amount || 0),
+    0
+  );
+  const totalLoanAtRisk = totalGoldLoanAtRisk + totalSilverLoanAtRisk;
+
+  const totalShortfallDeficit =
+    snapshotData.original_risky_gold_item.reduce(
+      (sum, i) => sum + Math.max(0, i.risk_delta || 0),
+      0
+    ) +
+    snapshotData.original_risky_silver_item.reduce(
+      (sum, i) => sum + Math.max(0, i.risk_delta || 0),
+      0
     );
-    const totalSilverLoanAtRisk = snapshotData.original_risky_silver_item.reduce(
-        (sum, item) => sum + (item.actual_loan_amount || 0), 0
-    );
 
-    const totalLoanAtRisk = totalGoldLoanAtRisk + totalSilverLoanAtRisk;
+  const showGoldSection = activeAssetFilter === "ALL" || activeAssetFilter === "GOLD";
+  const showSilverSection = activeAssetFilter === "ALL" || activeAssetFilter === "SILVER";
 
-    const showGoldSection = activeAssetFilter === "ALL" || activeAssetFilter === "GOLD";
-    const showSilverSection = activeAssetFilter === "ALL" || activeAssetFilter === "SILVER";
-
+  if (!isUnlocked) {
     return (
-        <div className="risk-assessment-container">
-            <Navbar />
-
-            {/* Header with Title & Refresh Button */}
-            <div className="risk-header-bar">
-                <div className="risk-header-title-group">
-                    <h1>
-                        <span>🛡️</span> {t("riskAssessment.title", "Daily Risk Assessment Portfolio")}
-                    </h1>
-                    <p>
-                        {t("riskAssessment.subtitle", "Live risk exposure analysis based on daily snapshot valuations")}
-                    </p>
-                </div>
-                <button
-                    onClick={() => fetchSnapshotData(true)}
-                    disabled={refreshing || loading}
-                    className="risk-refresh-btn"
-                    title="Refresh Daily Snapshot"
-                >
-                    <span className={`risk-refresh-icon ${refreshing ? "spinning" : ""}`}>🔄</span>
-                    <span>{refreshing ? t("riskAssessment.refreshing", "Refreshing...") : t("riskAssessment.refresh", "Refresh Snapshot")}</span>
-                </button>
-            </div>
-
-            {/* Metric Summary Cards */}
-            <div className="risk-metrics-grid">
-                <div
-                    className={`risk-metric-card gold-accent ${activeAssetFilter === "GOLD" ? "active-card" : ""}`}
-                    onClick={() => setActiveAssetFilter("GOLD")}
-                    style={{ cursor: "pointer" }}
-                >
-                    <p className="risk-metric-label">{t("riskAssessment.goldRiskyItems", "Risky Gold Loans")}</p>
-                    <p className="risk-metric-value" style={{ color: "var(--gold-light)" }}>{totalGoldRisky}</p>
-                    <p className="risk-metric-subtext">Loan Vol: ₹{Math.round(totalGoldLoanAtRisk).toLocaleString("en-IN")}</p>
-                </div>
-                <div
-                    className={`risk-metric-card silver-accent ${activeAssetFilter === "SILVER" ? "active-card" : ""}`}
-                    onClick={() => setActiveAssetFilter("SILVER")}
-                    style={{ cursor: "pointer" }}
-                >
-                    <p className="risk-metric-label">{t("riskAssessment.silverRiskyItems", "Risky Silver Loans")}</p>
-                    <p className="risk-metric-value" style={{ color: "#cbd5e1" }}>{totalSilverRisky}</p>
-                    <p className="risk-metric-subtext">Loan Vol: ₹{Math.round(totalSilverLoanAtRisk).toLocaleString("en-IN")}</p>
-                </div>
-                <div
-                    className={`risk-metric-card danger-accent ${activeAssetFilter === "ALL" ? "active-card" : ""}`}
-                    onClick={() => setActiveAssetFilter("ALL")}
-                    style={{ cursor: "pointer" }}
-                >
-                    <p className="risk-metric-label">{t("riskAssessment.totalValueAtRisk", "Total Capital at Risk")}</p>
-                    <p className="risk-metric-value" style={{ color: "var(--risk)" }}>
-                        ₹{Math.round(totalLoanAtRisk).toLocaleString("en-IN")}
-                    </p>
-                    <p className="risk-metric-subtext">Recoverable exceeds asset market value</p>
-                </div>
-            </div>
-
-            {/* Filter Bar: Clickable Section Tabs & Search Filter */}
-            <div className="risk-filter-bar">
-                {/* Clickable Asset Filter Tabs */}
-                <div className="risk-asset-toggle-group">
-                    <button
-                        className={`risk-toggle-btn ${activeAssetFilter === "ALL" ? "active" : ""}`}
-                        onClick={() => setActiveAssetFilter("ALL")}
-                    >
-                        <span>🌐</span> All Assets ({totalGoldRisky + totalSilverRisky})
-                    </button>
-                    <button
-                        className={`risk-toggle-btn gold-btn ${activeAssetFilter === "GOLD" ? "active" : ""}`}
-                        onClick={() => setActiveAssetFilter("GOLD")}
-                    >
-                        <span>🥇</span> Gold Section ({totalGoldRisky})
-                    </button>
-                    <button
-                        className={`risk-toggle-btn silver-btn ${activeAssetFilter === "SILVER" ? "active" : ""}`}
-                        onClick={() => setActiveAssetFilter("SILVER")}
-                    >
-                        <span>🥈</span> Silver Section ({totalSilverRisky})
-                    </button>
-                </div>
-
-                {/* Search Filter input for Customer Name & Mobile */}
-                <input
-                    type="text"
-                    className="risk-search-input"
-                    placeholder={t("riskAssessment.searchPlaceholder", "Search by Customer Name or Mobile Number...")}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
-            </div>
-
-            {error && (
-                <div style={{ padding: "1rem", backgroundColor: "var(--risk-bg)", color: "var(--risk)", borderRadius: "8px", marginBottom: "1.5rem" }}>
-                    {error}
-                </div>
-            )}
-
-            {loading ? (
-                <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-muted)" }}>
-                    Loading Daily Risk Assessment Snapshot...
-                </div>
-            ) : (
-                <>
-                    {/* SECTION 1: GOLD RISK ASSESSMENT SECTION */}
-                    {showGoldSection && (
-                        <section className="risk-section">
-                            <div className="risk-section-header">
-                                <div className="risk-section-badge badge-gold">
-                                    <span>{t("riskAssessment.goldSectionTitle", "Gold Asset Risk Assessment")}</span>
-                                </div>
-                                <span className="risk-section-count">
-                                    {riskyGoldItems.length} {t("riskAssessment.itemsAtRisk", "Items at Risk")}
-                                </span>
-                            </div>
-
-                            <div className="risk-table-container">
-                                {riskyGoldItems.length === 0 ? (
-                                    <div className="no-risk-alert">
-                                        {searchQuery ? "No risky gold items match your search filter." : "✅ No Gold items currently flagged at risk."}
-                                    </div>
-                                ) : (
-                                    <table className="risk-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Item ID</th>
-                                                <th>Customer Name</th>
-                                                <th>Mobile Number</th>
-                                                <th>Item Name</th>
-                                                <th>Weight & Purity</th>
-                                                <th>Buy Rate</th>
-                                                <th>Today Rate</th>
-                                                <th>Actual Loan</th>
-                                                <th>Recoverable Dues</th>
-                                                <th>Current Value</th>
-                                                <th>Risk Delta</th>
-                                                <th>Pledge Date</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {riskyGoldItems.map((item) => (
-                                                <tr key={`gold-${item.id}`}>
-                                                    <td>#{item.id}</td>
-                                                    <td className="cust-name-cell">{item.customer_name}</td>
-                                                    <td className="cust-mobile-cell">📞 {item.customer_mobile}</td>
-                                                    <td><strong>{item.item_name}</strong></td>
-                                                    <td>{item.gross_weight}g / {item.purity_percentage}%</td>
-                                                    <td>₹{Math.round(item.buy_gold_rate || 0).toLocaleString("en-IN")}</td>
-                                                    <td>₹{Math.round(item.today_gold_rate || 0).toLocaleString("en-IN")}</td>
-                                                    <td style={{ fontWeight: "700" }}>₹{Math.round(item.actual_loan_amount).toLocaleString("en-IN")}</td>
-                                                    <td style={{ color: "#eab308", fontWeight: "700" }}>
-                                                        ₹{Math.round(item.recoverable_amount).toLocaleString("en-IN")}
-                                                    </td>
-                                                    <td style={{ color: "#3a86c8" }}>
-                                                        ₹{Math.round(item.current_value).toLocaleString("en-IN")}
-                                                    </td>
-                                                    <td>
-                                                        <span className={`risk-delta-badge ${item.risk_delta < 0 ? "risk-delta-negative" : "risk-delta-positive"}`}>
-                                                            <span className="risk-icon">{item.risk_delta < 0 ? "⚡" : "⚠️"}</span>
-                                                            {item.risk_delta < 0
-                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}`
-                                                                : `+₹${Math.round(item.risk_delta).toLocaleString("en-IN")}`
-                                                            }
-                                                        </span>
-                                                    </td>
-                                                    <td>{item.pledge_date || "N/A"}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                )}
-                            </div>
-                        </section>
-                    )}
-
-                    {/* SECTION 2: SILVER RISK ASSESSMENT SECTION */}
-                    {showSilverSection && (
-                        <section className="risk-section">
-                            <div className="risk-section-header">
-                                <div className="risk-section-badge badge-silver">
-                                    <span>{t("riskAssessment.silverSectionTitle", "Silver Asset Risk Assessment")}</span>
-                                </div>
-                                <span className="risk-section-count">
-                                    {riskySilverItems.length} {t("riskAssessment.itemsAtRisk", "Items at Risk")}
-                                </span>
-                            </div>
-
-                            <div className="risk-table-container">
-                                {riskySilverItems.length === 0 ? (
-                                    <div className="no-risk-alert">
-                                        {searchQuery ? "No risky silver items match your search filter." : "✅ No Silver items currently flagged at risk."}
-                                    </div>
-                                ) : (
-                                    <table className="risk-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Item ID</th>
-                                                <th>Customer Name</th>
-                                                <th>Mobile Number</th>
-                                                <th>Item Name</th>
-                                                <th>Weight & Purity</th>
-                                                <th>Buy Rate</th>
-                                                <th>Today Rate</th>
-                                                <th>Actual Loan</th>
-                                                <th>Recoverable Dues</th>
-                                                <th>Current Value</th>
-                                                <th>Risk Delta</th>
-                                                <th>Pledge Date</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {riskySilverItems.map((item) => (
-                                                <tr key={`silver-${item.id}`}>
-                                                    <td>#{item.id}</td>
-                                                    <td className="cust-name-cell">{item.customer_name}</td>
-                                                    <td className="cust-mobile-cell">📞 {item.customer_mobile}</td>
-                                                    <td><strong>{item.item_name}</strong></td>
-                                                    <td>{item.gross_weight}g / {item.purity_percentage}%</td>
-                                                    <td>₹{Math.round(item.buy_silver_rate || 0).toLocaleString("en-IN")}</td>
-                                                    <td>₹{Math.round(item.today_silver_rate || 0).toLocaleString("en-IN")}</td>
-                                                    <td style={{ fontWeight: "700" }}>₹{Math.round(item.actual_loan_amount).toLocaleString("en-IN")}</td>
-                                                    <td style={{ color: "#eab308", fontWeight: "700" }}>
-                                                        ₹{Math.round(item.recoverable_amount).toLocaleString("en-IN")}
-                                                    </td>
-                                                    <td style={{ color: "#3a86c8" }}>
-                                                        ₹{Math.round(item.current_value).toLocaleString("en-IN")}
-                                                    </td>
-                                                    <td>
-                                                        <span className={`risk-delta-badge ${item.risk_delta < 0 ? "risk-delta-negative" : "risk-delta-positive"}`}>
-                                                            <span className="risk-icon">{item.risk_delta < 0 ? "⚡" : "⚠️"}</span>
-                                                            {item.risk_delta < 0
-                                                                ? `-₹${Math.abs(Math.round(item.risk_delta)).toLocaleString("en-IN")}`
-                                                                : `+₹${Math.round(item.risk_delta).toLocaleString("en-IN")}`
-                                                            }
-                                                        </span>
-                                                    </td>
-                                                    <td>{item.pledge_date || "N/A"}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                )}
-                            </div>
-                        </section>
-                    )}
-                </>
-            )}
-
-            <Footer />
-        </div>
+      <SecurityPopup
+        isOpen={true}
+        action="RISK_ASSESSMENT_VIEW"
+        title="Security Password"
+        message="Enter security password to open Risk Assessment."
+        onSuccess={() => setIsUnlocked(true)}
+        onCancel={() => window.history.back()}
+      />
     );
+  }
+
+  return (
+    <div className="risk-page-root">
+      <Navbar />
+
+      <main className="risk-main-content">
+        {/* Simple & Clean Header */}
+        <div className="risk-header-row">
+          <div className="risk-header-text">
+            <h1 className="risk-title">
+              <Shield size={22} className="risk-title-icon" />
+              <span>{t("riskAssessment.title", "Daily Risk Assessment")}</span>
+            </h1>
+            <p className="risk-subtitle">
+              {t(
+                "riskAssessment.subtitle",
+                "Check loans where total dues are higher than current gold or silver value"
+              )}
+            </p>
+          </div>
+
+          <div className="risk-header-right">
+            {simulationDate && (
+              <div className="risk-date-tag">
+                <Calendar size={13} />
+                <span>{simulationDate}</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => fetchSnapshotData(true)}
+              disabled={refreshing || loading}
+              className="risk-btn-refresh"
+            >
+              <RefreshCw size={13} className={refreshing ? "spinning" : ""} />
+              <span>
+                {refreshing
+                  ? t("riskAssessment.refreshing", "Refreshing...")
+                  : t("riskAssessment.refresh", "Refresh")}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Small Professional Rectangular Metric Boxes */}
+        <section className="risk-stat-grid" aria-label="Risk Metrics Summary">
+          {/* Box 1: Total Risky Loan Amount */}
+          <div
+            className={`risk-stat-card ${activeAssetFilter === "ALL" ? "active" : ""}`}
+            onClick={() => setActiveAssetFilter("ALL")}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="risk-stat-label">
+              {t("riskAssessment.totalCapitalAtRisk", "Total Risky Loan Amount")}
+            </div>
+            <div className="risk-stat-value text-gold">
+              ₹{Math.round(totalLoanAtRisk).toLocaleString("en-IN")}
+            </div>
+            <div className="risk-stat-subtext">
+              {totalRiskyCount} {totalRiskyCount === 1 ? "risky loan" : "risky loans"}
+            </div>
+          </div>
+
+          {/* Box 2: Risky Gold Loans */}
+          <div
+            className={`risk-stat-card ${activeAssetFilter === "GOLD" ? "active" : ""}`}
+            onClick={() => setActiveAssetFilter("GOLD")}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="risk-stat-label">
+              {t("riskAssessment.goldRiskyItems", "Risky Gold Loans")}
+            </div>
+            <div className="risk-stat-value text-gold">{totalGoldRisky}</div>
+            <div className="risk-stat-subtext">
+              Total: ₹{Math.round(totalGoldLoanAtRisk).toLocaleString("en-IN")}
+            </div>
+          </div>
+
+          {/* Box 3: Risky Silver Loans */}
+          <div
+            className={`risk-stat-card ${activeAssetFilter === "SILVER" ? "active" : ""}`}
+            onClick={() => setActiveAssetFilter("SILVER")}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="risk-stat-label">
+              {t("riskAssessment.silverRiskyItems", "Risky Silver Loans")}
+            </div>
+            <div className="risk-stat-value text-silver">{totalSilverRisky}</div>
+            <div className="risk-stat-subtext">
+              Total: ₹{Math.round(totalSilverLoanAtRisk).toLocaleString("en-IN")}
+            </div>
+          </div>
+
+          {/* Box 4: Total Shortfall Amount */}
+          <div className="risk-stat-card">
+            <div className="risk-stat-label">
+              {t("riskAssessment.netValuationDeficit", "Total Shortfall Amount")}
+            </div>
+            <div className="risk-stat-value text-gold">
+              ₹{Math.round(totalShortfallDeficit).toLocaleString("en-IN")}
+            </div>
+            <div className="risk-stat-subtext">Extra dues above gold value</div>
+          </div>
+        </section>
+
+        {/* Toolbar: Asset Tabs, Sort Selector & Search Input */}
+        <section className="risk-toolbar">
+          {/* Asset Tabs */}
+          <div className="risk-tab-group" role="tablist">
+            <button
+              role="tab"
+              aria-selected={activeAssetFilter === "ALL"}
+              className={`risk-tab ${activeAssetFilter === "ALL" ? "active" : ""}`}
+              onClick={() => setActiveAssetFilter("ALL")}
+            >
+              <Layers size={14} />
+              <span>{t("riskAssessment.allAssets", "All Items")}</span>
+              <span className="risk-tab-badge">{totalRiskyCount}</span>
+            </button>
+
+            <button
+              role="tab"
+              aria-selected={activeAssetFilter === "GOLD"}
+              className={`risk-tab ${activeAssetFilter === "GOLD" ? "active" : ""}`}
+              onClick={() => setActiveAssetFilter("GOLD")}
+            >
+              <Coins size={14} />
+              <span>Gold</span>
+              <span className="risk-tab-badge">{totalGoldRisky}</span>
+            </button>
+
+            <button
+              role="tab"
+              aria-selected={activeAssetFilter === "SILVER"}
+              className={`risk-tab ${activeAssetFilter === "SILVER" ? "active" : ""}`}
+              onClick={() => setActiveAssetFilter("SILVER")}
+            >
+              <CircleDot size={14} />
+              <span>Silver</span>
+              <span className="risk-tab-badge">{totalSilverRisky}</span>
+            </button>
+          </div>
+
+          {/* Search and Sort */}
+          <div className="risk-controls">
+            <div className="risk-sort-wrapper">
+              <ArrowUpDown size={13} className="risk-control-icon" />
+              <select
+                className="risk-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort options"
+              >
+                <option value="RISK_DESC">Highest Shortfall First</option>
+                <option value="LOAN_DESC">Highest Loan First</option>
+                <option value="NAME_ASC">Customer Name (A to Z)</option>
+                <option value="DATE_DESC">Newest Loan Date</option>
+              </select>
+            </div>
+
+            <div className="risk-search-wrapper">
+              <Search size={14} className="risk-control-icon" />
+              <input
+                type="text"
+                className="risk-search-field"
+                placeholder={t(
+                  "riskAssessment.searchPlaceholder",
+                  "Search by customer name, mobile, or item..."
+                )}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="risk-search-reset"
+                  onClick={() => setSearchQuery("")}
+                  title="Clear search"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Error Notification */}
+        {error && (
+          <div className="risk-notice-box">
+            <AlertCircle size={16} />
+            <span>{error}</span>
+            <button
+              type="button"
+              className="risk-btn-retry"
+              onClick={() => fetchSnapshotData(true)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading ? (
+          <div className="risk-loading-container">
+            <p>Loading daily risk assessment data...</p>
+          </div>
+        ) : (
+          <div className="risk-tables-stack">
+            {/* SECTION 1: GOLD RISKY LOANS */}
+            {showGoldSection && (
+              <section className="risk-table-card">
+                <div className="risk-card-header">
+                  <div className="risk-card-title-group">
+                    <Coins size={16} className="text-gold" />
+                    <h2 className="risk-card-title">
+                      {t("riskAssessment.goldSectionTitle", "Risky Gold Loans")}
+                    </h2>
+                    <span className="risk-card-count-badge">
+                      {riskyGoldItems.length} {t("riskAssessment.itemsAtRisk", "Risky Items")}
+                    </span>
+                  </div>
+
+                  <div className="risk-card-exposure">
+                    Total Loan:{" "}
+                    <strong>
+                      ₹
+                      {Math.round(
+                        riskyGoldItems.reduce(
+                          (s, i) => s + (i.actual_loan_amount || 0),
+                          0
+                        )
+                      ).toLocaleString("en-IN")}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="risk-scroll-container">
+                  {riskyGoldItems.length === 0 ? (
+                    <div className="risk-empty-state">
+                      {searchQuery ? (
+                        <>
+                          <Search size={28} className="text-muted" />
+                          <p className="empty-title">
+                            {t(
+                              "riskAssessment.noSearchResults",
+                              "No matching items found."
+                            )}
+                          </p>
+                          <p className="empty-subtitle">
+                            Try searching with a different name or mobile number.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck size={28} className="text-gold" />
+                          <p className="empty-title">
+                            {t("riskAssessment.noGoldRisk", "All Gold Loans are Safe")}
+                          </p>
+                          <p className="empty-subtitle">
+                            {t(
+                              "riskAssessment.noGoldRiskDesc",
+                              "No gold items are at risk today. Gold market value is more than the total dues."
+                            )}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <table className="risk-data-table">
+                      <thead>
+                        <tr>
+                          <th>Item ID</th>
+                          <th>Customer</th>
+                          <th>Item Name</th>
+                          <th>Weight & Purity</th>
+                          <th>Rate (Today / Buy)</th>
+                          <th className="text-right">Given Loan</th>
+                          <th className="text-right">Total Dues</th>
+                          <th className="text-right">Today Value</th>
+                          <th className="text-center">Difference</th>
+                          <th>Loan Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {riskyGoldItems.map((item) => {
+                          const isCopied = copiedMobileId === `gold-${item.id}`;
+                          const isDeficit = (item.risk_delta || 0) > 0;
+                          const isExceedingGold = (item.recoverable_amount || 0) > (item.current_value || 0);
+                          const isExceedingActual = (item.recoverable_amount || 0) > (item.actual_loan_amount || 0);
+
+                          // Red if dues > gold value or > actual loan, Orange if dues < gold value
+                          const duesColorClass = isExceedingGold || isExceedingActual
+                            ? "text-red-risk"
+                            : "text-orange-warning";
+
+                          return (
+                            <tr key={`gold-${item.id}`}>
+                              <td>
+                                <span className="risk-id-pill">#{item.id}</span>
+                              </td>
+                              <td>
+                                <div className="risk-cust-name">{item.customer_name || "N/A"}</div>
+                                <div
+                                  className={`risk-cust-phone ${isCopied ? "copied" : ""}`}
+                                  onClick={(e) =>
+                                    handleCopyPhone(`gold-${item.id}`, item.customer_mobile, e)
+                                  }
+                                  title="Click to copy mobile number"
+                                >
+                                  <Phone size={10} />
+                                  <span>{item.customer_mobile || "N/A"}</span>
+                                  {isCopied ? <Check size={10} /> : <Copy size={10} />}
+                                </div>
+                              </td>
+                              <td>
+                                <div className="risk-item-name">{item.item_name}</div>
+                                {item.locker_id && (
+                                  <div className="risk-item-locker">Locker #{item.locker_id}</div>
+                                )}
+                              </td>
+                              <td>
+                                <div>{item.gross_weight}g</div>
+                                <div className="risk-purity-tag">
+                                  {item.purity_percentage}% Purity
+                                </div>
+                              </td>
+                              <td>
+                                <div className="text-gold">
+                                  Today: ₹{Math.round(item.today_gold_rate || 0).toLocaleString("en-IN")}
+                                </div>
+                                <div className="text-dim">
+                                  Buy: ₹{Math.round(item.buy_gold_rate || 0).toLocaleString("en-IN")}
+                                </div>
+                              </td>
+                              <td className="text-right font-bold">
+                                ₹{Math.round(item.actual_loan_amount || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className={`text-right font-bold ${duesColorClass}`}>
+                                ₹{Math.round(item.recoverable_amount || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className="text-right text-silver">
+                                ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className="text-center">
+                                <span className={`risk-delta-tag ${isDeficit ? "risk-delta-red" : "risk-delta-orange"}`}>
+                                  {isDeficit ? (
+                                    <>
+                                      <TrendingDown size={11} />
+                                      <span>
+                                        -₹{Math.round(Math.abs(item.risk_delta || 0)).toLocaleString("en-IN")}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <TrendingUp size={11} />
+                                      <span>
+                                        +₹{Math.round(item.risk_delta || 0).toLocaleString("en-IN")}
+                                      </span>
+                                    </>
+                                  )}
+                                </span>
+                              </td>
+                              <td>
+                                <div className="risk-date-cell">
+                                  <Calendar size={11} />
+                                  <span>{item.pledge_date || "N/A"}</span>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* SECTION 2: SILVER RISKY LOANS */}
+            {showSilverSection && (
+              <section className="risk-table-card">
+                <div className="risk-card-header">
+                  <div className="risk-card-title-group">
+                    <CircleDot size={16} className="text-silver" />
+                    <h2 className="risk-card-title">
+                      {t("riskAssessment.silverSectionTitle", "Risky Silver Loans")}
+                    </h2>
+                    <span className="risk-card-count-badge">
+                      {riskySilverItems.length} {t("riskAssessment.itemsAtRisk", "Risky Items")}
+                    </span>
+                  </div>
+
+                  <div className="risk-card-exposure">
+                    Total Loan:{" "}
+                    <strong>
+                      ₹
+                      {Math.round(
+                        riskySilverItems.reduce(
+                          (s, i) => s + (i.actual_loan_amount || 0),
+                          0
+                        )
+                      ).toLocaleString("en-IN")}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="risk-scroll-container">
+                  {riskySilverItems.length === 0 ? (
+                    <div className="risk-empty-state">
+                      {searchQuery ? (
+                        <>
+                          <Search size={28} className="text-muted" />
+                          <p className="empty-title">
+                            {t(
+                              "riskAssessment.noSearchResults",
+                              "No matching items found."
+                            )}
+                          </p>
+                          <p className="empty-subtitle">
+                            Try searching with a different name or mobile number.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck size={28} className="text-gold" />
+                          <p className="empty-title">
+                            {t("riskAssessment.noSilverRisk", "All Silver Loans are Safe")}
+                          </p>
+                          <p className="empty-subtitle">
+                            {t(
+                              "riskAssessment.noSilverRiskDesc",
+                              "No silver items are at risk today. Silver market value is more than the total dues."
+                            )}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <table className="risk-data-table">
+                      <thead>
+                        <tr>
+                          <th>Item ID</th>
+                          <th>Customer</th>
+                          <th>Item Name</th>
+                          <th>Weight & Purity</th>
+                          <th>Rate (Today / Buy)</th>
+                          <th className="text-right">Given Loan</th>
+                          <th className="text-right">Total Dues</th>
+                          <th className="text-right">Today Value</th>
+                          <th className="text-center">Difference</th>
+                          <th>Loan Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {riskySilverItems.map((item) => {
+                          const isCopied = copiedMobileId === `silver-${item.id}`;
+                          const isDeficit = (item.risk_delta || 0) > 0;
+                          const isExceedingSilver = (item.recoverable_amount || 0) > (item.current_value || 0);
+                          const isExceedingActual = (item.recoverable_amount || 0) > (item.actual_loan_amount || 0);
+
+                          // Red if dues > silver value or > actual loan, Orange if dues < silver value
+                          const duesColorClass = isExceedingSilver || isExceedingActual
+                            ? "text-red-risk"
+                            : "text-orange-warning";
+
+                          return (
+                            <tr key={`silver-${item.id}`}>
+                              <td>
+                                <span className="risk-id-pill">#{item.id}</span>
+                              </td>
+                              <td>
+                                <div className="risk-cust-name">{item.customer_name || "N/A"}</div>
+                                <div
+                                  className={`risk-cust-phone ${isCopied ? "copied" : ""}`}
+                                  onClick={(e) =>
+                                    handleCopyPhone(`silver-${item.id}`, item.customer_mobile, e)
+                                  }
+                                  title="Click to copy mobile number"
+                                >
+                                  <Phone size={10} />
+                                  <span>{item.customer_mobile || "N/A"}</span>
+                                  {isCopied ? <Check size={10} /> : <Copy size={10} />}
+                                </div>
+                              </td>
+                              <td>
+                                <div className="risk-item-name">{item.item_name}</div>
+                                {item.locker_id && (
+                                  <div className="risk-item-locker">Locker #{item.locker_id}</div>
+                                )}
+                              </td>
+                              <td>
+                                <div>{item.gross_weight}g</div>
+                                <div className="risk-purity-tag">
+                                  {item.purity_percentage}% Purity
+                                </div>
+                              </td>
+                              <td>
+                                <div className="text-gold">
+                                  Today: ₹{Math.round(item.today_silver_rate || 0).toLocaleString("en-IN")}
+                                </div>
+                                <div className="text-dim">
+                                  Buy: ₹{Math.round(item.buy_silver_rate || 0).toLocaleString("en-IN")}
+                                </div>
+                              </td>
+                              <td className="text-right font-bold">
+                                ₹{Math.round(item.actual_loan_amount || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className={`text-right font-bold ${duesColorClass}`}>
+                                ₹{Math.round(item.recoverable_amount || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className="text-right text-silver">
+                                ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className="text-center">
+                                <span className={`risk-delta-tag ${isDeficit ? "risk-delta-red" : "risk-delta-orange"}`}>
+                                  {isDeficit ? (
+                                    <>
+                                      <TrendingDown size={11} />
+                                      <span>
+                                        -₹{Math.round(Math.abs(item.risk_delta || 0)).toLocaleString("en-IN")}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <TrendingUp size={11} />
+                                      <span>
+                                        +₹{Math.round(item.risk_delta || 0).toLocaleString("en-IN")}
+                                      </span>
+                                    </>
+                                  )}
+                                </span>
+                              </td>
+                              <td>
+                                <div className="risk-date-cell">
+                                  <Calendar size={11} />
+                                  <span>{item.pledge_date || "N/A"}</span>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </main>
+
+      <Footer />
+    </div>
+  );
 }

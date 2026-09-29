@@ -60,8 +60,11 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
     total_recoverable = 0.0
     total_monthly_interest = 0.0
     
-    parent_elapsed_months = 1
+    parent_elapsed_months = 1.0
     parent_days_elapsed = 0
+    parent_effective_days = 15
+    parent_completed_months = 0
+    parent_remaining_days = 0
 
     for loan in loans:
         if loan.status == "OPEN":
@@ -88,6 +91,9 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
             if loan.loan_type == "PARENT":
                 parent_elapsed_months = interest_data["elapsed_months"]
                 parent_days_elapsed = interest_data["days_elapsed"]
+                parent_effective_days = interest_data.get("effective_days", max(15, parent_days_elapsed))
+                parent_completed_months = interest_data.get("completed_months", parent_days_elapsed // 30)
+                parent_remaining_days = interest_data.get("remaining_days", parent_days_elapsed % 30)
 
     current_asset_value = calc.get("current_gold_value") if item_type == "gold" else calc.get("current_silver_value")
     if current_asset_value is None:
@@ -109,6 +115,9 @@ def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_t
     calc["status"] = "OPEN" if total_outstanding > 0 else "CLOSED"
     calc["elapsed_months"] = parent_elapsed_months
     calc["days_elapsed"] = parent_days_elapsed
+    calc["effective_days"] = parent_effective_days
+    calc["completed_months"] = parent_completed_months
+    calc["remaining_days"] = parent_remaining_days
         
     return calc
 
@@ -380,7 +389,11 @@ def get_loan_stack(
             "status": loan.status,
 
             "days_elapsed": interest_data["days_elapsed"] if loan.status == "OPEN" else 0,
+            "effective_days": interest_data.get("effective_days", 15) if loan.status == "OPEN" else 0,
+            "completed_months": interest_data.get("completed_months", 0) if loan.status == "OPEN" else 0,
+            "remaining_days": interest_data.get("remaining_days", 0) if loan.status == "OPEN" else 0,
             "elapsed_months": interest_data["elapsed_months"] if loan.status == "OPEN" else 0,
+            "daily_interest": interest_data.get("daily_interest", 0.0) if loan.status == "OPEN" else 0.0,
             "monthly_interest": interest_data["monthly_interest"] if loan.status == "OPEN" else 0.0,
             "total_interest": loan_interest,
             "recoverable_amount": loan_payable

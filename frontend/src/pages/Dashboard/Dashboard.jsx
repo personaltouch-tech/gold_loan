@@ -338,7 +338,7 @@ export default function Dashboard() {
                                             {t("dashboard.riskAlert")}
                                         </span>
                                     ) : cust.totals?.total_loan === 0 ? (
-                                        <span style={{ backgroundColor: "#065f46", color: "#6ee7b7", padding: "4px 10px", borderRadius: "8px", fontSize: "0.8rem", fontWeight: "600" }}>
+                                        <span className="settled-loans-badge">
                                             ✓ All Loans Settled
                                         </span>
                                     ) : null}
@@ -466,7 +466,11 @@ export default function Dashboard() {
                                                                     </span>
                                                                 ) : (
                                                                     <span className="duration-tag font-bold text-blue-600">
-                                                                        Month {item.calculations?.elapsed_months || 1} continue
+                                                                        {(item.calculations?.completed_months > 0 || (item.calculations?.days_elapsed || 0) >= 30)
+                                                                            ? `${item.calculations?.completed_months ?? Math.floor((item.calculations?.days_elapsed || 0) / 30)}m ${item.calculations?.remaining_days ?? ((item.calculations?.days_elapsed || 0) % 30)}d (${item.calculations?.days_elapsed || 0}d)`
+                                                                            : (item.calculations?.days_elapsed || 0) <= 15
+                                                                                ? `${item.calculations?.days_elapsed || 0}d (Min 15d)`
+                                                                                : `${item.calculations?.days_elapsed || 0}d`}
                                                                     </span>
                                                                 )}
                                                             </td>

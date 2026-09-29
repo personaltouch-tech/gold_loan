@@ -1,8 +1,27 @@
 import { useState, useEffect } from "react";
-// Change ../.. to ../../.. to reach the src/ folder
 import { useAuth } from "../../context/AuthContext";
 import { createCustomerApi, getLockersApi } from "../../service/customerService";
 import SplitNumber from "../../components/Common/SplitNumber";
+import {
+    sanitizeCustomerName,
+    sanitizeMobile,
+    sanitizeItemName,
+    sanitizeAddress,
+    sanitizeDecimal,
+    sanitizeInteger,
+    sanitizeLockerName,
+    validateCustomerName,
+    validateMobileNumber,
+    validateAddress,
+    validateItemName,
+    validateGrossWeight,
+    validateStoneWeight,
+    validatePurity,
+    validateSecurityMargin,
+    validateInterestRate,
+    validateTenure,
+    validateLoanAmount
+} from "../../utils/validation";
 import "./AddCustomer.css";
 
 export default function AddCustomer({ onComplete, isSecureFolder = false }) {
@@ -28,6 +47,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         is_privet: isSecureFolder ? true : false
     });
 
+    const [errors, setErrors] = useState({});
+    const [submitted, setSubmitted] = useState(false);
 
     useEffect(() => {
         const fetchLockers = async () => {
@@ -78,17 +99,66 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
             securityAmount: securityAmount.toFixed(3),
             suggestedMaxLoan: maxLoan.toFixed(3)
         });
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate]);
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
+
+    // Validation check function
+    const runValidation = (currentForm = form) => {
+        const errs = {};
+        const nameErr = validateCustomerName(currentForm.name);
+        if (nameErr) errs.name = nameErr;
+
+        const mobileErr = validateMobileNumber(currentForm.mobile);
+        if (mobileErr) errs.mobile = mobileErr;
+
+        const addrErr = validateAddress(currentForm.address);
+        if (addrErr) errs.address = addrErr;
+
+        const itemErr = validateItemName(currentForm.item_name);
+        if (itemErr) errs.item_name = itemErr;
+
+        const grossErr = validateGrossWeight(currentForm.gross_weight, currentForm.stone_weight);
+        if (grossErr) errs.gross_weight = grossErr;
+
+        const stoneErr = validateStoneWeight(currentForm.stone_weight, currentForm.gross_weight);
+        if (stoneErr) errs.stone_weight = stoneErr;
+
+        const purityErr = validatePurity(currentForm.purity_percentage);
+        if (purityErr) errs.purity_percentage = purityErr;
+
+        const secErr = validateSecurityMargin(currentForm.security_percentage);
+        if (secErr) errs.security_percentage = secErr;
+
+        const intErr = validateInterestRate(currentForm.monthly_interest_rate);
+        if (intErr) errs.monthly_interest_rate = intErr;
+
+        const tenureErr = validateTenure(currentForm.months);
+        if (tenureErr) errs.months = tenureErr;
+
+        const loanErr = validateLoanAmount(currentForm.actual_loan_amount);
+        if (loanErr) errs.actual_loan_amount = loanErr;
+
+        return errs;
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setSubmitted(true);
+
+        const currentErrors = runValidation(form);
+        setErrors(currentErrors);
+
+        if (Object.keys(currentErrors).length > 0) {
+            alert(`Please fix validation errors:\n• ${Object.values(currentErrors).join("\n• ")}`);
+            return;
+        }
+
         try {
             const grossWeight = parseFloat(form.gross_weight) || 0.0;
             const stoneWeight = parseFloat(form.stone_weight) || 0.0;
             const purityPct = parseFloat(form.purity_percentage) || 0.0;
             const securityPct = parseFloat(form.security_percentage) || 20.0;
             const interestRate = parseFloat(form.monthly_interest_rate) || 2.0;
-            const monthsTenure = parseInt(form.months) || 12;
+            const monthsTenure = parseInt(form.months, 10) || 12;
 
             const suggestedLoan = parseFloat(calc.suggestedMaxLoan) || 0.0;
             const finalLoan = form.actual_loan_amount !== "" ? (parseFloat(form.actual_loan_amount) || suggestedLoan) : suggestedLoan;
@@ -99,7 +169,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 address: form.address.trim(),
                 gold_item: {
                     asset_type: assetType,
-                    item_name: form.item_name || (assetType === "silver" ? "Silver Item" : "Gold Item"),
+                    item_name: form.item_name.trim() || (assetType === "silver" ? "Silver Item" : "Gold Item"),
                     gross_weight: grossWeight,
                     stone_weight: stoneWeight,
                     purity_percentage: purityPct,
@@ -107,7 +177,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     monthly_interest_rate: interestRate,
                     months: monthsTenure,
                     actual_loan_amount: finalLoan,
-                    locker: form.locker || "Locker A",
+                    locker: form.locker ? form.locker.trim() : "Locker A",
                     buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
                     buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
                     is_privet: isSecureFolder ? true : Boolean(form.is_privet)
@@ -132,26 +202,85 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     return (
         <div className="add-customer-container">
             <h2 className="form-title">Add Customer & Loan</h2>
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
 
                 {/* Customer Basic Details */}
                 <div className="form-grid-2">
                     <div className="form-group">
-                        <label className="form-label">Customer Name</label>
-                        <input type="text" required className="form-input"
-                            value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Customer Name</label>
+                            <span className="form-field-hint">Letters & spaces only</span>
+                        </div>
+                        <input
+                            type="text"
+                            required
+                            placeholder="e.g. Ramesh Kumar"
+                            className={`form-input ${submitted && errors.name ? "form-input-error" : ""}`}
+                            value={form.name}
+                            onChange={e => {
+                                const clean = sanitizeCustomerName(e.target.value);
+                                setForm(prev => ({ ...prev, name: clean }));
+                                if (submitted) {
+                                    const err = validateCustomerName(clean);
+                                    setErrors(prev => ({ ...prev, name: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.name && (
+                            <span className="form-error-text">⚠️ {errors.name}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
-                        <label className="form-label">Mobile Number (Unique)</label>
-                        <input type="text" required className="form-input"
-                            value={form.mobile} onChange={e => setForm({ ...form, mobile: e.target.value })} />
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Mobile Number (10 Digits)</label>
+                            <span className="form-field-hint">{form.mobile.length}/10 digits</span>
+                        </div>
+                        <input
+                            type="tel"
+                            maxLength={10}
+                            required
+                            placeholder="e.g. 9876543210"
+                            className={`form-input ${submitted && errors.mobile ? "form-input-error" : ""}`}
+                            value={form.mobile}
+                            onChange={e => {
+                                const clean = sanitizeMobile(e.target.value);
+                                setForm(prev => ({ ...prev, mobile: clean }));
+                                if (submitted) {
+                                    const err = validateMobileNumber(clean);
+                                    setErrors(prev => ({ ...prev, mobile: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.mobile && (
+                            <span className="form-error-text">⚠️ {errors.mobile}</span>
+                        )}
                     </div>
                 </div>
 
                 <div className="form-group form-group-full">
-                    <label className="form-label">Address</label>
-                    <input type="text" required className="form-input"
-                        value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} />
+                    <div className="form-label-wrapper">
+                        <label className="form-label">Address</label>
+                        <span className="form-field-hint">No symbols like ` ' ; &lt; &gt;</span>
+                    </div>
+                    <input
+                        type="text"
+                        required
+                        placeholder="e.g. 12 Main Bazaar, City"
+                        className={`form-input ${submitted && errors.address ? "form-input-error" : ""}`}
+                        value={form.address}
+                        onChange={e => {
+                            const clean = sanitizeAddress(e.target.value);
+                            setForm(prev => ({ ...prev, address: clean }));
+                            if (submitted) {
+                                const err = validateAddress(clean);
+                                setErrors(prev => ({ ...prev, address: err }));
+                            }
+                        }}
+                    />
+                    {submitted && errors.address && (
+                        <span className="form-error-text">⚠️ {errors.address}</span>
+                    )}
                 </div>
 
                 {/* Asset Type Selector */}
@@ -188,52 +317,188 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 {/* Weights, Purity & Customer Buy Price */}
                 <div className="form-grid-4">
                     <div className="form-group">
-                        <label className="form-label">Item Name</label>
-                        <input type="text" required className="form-input"
-                            value={form.item_name} onChange={e => setForm({ ...form, item_name: e.target.value })} />
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Item Name</label>
+                            <span className="form-field-hint">String only</span>
+                        </div>
+                        <input
+                            type="text"
+                            required
+                            placeholder="e.g. Ring, Chain"
+                            className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                            value={form.item_name}
+                            onChange={e => {
+                                const clean = sanitizeItemName(e.target.value);
+                                setForm(prev => ({ ...prev, item_name: clean }));
+                                if (submitted) {
+                                    const err = validateItemName(clean);
+                                    setErrors(prev => ({ ...prev, item_name: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.item_name && (
+                            <span className="form-error-text">⚠️ {errors.item_name}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Gross Weight (g)</label>
-                        <input type="number" step="0.001" required className="form-input"
-                            value={form.gross_weight} onChange={e => setForm({ ...form, gross_weight: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="0.000"
+                            className={`form-input ${submitted && errors.gross_weight ? "form-input-error" : ""}`}
+                            value={form.gross_weight}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 3);
+                                setForm(prev => ({ ...prev, gross_weight: clean }));
+                                if (submitted) {
+                                    const err = validateGrossWeight(clean, form.stone_weight);
+                                    setErrors(prev => ({ ...prev, gross_weight: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.gross_weight && (
+                            <span className="form-error-text">⚠️ {errors.gross_weight}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Stone Weight (g)</label>
-                        <input type="number" step="0.001" className="form-input"
-                            value={form.stone_weight} onChange={e => setForm({ ...form, stone_weight: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="0.000"
+                            className={`form-input ${submitted && errors.stone_weight ? "form-input-error" : ""}`}
+                            value={form.stone_weight}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 3);
+                                setForm(prev => ({ ...prev, stone_weight: clean }));
+                                if (submitted) {
+                                    const err = validateStoneWeight(clean, form.gross_weight);
+                                    setErrors(prev => ({ ...prev, stone_weight: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.stone_weight && (
+                            <span className="form-error-text">⚠️ {errors.stone_weight}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">
                             {assetType === "silver" ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
                         </label>
-                        <input type="number" required className="form-input"
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            className="form-input"
                             value={assetType === "silver" ? form.buy_silver_rate : form.buy_gold_rate}
-                            onChange={e => setForm({ ...form, [assetType === "silver" ? "buy_silver_rate" : "buy_gold_rate"]: e.target.value })} />
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setForm(prev => ({
+                                    ...prev,
+                                    [assetType === "silver" ? "buy_silver_rate" : "buy_gold_rate"]: clean
+                                }));
+                            }}
+                        />
                     </div>
-
                 </div>
 
                 {/* Margins, Rates & Tenure */}
                 <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Purity (%)</label>
-                        <input type="number" step="0.01" required className="form-input"
-                            value={form.purity_percentage} onChange={e => setForm({ ...form, purity_percentage: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="e.g. 84.0"
+                            className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
+                            value={form.purity_percentage}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setForm(prev => ({ ...prev, purity_percentage: clean }));
+                                if (submitted) {
+                                    const err = validatePurity(clean);
+                                    setErrors(prev => ({ ...prev, purity_percentage: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.purity_percentage && (
+                            <span className="form-error-text">⚠️ {errors.purity_percentage}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Security Margin (%)</label>
-                        <input type="number" required className="form-input"
-                            value={form.security_percentage} onChange={e => setForm({ ...form, security_percentage: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="e.g. 20.0"
+                            className={`form-input ${submitted && errors.security_percentage ? "form-input-error" : ""}`}
+                            value={form.security_percentage}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setForm(prev => ({ ...prev, security_percentage: clean }));
+                                if (submitted) {
+                                    const err = validateSecurityMargin(clean);
+                                    setErrors(prev => ({ ...prev, security_percentage: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.security_percentage && (
+                            <span className="form-error-text">⚠️ {errors.security_percentage}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Monthly Interest (%)</label>
-                        <input type="number" step="0.1" required className="form-input"
-                            value={form.monthly_interest_rate} onChange={e => setForm({ ...form, monthly_interest_rate: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="e.g. 3.0"
+                            className={`form-input ${submitted && errors.monthly_interest_rate ? "form-input-error" : ""}`}
+                            value={form.monthly_interest_rate}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setForm(prev => ({ ...prev, monthly_interest_rate: clean }));
+                                if (submitted) {
+                                    const err = validateInterestRate(clean);
+                                    setErrors(prev => ({ ...prev, monthly_interest_rate: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.monthly_interest_rate && (
+                            <span className="form-error-text">⚠️ {errors.monthly_interest_rate}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Tenure (Months)</label>
-                        <input type="number" required className="form-input"
-                            value={form.months} onChange={e => setForm({ ...form, months: e.target.value })} />
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            placeholder="e.g. 12"
+                            className={`form-input ${submitted && errors.months ? "form-input-error" : ""}`}
+                            value={form.months}
+                            onChange={e => {
+                                const clean = sanitizeInteger(e.target.value, 3);
+                                setForm(prev => ({ ...prev, months: clean }));
+                                if (submitted) {
+                                    const err = validateTenure(clean);
+                                    setErrors(prev => ({ ...prev, months: err }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.months && (
+                            <span className="form-error-text">⚠️ {errors.months}</span>
+                        )}
                     </div>
                 </div>
 
@@ -291,14 +556,25 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             </button>
                         </div>
                         <input
-                            type="number"
-                            step="0.001"
+                            type="text"
+                            inputMode="decimal"
                             placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
-                            className="form-input form-input-highlight"
+                            className={`form-input form-input-highlight ${submitted && errors.actual_loan_amount ? "form-input-error" : ""}`}
                             value={form.actual_loan_amount}
-                            onChange={e => setForm({ ...form, actual_loan_amount: e.target.value })}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 3);
+                                setForm(prev => ({ ...prev, actual_loan_amount: clean }));
+                                if (submitted) {
+                                    const err = validateLoanAmount(clean);
+                                    setErrors(prev => ({ ...prev, actual_loan_amount: err }));
+                                }
+                            }}
                         />
+                        {submitted && errors.actual_loan_amount && (
+                            <span className="form-error-text">⚠️ {errors.actual_loan_amount}</span>
+                        )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Locker Location</label>
                         {lockers.length > 0 ? (
@@ -318,7 +594,10 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                 type="text"
                                 className="form-input"
                                 value={form.locker}
-                                onChange={e => setForm({ ...form, locker: e.target.value })}
+                                onChange={e => {
+                                    const clean = sanitizeLockerName(e.target.value);
+                                    setForm({ ...form, locker: clean });
+                                }}
                             />
                         )}
                     </div>
@@ -338,13 +617,10 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </label>
                 </div>
 
-
                 <button type="submit" className="btn-submit-gold">
-
                     Save Customer & Item
                 </button>
             </form>
         </div>
-
     );
 }

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { updateUnsecuredLoanApi } from "../../service/unsecuredLoanService";
+import { sanitizeDecimal, validateInterestRate } from "../../utils/validation";
 
 export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSuccess }) {
     const todayStr = new Date().toISOString().split("T")[0];
@@ -7,33 +8,32 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
     const [formData, setFormData] = useState({
         customer_id: customerId || loan.customer_id,
         loan_id: loan.id,
-        loan_amount: loan.loan_amount || "",
-        monthly_interest_rate: loan.monthly_interest_rate || "",
+        loan_amount: loan.loan_amount !== undefined ? loan.loan_amount.toString() : "",
+        monthly_interest_rate: loan.monthly_interest_rate !== undefined ? loan.monthly_interest_rate.toString() : "",
         pledge_date: loan.pledge_date || todayStr,
         today_date: loan.today_date || todayStr,
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+    const handleDecimalChange = (field) => (e) => {
+        const clean = sanitizeDecimal(e.target.value, 2);
+        setFormData(prev => ({ ...prev, [field]: clean }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
 
-        if (!formData.loan_amount || parseFloat(formData.loan_amount) <= 0) {
+        const loanAmount = parseFloat(formData.loan_amount);
+        if (!formData.loan_amount || isNaN(loanAmount) || loanAmount <= 0) {
             setError("Loan amount must be greater than 0.");
             return;
         }
 
-        if (formData.monthly_interest_rate === "" || parseFloat(formData.monthly_interest_rate) < 0) {
-            setError("Please enter a valid monthly interest rate.");
+        const rateErr = validateInterestRate(formData.monthly_interest_rate);
+        if (rateErr) {
+            setError(rateErr);
             return;
         }
 
@@ -76,22 +76,22 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                     marginBottom: "1rem",
                     fontSize: "0.9rem"
                 }}>
-                    {error}
+                    ⚠️ {error}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }} noValidate>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                     <div>
                         <label style={{ display: "block", marginBottom: "0.3rem", fontSize: "0.85rem", color: "var(--text-muted, #9ca3af)" }}>
                             Loan Amount (₹) *
                         </label>
                         <input
-                            type="number"
-                            step="any"
+                            type="text"
+                            inputMode="decimal"
                             name="loan_amount"
                             value={formData.loan_amount}
-                            onChange={handleChange}
+                            onChange={handleDecimalChange("loan_amount")}
                             placeholder="e.g. 50000"
                             required
                             style={{
@@ -110,11 +110,11 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                             Monthly Interest Rate (%) *
                         </label>
                         <input
-                            type="number"
-                            step="any"
+                            type="text"
+                            inputMode="decimal"
                             name="monthly_interest_rate"
                             value={formData.monthly_interest_rate}
-                            onChange={handleChange}
+                            onChange={handleDecimalChange("monthly_interest_rate")}
                             placeholder="e.g. 2.5"
                             required
                             style={{
@@ -138,7 +138,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                             type="date"
                             name="pledge_date"
                             value={formData.pledge_date}
-                            onChange={handleChange}
+                            onChange={(e) => setFormData(p => ({ ...p, pledge_date: e.target.value }))}
                             required
                             style={{
                                 width: "100%",
@@ -159,7 +159,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                             type="date"
                             name="today_date"
                             value={formData.today_date}
-                            onChange={handleChange}
+                            onChange={(e) => setFormData(p => ({ ...p, today_date: e.target.value }))}
                             style={{
                                 width: "100%",
                                 padding: "0.6rem 0.8rem",

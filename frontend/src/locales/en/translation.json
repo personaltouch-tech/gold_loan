@@ -156,6 +156,27 @@
     "payDues": "Pay Dues",
     "closeLoan": "Close Loan"
   },
+  "riskAssessment": {
+    "title": "Daily Risk Assessment",
+    "subtitle": "Check loans where total dues are higher than current gold or silver value",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "snapshotDate": "Today's Date",
+    "totalCapitalAtRisk": "Total Risky Loan Amount",
+    "goldRiskyItems": "Risky Gold Loans",
+    "silverRiskyItems": "Risky Silver Loans",
+    "netValuationDeficit": "Total Shortfall Amount",
+    "allAssets": "All Items",
+    "goldSectionTitle": "Risky Gold Loans",
+    "silverSectionTitle": "Risky Silver Loans",
+    "itemsAtRisk": "Risky Items",
+    "searchPlaceholder": "Search by customer name, mobile, or item...",
+    "noGoldRisk": "All Gold Loans are Safe",
+    "noGoldRiskDesc": "No gold items are at risk today. Gold market value is more than the total dues.",
+    "noSilverRisk": "All Silver Loans are Safe",
+    "noSilverRiskDesc": "No silver items are at risk today. Silver market value is more than the total dues.",
+    "noSearchResults": "No matching items found."
+  },
   "settings": {
     "title": "Security & Access Governance",
     "subtitle": "Configure action-level cryptographic protection and sensitive workflow access.",

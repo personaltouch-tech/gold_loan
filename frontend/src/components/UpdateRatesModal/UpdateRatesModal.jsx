@@ -75,7 +75,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
       console.error("Failed to update rates & date:", err);
       setError(
         err.response?.data?.detail ||
-          "Failed to update rates and date in database. Please check your backend connection."
+        "Failed to update rates and date in database. Please check your backend connection."
       );
     } finally {
       setLoading(false);

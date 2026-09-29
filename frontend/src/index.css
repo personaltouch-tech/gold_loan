@@ -1,11 +1,26 @@
 :root {
-  --bg-main: #080f0d;
-  --text-main: #f3f6f5;
+  --bg-main: #060606;
+  --text-main: #f4f4f5;
+  --gold-primary: #d4af37;
+  --gold-light: #f0cf65;
+  --gold-dark: #8e6c10;
 }
 
 [data-theme="light"] {
   --bg-main: #f4f6f8;
   --text-main: #0f172a;
+}
+
+/* Universal Scrollbar Cleaner - Zero Ugly Scrollbars, Smooth Frame Layout */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
 }
 
 body {
@@ -14,6 +29,7 @@ body {
   background-color: var(--bg-main);
   color: var(--text-main);
   transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
 }
 
 /* Split Number Typography: Larger integer, elegant decimal */
