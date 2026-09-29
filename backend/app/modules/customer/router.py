@@ -25,7 +25,9 @@ def get_analytics_history(today_date: Optional[date] = None, year: Optional[int]
 
 
 @router.post("/cleanup-test-customers", status_code=status.HTTP_200_OK)
+@router.post("/cleanup-test-customers/", status_code=status.HTTP_200_OK)
 @router.delete("/cleanup-test-customers", status_code=status.HTTP_200_OK)
+@router.delete("/cleanup-test-customers/", status_code=status.HTTP_200_OK)
 def cleanup_test_customers(secret: str = "", db: Session = Depends(get_db)):
     if secret != "clean_test_records_2026":
         from fastapi import HTTPException
