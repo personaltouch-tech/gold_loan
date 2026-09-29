@@ -62,7 +62,18 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, todayGoldRate, todaySilverRate, simulationDate, login, logout, loading }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        todayGoldRate,
+        todaySilverRate,
+        simulationDate,
+        login,
+        logout,
+        updateAuthRates,
+        loading,
+      }}
+    >
       {!loading && children}
     </AuthContext.Provider>
   );
