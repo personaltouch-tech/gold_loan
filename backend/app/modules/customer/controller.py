@@ -77,61 +77,6 @@ def verify_silver_price(db: Session, silver_price: float):
     """Verify submitted silver price against current database rate"""
     return customer_item_controller.verify_silver_price(db=db, silver_price=silver_price)
 
-
-def delete_test_customers(db: Session):
-    """Clean up stress test customers while protecting real store customers"""
-    from app.modules.customer import models
-
-    # Target test customers (Audit Branch Office / Test City / Customer pattern / StressTest)
-    test_customers = db.query(models.Customer).filter(
-        (models.Customer.address.in_(["Audit Branch Office", "Test City", "Audit Branch 1"])) |
-        (models.Customer.name.like("Customer %")) |
-        (models.Customer.name.in_(["StressTest User", "Customer AA"]))
-    ).all()
-
-    # Never delete original store customers (IDs 1 through 7)
-    protected_ids = {1, 2, 3, 4, 5, 6, 7}
-    to_delete = [c for c in test_customers if c.id not in protected_ids]
-    cust_ids = [c.id for c in to_delete]
-
-    if not cust_ids:
-        return {"deleted_count": 0, "message": "No test customers found"}
-
-    # 1. Gold & Silver items
-    gold_items = db.query(models.GoldItem).filter(models.GoldItem.customer_id.in_(cust_ids)).all()
-    gold_item_ids = [g.id for g in gold_items]
-
-    silver_items = db.query(models.SilverItem).filter(models.SilverItem.customer_id.in_(cust_ids)).all()
-    silver_item_ids = [s.id for s in silver_items]
-
-    # 2. Loan accounts
-    loans = db.query(models.LoanAccount).filter(
-        ((models.LoanAccount.item_type == "gold") & (models.LoanAccount.item_id.in_(gold_item_ids))) |
-        ((models.LoanAccount.item_type == "silver") & (models.LoanAccount.item_id.in_(silver_item_ids)))
-    ).all()
-    loan_ids = [l.id for l in loans]
-
-    # 3. Delete payments & loans
-    if loan_ids:
-        db.query(models.LoanPayment).filter(models.LoanPayment.loan_id.in_(loan_ids)).delete(synchronize_session=False)
-        db.query(models.LoanAccount).filter(models.LoanAccount.id.in_(loan_ids)).delete(synchronize_session=False)
-
-    # 4. Delete items
-    if gold_item_ids:
-        db.query(models.GoldItem).filter(models.GoldItem.id.in_(gold_item_ids)).delete(synchronize_session=False)
-    if silver_item_ids:
-        db.query(models.SilverItem).filter(models.SilverItem.id.in_(silver_item_ids)).delete(synchronize_session=False)
-
-    # 5. Delete customers
-    db.query(models.Customer).filter(models.Customer.id.in_(cust_ids)).delete(synchronize_session=False)
-    db.commit()
-
-    return {
-        "deleted_count": len(cust_ids),
-        "message": f"Successfully deleted {len(cust_ids)} test customers"
-    }
-
-
 # ============================================================================
 # 3. MULTI-TIER LOAN STACK & REPAYMENTS
 # Child Controller: controllers/loan_stack_controller.py
