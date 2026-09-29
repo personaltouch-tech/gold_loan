@@ -136,8 +136,11 @@
       "pledgeDate": "गिरवी तिथि",
       "elapsedMonths": "बीते महीने",
       "accumulatedInterest": "संचित ब्याज",
+      "interestAndRate": "ब्याज और दर",
+      "dateAndDuration": "तारीख और अवधि",
       "totalPayable": "कुल देय",
-      "remainingAmount": "शेष राशि",
+      "paidKisht": "चुकाया गया (किस्त)",
+      "remainingAmount": "शेष बकाया",
       "status": "स्थिति",
       "actions": "क्रियाएं"
     },

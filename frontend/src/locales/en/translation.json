@@ -137,8 +137,11 @@
       "pledgeDate": "Pledge Date",
       "elapsedMonths": "Elapsed Months",
       "accumulatedInterest": "Accumulated Interest",
+      "interestAndRate": "Interest & Rate",
+      "dateAndDuration": "Date & Duration",
       "totalPayable": "Total Payable",
-      "remainingAmount": "Remaining Amount",
+      "paidKisht": "Paid (Kisht)",
+      "remainingAmount": "Remaining",
       "status": "Status",
       "actions": "Actions"
     },

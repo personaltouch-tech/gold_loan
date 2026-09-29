@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan, addUnsecuredLoan, add_kishat
@@ -106,16 +106,18 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             ]
 
             interest_paid = sum(k.nested_kisht for k in kisht_records if (getattr(k, 'payment_type', 'interest') or 'interest') == 'interest')
-            total_months = 0
+            total_interest = 0
             if kisht_records:
-                total_months = max(0,(today_date.year - kisht_records[-1].nested_kisht_date.year) * 12 + (today_date.month - kisht_records[-1].nested_kisht_date.month))
-                print("total_months",total_months)
+                days_elapsed = max(0, (today_date - kisht_records[-1].nested_kisht_date.date()).days)
+                effective_days = max(15, days_elapsed)
+                total_interest = round(loan.calculation_amount * (loan.monthly_interest_rate / 100.0) * (effective_days / 30.0), 2)
+                print("days:-", days_elapsed, "effective days:-", effective_days, "total interest:-", total_interest)
             else:
-                total_months = calc["total_months"]
-            net_interest = max(0.0,loan.calculation_amount * (loan.monthly_interest_rate/100) * total_months)
+                total_interest = calc["total_interest"] if calc else 0
+            
 
             # Total payable = Current Loan Principal + Net Outstanding Interest
-            total_payable = loan.calculation_amount + net_interest
+            total_payable = loan.calculation_amount + total_interest
             remaining_amount = total_payable if not loan.is_completed else 0.0
 
             loans_data.append({
@@ -130,9 +132,9 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "completed_months": calc["completed_months"] if calc else 0,
                 "remaining_days": calc["remaining_days"] if calc else 0,
                 "total_months": calc["total_months"] if calc else 0,
-                "total_interest": calc["total_interest"] if calc else 0,
-                "total_payable_amount": calc["total_payable_amount"] if calc else 0,
-                "remaining_amount": calc["remaining_amount"] if calc else 0,
+                "total_interest": total_interest,
+                "total_payable_amount": loan.loan_amount + calc["total_interest"],
+                "remaining_amount":loan.calculation_amount + total_interest,
                 "is_completed": loan.is_completed,
                 "kisht_history": kisht_history
             })
@@ -187,7 +189,7 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
         today_dt = today_dt.date()
 
     pay_type = getattr(payload, 'payment_type', 'interest') or 'interest'
-
+    print("pay_type",pay_type)
     calc = calculate_unsecured_loan(
         loan_amount=loan.calculation_amount,
         monthly_interest_rate=loan.monthly_interest_rate,
@@ -208,6 +210,13 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
         )
 
     if pay_type == "principal":
+        print("payload.amount_of_kishat",payload.amount_of_kishat)
+        print("loan.loan_amount",loan.loan_amount)
+        if payload.amount_of_kishat > loan.loan_amount + 0.01:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Invalid Amount: Payment cannot exceed total loan amount (₹{round(loan.loan_amount)})."
+            )
         new_loan_amount = max(0.0, loan.calculation_amount - payload.amount_of_kishat)
         loan.calculation_amount = new_loan_amount
         new_pending_amount = new_loan_amount + current_net_interest
@@ -217,7 +226,7 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     if new_pending_amount <= 0 or loan.calculation_amount <= 0:
         loan.is_completed = True
         new_pending_amount = 0.0
-        
+    
     loan.remaining_amount = new_pending_amount
     db.commit()
     db.refresh(loan)

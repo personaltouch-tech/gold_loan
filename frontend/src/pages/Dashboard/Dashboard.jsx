@@ -491,53 +491,51 @@ export default function Dashboard() {
                                                             </td>
                                                             <td className="locker-cell">{item.locker}</td>
                                                             <td className="action-cell">
-                                                                <button
-                                                                    onClick={() => {
-                                                                        if (!isClosed) {
+                                                                <div className="action-buttons-group">
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            if (!isClosed) {
+                                                                                setSecurityTarget({
+                                                                                    action: "LOAN_SECURITY_VIEW",
+                                                                                    item: item
+                                                                                });
+                                                                            }
+                                                                        }}
+                                                                        disabled={isClosed}
+                                                                        className={`btn-table-action btn-loans ${isClosed ? "paid" : "active"}`}
+                                                                        title={isClosed ? "Loan is closed and settled" : "Manage Loans & Repayments"}
+                                                                    >
+                                                                        {isClosed ? "✓ Loans (Paid)" : "⚡ Loans"}
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            if (!isClosed) {
+                                                                                setSecurityTarget({
+                                                                                    action: "EDIT_ITEM",
+                                                                                    item: item,
+                                                                                });
+                                                                            }
+                                                                        }}
+                                                                        disabled={isClosed}
+                                                                        className="btn-table-action btn-edit"
+                                                                        style={isClosed ? { opacity: 0.4, cursor: "not-allowed" } : {}}
+                                                                        title={isClosed ? "This loan is closed and cannot be edited" : "Edit Item"}
+                                                                    >
+                                                                        Edit
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() =>
                                                                             setSecurityTarget({
-                                                                                action: "LOAN_SECURITY_VIEW",
-                                                                                item: item
-                                                                            });
-                                                                        }
-                                                                    }}
-                                                                    disabled={isClosed}
-                                                                    className={`btn-action btn-loans-manage ${isClosed ? "paid" : "pending"}`}
-                                                                    title={isClosed ? "Loan is closed and settled" : "Manage Loans & Repayments"}
-                                                                >
-                                                                    {isClosed ? "✓ Loans (Paid)" : "⚡ Loans"}
-                                                                </button>
-                                                                <button
-                                                                    onClick={() => {
-                                                                        if (!isClosed) {
-                                                                            setSecurityTarget({
-                                                                                action: "EDIT_ITEM",
+                                                                                action: "DELETE_ITEM",
                                                                                 item: item,
-                                                                            });
+                                                                            })
                                                                         }
-                                                                    }}
-                                                                    disabled={isClosed}
-                                                                    className="btn-action btn-edit-item"
-                                                                    style={{
-                                                                        opacity: isClosed ? 0.4 : 1,
-                                                                        cursor: isClosed ? "not-allowed" : "pointer",
-                                                                        backgroundColor: isClosed ? "#4b5563" : undefined
-                                                                    }}
-                                                                    title={isClosed ? "This loan is closed and cannot be edited" : "Edit Item"}
-                                                                >
-                                                                    Edit
-                                                                </button>
-                                                                <button
-                                                                    onClick={() =>
-                                                                        setSecurityTarget({
-                                                                            action: "DELETE_ITEM",
-                                                                            item: item,
-                                                                        })
-                                                                    }
-                                                                    className="btn-action btn-delete-item"
-                                                                >
-                                                                    Delete
-                                                                </button>
-
+                                                                        className="btn-table-action btn-delete"
+                                                                        title="Delete Item"
+                                                                    >
+                                                                        Delete
+                                                                    </button>
+                                                                </div>
                                                             </td>
                                                         </tr>
                                                     );

@@ -29,6 +29,34 @@ const EyeOffIcon = () => (
   </svg>
 );
 
+const PlusIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '4px', verticalAlign: 'middle' }}>
+    <line x1="12" y1="5" x2="12" y2="19"></line>
+    <line x1="5" y1="12" x2="19" y2="12"></line>
+  </svg>
+);
+
+const CreditCardIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '3px', verticalAlign: 'middle' }}>
+    <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+    <line x1="1" y1="10" x2="23" y2="10"></line>
+  </svg>
+);
+
+const EditIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '3px', verticalAlign: 'middle' }}>
+    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '3px', verticalAlign: 'middle' }}>
+    <polyline points="3 6 5 6 21 6"></polyline>
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+  </svg>
+);
+
 export default function UnsecuredLoan() {
   const { simulationDate } = useAuth();
   const { t } = useTranslation();
@@ -195,6 +223,11 @@ export default function UnsecuredLoan() {
             const custTotalLoan = custLoans.reduce((sum, l) => sum + (l.loan_amount || 0), 0);
             const custTotalInterest = custLoans.reduce((sum, l) => sum + (l.total_interest || 0), 0);
             const custTotalPayable = custLoans.reduce((sum, l) => sum + (l.total_payable_amount || 0), 0);
+            const custTotalKishtPaid = custLoans.reduce((sum, l) => {
+              return sum + (l.kisht_history || []).reduce((kSum, k) => kSum + (k.amount || 0), 0);
+            }, 0);
+            const allSettled = custLoans.length > 0 && custLoans.every(l => l.is_completed);
+            const activeLoans = custLoans.filter(l => !l.is_completed);
 
             return (
               <div key={cust.id} className={`customer-card ${isExpanded ? "expanded" : "collapsed"}`}>
@@ -203,6 +236,15 @@ export default function UnsecuredLoan() {
                     <h3 className="customer-name-heading">
                       {cust.name}
                       <span className="customer-mobile-tag">({cust.mobile || "N/A"})</span>
+                      {allSettled ? (
+                        <span className="settled-loans-badge" style={{ marginLeft: "12px", fontSize: "0.74rem" }}>
+                          ✓ All Loans Settled
+                        </span>
+                      ) : activeLoans.length > 0 ? (
+                        <span className="active-loans-badge" style={{ marginLeft: "12px" }}>
+                          ● {activeLoans.length} Active {activeLoans.length === 1 ? "Loan" : "Loans"}
+                        </span>
+                      ) : null}
                     </h3>
                     <p className="customer-address">{cust.address || "N/A"}</p>
                   </div>
@@ -235,15 +277,11 @@ export default function UnsecuredLoan() {
                       <button
                         type="button"
                         onClick={() => setSelectedCustomerForNewLoan(cust)}
-                        className="btn-action btn-add-item"
-                        style={{
-                          backgroundColor: "#10b981",
-                          color: "#fff",
-                          marginLeft: "8px",
-                          fontWeight: "600"
-                        }}
+                        className="btn-unsec-add-loan"
+                        title="Add a new loan for this customer"
                       >
-                        + Add Loan
+                        <PlusIcon />
+                        <span>Add Loan</span>
                       </button>
                     )}
                   </div>
@@ -256,122 +294,163 @@ export default function UnsecuredLoan() {
                       <table className="customer-items-table">
                         <thead>
                           <tr>
-                            <th>{t("unsecuredLoan.tableHeader.loanId")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.loanAmount")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.interestRate")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.pledgeDate")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.elapsedMonths")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.accumulatedInterest")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.totalPayable")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.remainingAmount")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.kishtHistory", "Kisht History")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.status")}</th>
-                            <th>{t("unsecuredLoan.tableHeader.actions")}</th>
+                            <th style={{ width: "65px" }}>{t("unsecuredLoan.tableHeader.loanId", "Loan ID")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.loanAmount", "Loan Amount")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.interestRate", "Interest Rate")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.pledgeDate", "Pledge Date")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.elapsedMonths", "Elapsed Months")}</th>
+                            <th style={{ color: "var(--unsec-gold-light, #fbbf24)" }}>{t("unsecuredLoan.tableHeader.accumulatedInterest", "Accumulated Interest")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.totalPayable", "Total Payable")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.remainingAmount", "Remaining Amount")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.paidKisht", "Paid (Kisht)")}</th>
+                            <th style={{ textAlign: "center" }}>{t("unsecuredLoan.tableHeader.status", "Status")}</th>
+                            <th style={{ textAlign: "center", minWidth: "175px" }}>{t("unsecuredLoan.tableHeader.actions", "Actions")}</th>
                           </tr>
                         </thead>
                         <tbody>
                           {custLoans.length === 0 ? (
                             <tr>
-                              <td colSpan="11" style={{ textAlign: "center", color: "var(--text-muted)" }}>
+                              <td colSpan="11" style={{ textAlign: "center", padding: "1.5rem", color: "var(--text-muted)" }}>
                                 No loans recorded for this customer.
                               </td>
                             </tr>
                           ) : (
                             custLoans.map((loan) => {
                               const totalKishtPaid = (loan.kisht_history || []).reduce((sum, k) => sum + (k.amount || 0), 0);
+                              const isCompleted = !!loan.is_completed;
                               return (
                                 <React.Fragment key={loan.id}>
                                   <tr className="table-row">
-                                    <td>#{loan.id}</td>
-                                    <td className="loan-cell">₹{Math.round(loan.loan_amount).toLocaleString("en-IN")}</td>
-                                    <td>{loan.monthly_interest_rate}% / mo</td>
-                                    <td className="pledge-date-cell">{loan.pledge_date || "N/A"}</td>
-                                    <td className="duration-tag font-bold text-blue-600">
-                                      {(loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
-                                        ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
-                                        : (loan.days_elapsed || 0) <= 15
-                                          ? `${loan.days_elapsed || 0}d (Min 15d)`
-                                          : `${loan.days_elapsed || 0}d`}
-                                    </td>
-                                    <td className="interest-cell">
-                                      ₹{Math.round(loan.total_interest || 0).toLocaleString("en-IN")}
-                                    </td>
-                                    <td className="recoverable-cell">
-                                      ₹{Math.round(loan.total_payable_amount || 0).toLocaleString("en-IN")}
-                                    </td>
-                                    <td style={{ fontWeight: 600, color: "#10b981" }}>
-                                      ₹{Math.round(loan.remaining_amount || 0).toLocaleString("en-IN")}
-                                    </td>
-                                    <td style={{ fontWeight: 600, color: totalKishtPaid > 0 ? "#3b82f6" : "var(--text-muted)" }}>
-                                      ₹{Math.round(totalKishtPaid).toLocaleString("en-IN")}
+                                    <td>
+                                      <span className="unsec-loan-id-badge">#{loan.id}</span>
                                     </td>
                                     <td>
-                                      <span style={{
-                                        padding: "2px 8px",
-                                        borderRadius: "4px",
-                                        fontSize: "0.75rem",
-                                        fontWeight: "bold",
-                                        backgroundColor: loan.is_completed ? "rgba(46, 139, 87, 0.2)" : "rgba(58, 134, 200, 0.2)",
-                                        color: loan.is_completed ? "#2e8b57" : "#3a86c8",
-                                        border: `1px solid ${loan.is_completed ? "#2e8b57" : "#3a86c8"}`
-                                      }}>
-                                        {loan.is_completed ? "Completed" : "Active"}
+                                      <span className="unsec-loan-amount">₹{Math.round(loan.loan_amount).toLocaleString("en-IN")}</span>
+                                    </td>
+                                    <td>
+                                      <span style={{ fontWeight: 600 }}>{loan.monthly_interest_rate}% / mo</span>
+                                    </td>
+                                    <td>
+                                      <span className="unsec-date-val">{loan.pledge_date || "N/A"}</span>
+                                    </td>
+                                    <td>
+                                      <span className="unsec-duration-pill">
+                                        {(loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
+                                          ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
+                                          : (loan.days_elapsed || 0) <= 15
+                                            ? `${loan.days_elapsed || 0}d (Min 15d)`
+                                            : `${loan.days_elapsed || 0}d`}
                                       </span>
                                     </td>
-                                    <td className="action-cell">
-                                      {!loan.is_completed && (
-                                        <>
+                                    <td>
+                                      <span className="unsec-interest-val" style={{ fontSize: "0.92rem" }}>
+                                        ₹{Math.round(loan.total_interest || 0).toLocaleString("en-IN")}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <span className="unsec-payable-val">
+                                        ₹{Math.round(loan.total_payable_amount || 0).toLocaleString("en-IN")}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <span className={`unsec-remaining-val ${isCompleted ? 'settled' : ''}`}>
+                                        {isCompleted ? '✓ Settled' : `₹${Math.round(loan.remaining_amount || 0).toLocaleString("en-IN")}`}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <div className="unsec-cell-stack">
+                                        <span className="unsec-repaid-val">
+                                          ₹{Math.round(totalKishtPaid).toLocaleString("en-IN")}
+                                        </span>
+                                        {loan.kisht_history && loan.kisht_history.length > 0 && (
+                                          <span className="unsec-repaid-sub">
+                                            ({loan.kisht_history.length} {loan.kisht_history.length === 1 ? 'kisht' : 'kishts'})
+                                          </span>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td style={{ textAlign: "center" }}>
+                                      <span className={`unsec-status-pill ${isCompleted ? 'completed' : 'active'}`}>
+                                        {isCompleted ? '✓ Completed' : '● Active'}
+                                      </span>
+                                    </td>
+                                    <td style={{ textAlign: "center" }}>
+                                      <div className="unsec-action-group">
+                                        {!isCompleted && (
                                           <button
+                                            type="button"
                                             onClick={() => setSelectedLoanForKisht({ loan, customer: cust, initialPaymentType: "interest" })}
-                                            className="btn-action btn-add-item"
-                                            style={{ backgroundColor: "#10b981", color: "#fff", marginRight: "4px" }}
+                                            className="btn-unsec-table-action btn-pay-kisht"
                                             title="Pay monthly interest kisht"
                                           >
-                                            Pay Kisht
+                                            <CreditCardIcon />
+                                            <span>Pay Kisht</span>
                                           </button>
-
-                                        </>
-                                      )}
-                                      <button
-                                        disabled={loan.is_completed}
-                                        onClick={() => !loan.is_completed && setSecurityTarget({
-                                          action: "EDIT_UNSECURED_LOAN",
-                                          loan: loan,
-                                          customer: cust
-                                        })}
-                                        className="btn-action btn-edit-item"
-                                        style={loan.is_completed ? { opacity: 0.5, cursor: "not-allowed" } : {}}
-                                        title={loan.is_completed ? "Completed loans cannot be edited" : "Edit loan details"}
-                                      >
-                                        Edit
-                                      </button>
-                                      <button
-                                        onClick={() => setSecurityTarget({
-                                          action: "DELETE_UNSECURED_LOAN",
-                                          loan: loan,
-                                          customer: cust
-                                        })}
-                                        className="btn-action btn-delete-item"
-                                      >
-                                        Delete
-                                      </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          disabled={isCompleted}
+                                          onClick={() => !isCompleted && setSecurityTarget({
+                                            action: "EDIT_UNSECURED_LOAN",
+                                            loan: loan,
+                                            customer: cust
+                                          })}
+                                          className="btn-unsec-table-action btn-edit"
+                                          title={isCompleted ? "Completed loans cannot be edited" : "Edit loan details"}
+                                        >
+                                          <EditIcon />
+                                          <span>Edit</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setSecurityTarget({
+                                            action: "DELETE_UNSECURED_LOAN",
+                                            loan: loan,
+                                            customer: cust
+                                          })}
+                                          className="btn-unsec-table-action btn-delete"
+                                          title="Delete this loan"
+                                        >
+                                          <TrashIcon />
+                                          <span>Delete</span>
+                                        </button>
+                                      </div>
                                     </td>
                                   </tr>
                                   {loan.kisht_history && loan.kisht_history.length > 0 && (
                                     <tr className="kisht-history-subrow">
-                                      <td colSpan="11" style={{ padding: "8px 16px", backgroundColor: "rgba(15, 23, 42, 0.4)", borderBottom: "1px solid var(--emerald-border)" }}>
-                                        <div className="kisht-history-wrapper">
-                                          <span className="kisht-history-label">📑 Installments Paid ({loan.kisht_history.length}):</span>
-                                          <div className="kisht-history-chips">
+                                      <td colSpan="9">
+                                        <div className="kisht-history-panel">
+                                          <div className="kisht-history-header">
+                                            <span className="kisht-history-title">
+                                              <span>📑</span>
+                                              <span>Installments Paid</span>
+                                              <span className="kisht-history-count-badge">
+                                                {loan.kisht_history.length}
+                                              </span>
+                                            </span>
+                                            <span className="unsec-repaid-sub" style={{ fontWeight: 600 }}>
+                                              Total Repaid: <strong style={{ color: "#10b981", marginLeft: "4px" }}>₹{Math.round(totalKishtPaid).toLocaleString("en-IN")}</strong>
+                                            </span>
+                                          </div>
+                                          <div className="kisht-history-chips-grid">
                                             {loan.kisht_history.map((k, idx) => {
                                               const isPrincipal = k.payment_type === "principal";
                                               return (
-                                                <div key={k.id || idx} className={`kisht-chip ${isPrincipal ? "chip-principal" : "chip-interest"}`}>
-                                                  <span className="kisht-chip-date">{k.date || "N/A"}</span>
-                                                  <span className={`kisht-chip-amount ${isPrincipal ? "amount-red" : "amount-green"}`}>
-                                                    +₹{Math.round(k.amount).toLocaleString("en-IN")} ({isPrincipal ? "Loan Amount" : "Interest"})
+                                                <div
+                                                  key={k.id || idx}
+                                                  className={`unsec-kisht-chip ${isPrincipal ? "chip-principal" : "chip-interest"}`}
+                                                >
+                                                  <span className="unsec-kisht-chip-date">📅 {k.date || "N/A"}</span>
+                                                  <span className={`unsec-kisht-chip-amount ${isPrincipal ? "red" : "green"}`}>
+                                                    +{Math.round(k.amount).toLocaleString("en-IN")}
+                                                    <span style={{ fontSize: "0.7rem", opacity: 0.85, marginLeft: "3px" }}>
+                                                      ({isPrincipal ? "Principal" : "Interest"})
+                                                    </span>
                                                   </span>
-                                                  <span className="kisht-chip-pending">(Bal: ₹{Math.round(k.pending_amount || 0).toLocaleString("en-IN")})</span>
+                                                  <span className="unsec-kisht-chip-bal">
+                                                    Bal: ₹{Math.round(k.pending_amount || 0).toLocaleString("en-IN")}
+                                                  </span>
                                                 </div>
                                               );
                                             })}
@@ -390,17 +469,36 @@ export default function UnsecuredLoan() {
 
                     {/* Combined Customer Footer */}
                     <div className="combined-summary-footer">
-                      <div className="summary-metric-group">
-                        <span className="summary-metric-label">Total Loans Given:</span>
-                        <strong className="summary-metric-value highlight-blue">₹{Math.round(custTotalLoan).toLocaleString("en-IN")}</strong>
+                      <div className="unsec-summary-stat">
+                        <div className="unsec-summary-icon blue">💰</div>
+                        <div className="unsec-stat-content">
+                          <span className="unsec-stat-label">Total Loans Given</span>
+                          <strong className="unsec-stat-value blue">₹{Math.round(custTotalLoan).toLocaleString("en-IN")}</strong>
+                        </div>
                       </div>
-                      <div className="summary-metric-group">
-                        <span className="summary-metric-label">Total Interest:</span>
-                        <strong className="summary-metric-value" style={{ color: "#eab308" }}>₹{Math.round(custTotalInterest).toLocaleString("en-IN")}</strong>
+
+                      <div className="unsec-summary-stat">
+                        <div className="unsec-summary-icon gold">📈</div>
+                        <div className="unsec-stat-content">
+                          <span className="unsec-stat-label">Total Interest</span>
+                          <strong className="unsec-stat-value gold">₹{Math.round(custTotalInterest).toLocaleString("en-IN")}</strong>
+                        </div>
                       </div>
-                      <div className="summary-metric-group">
-                        <span className="summary-metric-label">TOTAL PAYABLE:</span>
-                        <strong className="summary-metric-value highlight-green">₹{Math.round(custTotalPayable).toLocaleString("en-IN")}</strong>
+
+                      <div className="unsec-summary-stat">
+                        <div className="unsec-summary-icon purple">💳</div>
+                        <div className="unsec-stat-content">
+                          <span className="unsec-stat-label">Total Paid (Kisht)</span>
+                          <strong className="unsec-stat-value purple">₹{Math.round(custTotalKishtPaid).toLocaleString("en-IN")}</strong>
+                        </div>
+                      </div>
+
+                      <div className="unsec-summary-stat">
+                        <div className="unsec-summary-icon emerald">⚖️</div>
+                        <div className="unsec-stat-content">
+                          <span className="unsec-stat-label">Total Payable</span>
+                          <strong className="unsec-stat-value emerald">₹{Math.round(custTotalPayable).toLocaleString("en-IN")}</strong>
+                        </div>
                       </div>
                     </div>
                   </>

@@ -61,29 +61,21 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
     };
 
     return (
-        <div className="edit-unsecured-modal" style={{ padding: "1.5rem", color: "var(--text-white, #fff)" }}>
-            <h2 style={{ marginBottom: "1.2rem", color: "var(--gold-primary, #c5a028)", fontSize: "1.4rem" }}>
+        <div className="add-unsecured-modal">
+            <h2 className="unsecured-modal-title">
                 ✏️ Edit Unsecured Loan #{loan.id}
             </h2>
 
             {error && (
-                <div style={{
-                    backgroundColor: "rgba(220, 38, 38, 0.2)",
-                    border: "1px solid #dc2626",
-                    color: "#f87171",
-                    padding: "0.75rem",
-                    borderRadius: "6px",
-                    marginBottom: "1rem",
-                    fontSize: "0.9rem"
-                }}>
+                <div className="unsecured-alert-error">
                     ⚠️ {error}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }} noValidate>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                    <div>
-                        <label style={{ display: "block", marginBottom: "0.3rem", fontSize: "0.85rem", color: "var(--text-muted, #9ca3af)" }}>
+            <form onSubmit={handleSubmit} className="unsecured-form" noValidate>
+                <div className="unsecured-form-grid-2">
+                    <div className="unsecured-form-group">
+                        <label className="unsecured-form-label">
                             Loan Amount (₹) *
                         </label>
                         <input
@@ -94,19 +86,12 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                             onChange={handleDecimalChange("loan_amount")}
                             placeholder="e.g. 50000"
                             required
-                            style={{
-                                width: "100%",
-                                padding: "0.6rem 0.8rem",
-                                borderRadius: "6px",
-                                border: "1px solid var(--border-color, #374151)",
-                                backgroundColor: "var(--emerald-card, #1e293b)",
-                                color: "#fff"
-                            }}
+                            className="unsecured-form-input"
                         />
                     </div>
 
-                    <div>
-                        <label style={{ display: "block", marginBottom: "0.3rem", fontSize: "0.85rem", color: "var(--text-muted, #9ca3af)" }}>
+                    <div className="unsecured-form-group">
+                        <label className="unsecured-form-label">
                             Monthly Interest Rate (%) *
                         </label>
                         <input
@@ -117,21 +102,14 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                             onChange={handleDecimalChange("monthly_interest_rate")}
                             placeholder="e.g. 2.5"
                             required
-                            style={{
-                                width: "100%",
-                                padding: "0.6rem 0.8rem",
-                                borderRadius: "6px",
-                                border: "1px solid var(--border-color, #374151)",
-                                backgroundColor: "var(--emerald-card, #1e293b)",
-                                color: "#fff"
-                            }}
+                            className="unsecured-form-input"
                         />
                     </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                    <div>
-                        <label style={{ display: "block", marginBottom: "0.3rem", fontSize: "0.85rem", color: "var(--text-muted, #9ca3af)" }}>
+                <div className="unsecured-form-grid-2">
+                    <div className="unsecured-form-group">
+                        <label className="unsecured-form-label">
                             Pledge Date *
                         </label>
                         <input
@@ -140,19 +118,12 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                             value={formData.pledge_date}
                             onChange={(e) => setFormData(p => ({ ...p, pledge_date: e.target.value }))}
                             required
-                            style={{
-                                width: "100%",
-                                padding: "0.6rem 0.8rem",
-                                borderRadius: "6px",
-                                border: "1px solid var(--border-color, #374151)",
-                                backgroundColor: "var(--emerald-card, #1e293b)",
-                                color: "#fff"
-                            }}
+                            className="unsecured-form-input"
                         />
                     </div>
 
-                    <div>
-                        <label style={{ display: "block", marginBottom: "0.3rem", fontSize: "0.85rem", color: "var(--text-muted, #9ca3af)" }}>
+                    <div className="unsecured-form-group">
+                        <label className="unsecured-form-label">
                             Calculation Date (Today)
                         </label>
                         <input
@@ -160,46 +131,23 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                             name="today_date"
                             value={formData.today_date}
                             onChange={(e) => setFormData(p => ({ ...p, today_date: e.target.value }))}
-                            style={{
-                                width: "100%",
-                                padding: "0.6rem 0.8rem",
-                                borderRadius: "6px",
-                                border: "1px solid var(--border-color, #374151)",
-                                backgroundColor: "var(--emerald-card, #1e293b)",
-                                color: "#fff"
-                            }}
+                            className="unsecured-form-input"
                         />
                     </div>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.8rem", marginTop: "1rem" }}>
+                <div className="unsecured-modal-actions">
                     <button
                         type="button"
                         onClick={onClose}
-                        style={{
-                            padding: "0.6rem 1.2rem",
-                            borderRadius: "6px",
-                            border: "1px solid var(--border-color, #4b5563)",
-                            backgroundColor: "transparent",
-                            color: "#d1d5db",
-                            cursor: "pointer"
-                        }}
+                        className="btn-unsecured-cancel"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={loading}
-                        style={{
-                            padding: "0.6rem 1.4rem",
-                            borderRadius: "6px",
-                            border: "none",
-                            backgroundColor: "var(--gold-primary, #c5a028)",
-                            color: "#000",
-                            fontWeight: "bold",
-                            cursor: loading ? "not-allowed" : "pointer",
-                            opacity: loading ? 0.7 : 1
-                        }}
+                        className="btn-unsecured-submit"
                     >
                         {loading ? "Updating..." : "Save Changes"}
                     </button>
