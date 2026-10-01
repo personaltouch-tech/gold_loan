@@ -414,3 +414,14 @@ def verify_silver_price(db: Session, silver_price: float):
         status_code=status.HTTP_400_BAD_REQUEST,
         detail="Incorrect password. Access denied."
     )
+
+def hard_delete_customer(db: Session, customer_id: int):
+    customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+    
+    db.query(models.GoldItem).filter(models.GoldItem.customer_id == customer_id).delete()
+    db.query(models.SilverItem).filter(models.SilverItem.customer_id == customer_id).delete()
+    db.query(models.Customer).filter(models.Customer.id == customer_id).delete()
+    db.commit()
+    return {"message": "Customer deleted successfully"}

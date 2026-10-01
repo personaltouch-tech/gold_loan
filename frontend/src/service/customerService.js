@@ -113,3 +113,14 @@ export const getDailySnapshotApi = async (todayDate) => {
     const response = await API.post(url);
     return response.data;
 };
+
+export const hardDeleteCustomerApi = async (customerId) => {
+    const response = await API.delete(`/customers/hard/${customerId}`);
+    invalidateCustomerCache();
+    return response.data;
+};
+
+export const getAllCustomersForDangerZoneApi = async () => {
+    const response = await API.get("/customers/all_record");
+    return response.data;
+};

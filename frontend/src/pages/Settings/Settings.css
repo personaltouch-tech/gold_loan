@@ -871,3 +871,184 @@ input:checked+.luxury-switch-slider:before {
     padding: 10px 14px;
   }
 }
+
+/* ==========================================================
+   DANGER ZONE - Permanent Customer Delete
+   ========================================================== */
+
+.danger-zone-wrapper {
+  border: 1.5px solid rgba(239, 68, 68, 0.35);
+  border-radius: 12px;
+  background: var(--bg-card);
+  overflow: hidden;
+  margin-top: 4px;
+  transition: border-color 0.2s ease;
+}
+.danger-zone-wrapper:hover { border-color: rgba(239, 68, 68, 0.55); }
+.danger-zone-trigger-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 14px; padding: 18px 24px;
+  background: linear-gradient(135deg, rgba(239,68,68,0.06) 0%, transparent 60%);
+}
+.danger-zone-label-group { display: flex; align-items: flex-start; gap: 12px; }
+.danger-zone-icon { color: #ef4444; flex-shrink: 0; margin-top: 2px; }
+.danger-zone-title { font-size: 15px; font-weight: 700; color: #ef4444; margin: 0 0 3px 0; }
+.danger-zone-subtitle { font-size: 12px; color: var(--text-subtle); margin: 0; line-height: 1.4; }
+.btn-danger-zone-toggle {
+  padding: 8px 18px; border-radius: 8px; border: 1.5px solid rgba(239,68,68,0.5);
+  background: transparent; color: #ef4444; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+}
+.btn-danger-zone-toggle:hover { background: rgba(239,68,68,0.1); border-color: #ef4444; }
+.btn-danger-zone-toggle.active { background: rgba(239,68,68,0.15); border-color: #ef4444; }
+.danger-zone-panel {
+  border-top: 1px solid rgba(239,68,68,0.2); padding: 20px 24px;
+  animation: dzSlideIn 0.25s ease;
+}
+@keyframes dzSlideIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dz-controls-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.dz-search-wrap {
+  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px;
+  background: var(--input-bg); border: 1px solid var(--bg-card-border); border-radius: 8px;
+  padding: 7px 12px; color: var(--text-subtle); transition: border-color 0.2s;
+}
+.dz-search-wrap:focus-within { border-color: var(--gold-soft); }
+.dz-search-input { flex: 1; background: transparent; border: none; outline: none; font-size: 13px; color: var(--text-bright); }
+.dz-search-input::placeholder { color: var(--text-subtle); }
+.dz-search-clear { background: none; border: none; color: var(--text-subtle); cursor: pointer; font-size: 13px; padding: 0 2px; }
+.dz-search-clear:hover { color: #ef4444; }
+.dz-filter-wrap {
+  display: flex; align-items: center; gap: 8px; background: var(--input-bg);
+  border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 7px 12px;
+  color: var(--text-subtle); transition: border-color 0.2s;
+}
+.dz-filter-wrap:focus-within { border-color: var(--gold-soft); }
+.dz-locker-select { background: transparent; border: none; outline: none; font-size: 13px; color: var(--text-bright); cursor: pointer; min-width: 120px; }
+.dz-count-badge {
+  font-size: 12px; padding: 6px 12px; border-radius: 20px;
+  background: var(--gold-subtle); border: 1px solid var(--gold-border);
+  color: var(--gold-soft); font-weight: 600; white-space: nowrap;
+}
+.dz-loading-state, .dz-empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 40px 20px; color: var(--text-subtle); font-size: 13px;
+}
+.dz-table-wrapper { overflow-x: auto; border-radius: 10px; border: 1px solid var(--bg-card-border); }
+.dz-customer-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dz-customer-table thead tr { background: var(--bg-card-header); border-bottom: 1px solid var(--bg-card-border); }
+.dz-customer-table th {
+  text-align: left; padding: 11px 16px; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-subtle); white-space: nowrap;
+}
+.dz-customer-row { border-bottom: 1px solid var(--row-border); transition: background 0.15s ease; }
+.dz-customer-row:last-child { border-bottom: none; }
+.dz-customer-row:hover { background: rgba(239,68,68,0.04); }
+.dz-customer-table td { padding: 12px 16px; color: var(--text-bright); vertical-align: middle; }
+.dz-cust-name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.dz-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold-dark));
+  color: #000; font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.dz-contact { color: var(--text-subtle); font-size: 13px; font-family: monospace; }
+.dz-loan-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; min-width: 30px; text-align: center; }
+.dz-loan-badge.active { background: rgba(197,160,89,0.12); color: var(--gold-soft); border: 1px solid var(--gold-border); }
+.dz-loan-badge.active.has-loans { background: rgba(34,197,94,0.1); color: #22c55e; border-color: rgba(34,197,94,0.3); }
+.dz-loan-badge.completed { background: rgba(148,163,184,0.1); color: #94a3b8; border: 1px solid rgba(148,163,184,0.2); }
+.btn-hard-delete {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+  border-radius: 7px; border: 1.5px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.07);
+  color: #ef4444; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+}
+.btn-hard-delete:hover { background: rgba(239,68,68,0.18); border-color: #ef4444; transform: translateY(-1px); }
+.confirm-delete-modal { border: 1.5px solid rgba(239,68,68,0.4) !important; }
+.confirm-delete-customer-name {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+  background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2);
+  border-radius: 8px; margin: 12px 0; font-size: 15px; font-weight: 700; color: var(--text-bright);
+}
+.confirm-delete-warning { font-size: 12.5px; color: var(--text-subtle); margin: 8px 0 16px 0; line-height: 1.5; }
+.btn-confirm-hard-delete {
+  flex: 1; padding: 10px 20px; border-radius: 8px;
+  border: 1.5px solid rgba(239,68,68,0.6); background: rgba(239,68,68,0.12);
+  color: #ef4444; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+}
+.btn-confirm-hard-delete:hover:not(:disabled) { background: #ef4444; color: #fff; }
+.btn-confirm-hard-delete:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Danger Zone Modal Popup */
+.dz-modal-backdrop {
+  align-items: flex-start;
+  padding-top: 40px;
+}
+.dz-modal-card {
+  background: var(--bg-card);
+  border: 1.5px solid rgba(239, 68, 68, 0.4);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 880px;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(239,68,68,0.08);
+  animation: dzModalIn 0.22s ease;
+  overflow: hidden;
+}
+@keyframes dzModalIn {
+  from { opacity: 0; transform: translateY(-18px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.dz-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(239,68,68,0.18);
+  background: linear-gradient(135deg, rgba(239,68,68,0.07) 0%, transparent 55%);
+  flex-shrink: 0;
+}
+.dz-modal-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dz-modal-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ef4444;
+  margin: 0 0 3px 0;
+}
+.dz-modal-subtitle {
+  font-size: 12px;
+  color: var(--text-subtle);
+  margin: 0;
+}
+.dz-modal-close {
+  font-size: 1.5rem;
+  line-height: 1;
+  margin-top: 2px;
+}
+.dz-modal-card .dz-controls-bar {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--bg-card-border);
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+.dz-modal-body {
+  overflow-y: auto;
+  flex: 1;
+}
+.dz-modal-body .dz-table-wrapper {
+  border-radius: 0;
+  border: none;
+}
+.dz-row-num {
+  color: var(--text-subtle);
+  font-size: 12px;
+  width: 36px;
+  text-align: center;
+}

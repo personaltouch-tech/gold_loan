@@ -73,6 +73,11 @@ def delete_single_item(db: Session, item_id: int, item_type: Optional[str] = Non
     return customer_item_controller.delete_single_item(db=db, item_id=item_id, item_type=item_type)
 
 
+def hard_delete_customer(db: Session, customer_id: int):
+    """Permanently delete a customer and all their gold/silver items from the database"""
+    return customer_item_controller.hard_delete_customer(db=db, customer_id=customer_id)
+
+
 def verify_silver_price(db: Session, silver_price: float):
     """Verify submitted silver price against current database rate"""
     return customer_item_controller.verify_silver_price(db=db, silver_price=silver_price)

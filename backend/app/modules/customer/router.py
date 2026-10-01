@@ -99,6 +99,10 @@ def add_item_to_customer(customer_id: int, item: schema.ItemCreate, db: Session 
     return controller.add_item_to_existing_customer(db=db, customer_id=customer_id, item=item)
 
 
+@router.delete("/hard/{customer_id}", status_code=status.HTTP_200_OK)
+def hard_delete_customer_route(customer_id: int, db: Session = Depends(get_db)):
+    return controller.hard_delete_customer(db=db, customer_id=customer_id)
+
 @router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
 def delete_customer(customer_id: int, item_type: Optional[str] = None, db: Session = Depends(get_db)):
     return controller.delete_single_item(db=db, item_id=customer_id, item_type=item_type)
