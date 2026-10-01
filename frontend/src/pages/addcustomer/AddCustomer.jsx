@@ -80,7 +80,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     const [calc, setCalc] = useState({
         assetValue: 0,
         securityAmount: 0,
-        suggestedMaxLoan: 0
+        suggestedMaxLoan: 0,
+        maxLoanTime: 0
     });
 
     useEffect(() => {
@@ -93,11 +94,13 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         const assetValue = pureWeight * pricePerGram;
         const securityAmount = assetValue * ((parseFloat(form.security_percentage) || 0) / 100);
         const maxLoan = assetValue - securityAmount;
+        const maxmonth = securityAmount / (maxLoan * (parseFloat(form.monthly_interest_rate)) / 100) || 0;
 
         setCalc({
             assetValue: assetValue.toFixed(3),
             securityAmount: securityAmount.toFixed(3),
-            suggestedMaxLoan: maxLoan.toFixed(3)
+            suggestedMaxLoan: maxLoan.toFixed(3),
+            maxLoanTime: maxmonth.toFixed(0)
         });
     }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
 
@@ -540,6 +543,12 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         <span className="calc-label">Suggested Max Loan:</span>
                         <span className="calc-val calc-suggested-value">
                             <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
+                        </span>
+                    </div>
+                    <div className="calc-row">
+                        <span className="calc-label">Maximum Loan Time:</span>
+                        <span className="calc-val calc-security-value">
+                            <SplitNumber value={calc.maxLoanTime} suffix={" months"} />
                         </span>
                     </div>
                 </div>
