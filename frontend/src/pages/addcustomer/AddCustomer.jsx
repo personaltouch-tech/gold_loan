@@ -215,6 +215,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             type="text"
                             required
                             placeholder="e.g. Ramesh Kumar"
+                            maxLength={50}
                             className={`form-input ${submitted && errors.name ? "form-input-error" : ""}`}
                             value={form.name}
                             onChange={e => {
@@ -266,6 +267,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     <input
                         type="text"
                         required
+                        maxLength={70}
                         placeholder="e.g. 12 Main Bazaar, City"
                         className={`form-input ${submitted && errors.address ? "form-input-error" : ""}`}
                         value={form.address}
@@ -324,6 +326,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         <input
                             type="text"
                             required
+                            maxLength={15}
                             placeholder="e.g. Ring, Chain"
                             className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
                             value={form.item_name}
@@ -347,6 +350,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             type="text"
                             inputMode="decimal"
                             required
+                            maxLength={6}
                             placeholder="0.000"
                             className={`form-input ${submitted && errors.gross_weight ? "form-input-error" : ""}`}
                             value={form.gross_weight}
@@ -369,6 +373,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         <input
                             type="text"
                             inputMode="decimal"
+                            maxLength={6}
                             placeholder="0.000"
                             className={`form-input ${submitted && errors.stone_weight ? "form-input-error" : ""}`}
                             value={form.stone_weight}
@@ -394,6 +399,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             type="text"
                             inputMode="decimal"
                             required
+                            maxLength={6}
+                            disabled
                             className="form-input"
                             value={assetType === "silver" ? form.buy_silver_rate : form.buy_gold_rate}
                             onChange={e => {
@@ -415,6 +422,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             type="text"
                             inputMode="decimal"
                             required
+                            maxLength={3}
                             placeholder="e.g. 84.0"
                             className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
                             value={form.purity_percentage}
@@ -438,6 +446,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             type="text"
                             inputMode="decimal"
                             required
+                            maxLength={6}
                             placeholder="e.g. 20.0"
                             className={`form-input ${submitted && errors.security_percentage ? "form-input-error" : ""}`}
                             value={form.security_percentage}
@@ -461,6 +470,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             type="text"
                             inputMode="decimal"
                             required
+                            maxLength={4}
                             placeholder="e.g. 3.0"
                             className={`form-input ${submitted && errors.monthly_interest_rate ? "form-input-error" : ""}`}
                             value={form.monthly_interest_rate}
@@ -484,6 +494,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             type="text"
                             inputMode="numeric"
                             required
+                            maxLength={3}
                             placeholder="e.g. 12"
                             className={`form-input ${submitted && errors.months ? "form-input-error" : ""}`}
                             value={form.months}
@@ -558,6 +569,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         <input
                             type="text"
                             inputMode="decimal"
+                            maxLength={10}
                             placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
                             className={`form-input form-input-highlight ${submitted && errors.actual_loan_amount ? "form-input-error" : ""}`}
                             value={form.actual_loan_amount}
@@ -593,6 +605,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             <input
                                 type="text"
                                 className="form-input"
+                                required
                                 value={form.locker}
                                 onChange={e => {
                                     const clean = sanitizeLockerName(e.target.value);

@@ -43,6 +43,7 @@ export default function CreateLockerModal({ onClose, onSuccess }) {
           <input
             type="text"
             required
+            maxLength={10}
             placeholder="e.g. Locker A, Locker 101"
             className="form-input"
             value={lockerName}
