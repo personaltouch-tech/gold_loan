@@ -119,7 +119,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             # Total payable = Current Loan Principal + Net Outstanding Interest
             total_payable = loan.calculation_amount + total_interest
             remaining_amount = total_payable if not loan.is_completed else 0.0
-
+            print(calc["total_interest"])
             loans_data.append({
                 "id": loan.id,
                 "customer_id": loan.customer_id,

@@ -208,15 +208,20 @@ export default function UnsecuredLoan() {
       {/* Customer List */}
       <div className="customer-list-wrapper">
         {loading ? (
-          <div style={{ textAlign: "center", padding: "2rem", color: "var(--text-muted)" }}>
-            {t("unsecuredLoan.loading")}
+          <div className="unsec-loading-wrapper">
+            <div className="unsec-spinner" />
+            <span className="unsec-loading-text">{t("unsecuredLoan.loading")}</span>
+            <div className="unsec-skeleton-list">
+              {[1,2,3].map(i => <div key={i} className="unsec-skeleton-card" />)}
+            </div>
           </div>
         ) : filteredCustomers.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "2rem", color: "var(--text-muted)" }}>
-            {t("unsecuredLoan.noLoans")}
+          <div className="unsec-empty-state">
+            <span className="unsec-empty-icon">📋</span>
+            <span className="unsec-empty-text">{t("unsecuredLoan.noLoans")}</span>
           </div>
         ) : (
-          filteredCustomers.map((cust) => {
+          filteredCustomers.map((cust, idx) => {
             const isExpanded = !!expandedCustomers[cust.id];
             const custLoans = cust.loans || [];
 
@@ -228,9 +233,14 @@ export default function UnsecuredLoan() {
             }, 0);
             const allSettled = custLoans.length > 0 && custLoans.every(l => l.is_completed);
             const activeLoans = custLoans.filter(l => !l.is_completed);
+            const delay = Math.min(idx * 0.06, 0.44);
 
             return (
-              <div key={cust.id} className={`customer-card ${isExpanded ? "expanded" : "collapsed"}`}>
+              <div
+                key={cust.id}
+                className={`customer-card ${isExpanded ? "expanded" : "collapsed"}`}
+                style={{ animationDelay: `${delay}s` }}
+              >
                 <div className="customer-card-header">
                   <div className="customer-details">
                     <h3 className="customer-name-heading">
