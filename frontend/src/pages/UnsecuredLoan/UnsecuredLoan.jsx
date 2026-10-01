@@ -212,7 +212,7 @@ export default function UnsecuredLoan() {
             <div className="unsec-spinner" />
             <span className="unsec-loading-text">{t("unsecuredLoan.loading")}</span>
             <div className="unsec-skeleton-list">
-              {[1,2,3].map(i => <div key={i} className="unsec-skeleton-card" />)}
+              {[1, 2, 3].map(i => <div key={i} className="unsec-skeleton-card" />)}
             </div>
           </div>
         ) : filteredCustomers.length === 0 ? (
