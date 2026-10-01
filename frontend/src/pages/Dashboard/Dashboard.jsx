@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -89,11 +89,11 @@ export default function Dashboard() {
     }, [location.state]);
 
 
-    const fetchDashboardData = async () => {
+    const fetchDashboardData = async (forceRefresh = false) => {
         try {
-            const res = await getDashboardDataApi(simulationDate);
+            const res = await getDashboardDataApi(simulationDate, forceRefresh);
             setData(res);
-            const lockerRes = await getLockersApi();
+            const lockerRes = await getLockersApi(forceRefresh);
             setLockers(lockerRes || []);
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
@@ -102,7 +102,7 @@ export default function Dashboard() {
 
     useEffect(() => {
         fetchDashboardData();
-    }, []);
+    }, [simulationDate]);
 
     const handleSecuritySuccess = async () => {
         if (!securityTarget) return;
@@ -195,36 +195,38 @@ export default function Dashboard() {
 
     const customers = data?.customers || [];
 
-    // Filter Logic
-    const filteredCustomers = customers
-        .filter(c => {
-            const matchesSearch =
-                c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                c.mobile.includes(searchQuery);
-            if (!matchesSearch) return false;
+    // Filter Logic (Memoized for high performance with large datasets)
+    const filteredCustomers = useMemo(() => {
+        return customers
+            .filter(c => {
+                const matchesSearch =
+                    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    c.mobile.includes(searchQuery);
+                if (!matchesSearch) return false;
 
-            let allCustomerItems = [...(c.gold_items || []), ...(c.silver_items || [])];
+                let allCustomerItems = [...(c.gold_items || []), ...(c.silver_items || [])];
 
-            // Locker Filter
-            if (selectedLockerFilter !== "all") {
-                allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
-            }
+                // Locker Filter
+                if (selectedLockerFilter !== "all") {
+                    allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
+                }
 
-            // Asset Type Filter
-            if (selectedAssetFilter === "gold") {
-                return allCustomerItems.some(i => (i.item_type || 'gold') === 'gold');
-            } else if (selectedAssetFilter === "silver") {
-                return allCustomerItems.some(i => i.item_type === 'silver');
-            }
+                // Asset Type Filter
+                if (selectedAssetFilter === "gold") {
+                    return allCustomerItems.some(i => (i.item_type || 'gold') === 'gold');
+                } else if (selectedAssetFilter === "silver") {
+                    return allCustomerItems.some(i => i.item_type === 'silver');
+                }
 
-            return allCustomerItems.length > 0 || (selectedAssetFilter === "all" && selectedLockerFilter === "all");
-        })
-        .sort((a, b) => {
-            const aSettled = (a.totals?.total_loan || 0) === 0;
-            const bSettled = (b.totals?.total_loan || 0) === 0;
-            if (aSettled === bSettled) return 0;
-            return aSettled ? 1 : -1; // Active customers first, fully settled customers under them
-        });
+                return allCustomerItems.length > 0 || (selectedAssetFilter === "all" && selectedLockerFilter === "all");
+            })
+            .sort((a, b) => {
+                const aSettled = (a.totals?.total_loan || 0) === 0;
+                const bSettled = (b.totals?.total_loan || 0) === 0;
+                if (aSettled === bSettled) return 0;
+                return aSettled ? 1 : -1; // Active customers first, fully settled customers under them
+            });
+    }, [customers, searchQuery, selectedLockerFilter, selectedAssetFilter]);
 
     return (
         <div className="dashboard-container">

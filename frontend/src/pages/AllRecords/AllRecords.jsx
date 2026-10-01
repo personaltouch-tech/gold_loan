@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { getAllRecordsApi } from "../../service/customerService";
 import Navbar from "../../components/Navbar/Navbar";
@@ -40,39 +40,42 @@ export default function AllRecords() {
   const summary = data?.summary || {};
   const customers = data?.customers || [];
 
-  const filteredCustomers = customers
-    .map(c => {
-      let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
+  // Filter Logic (Memoized for high performance with large datasets)
+  const filteredCustomers = useMemo(() => {
+    return customers
+      .map(c => {
+        let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
 
-      if (selectedAssetFilter === "gold") {
-        allCustomerItems = allCustomerItems.filter(item => item.item_type === "gold" || !item.item_type);
-      } else if (selectedAssetFilter === "silver") {
-        allCustomerItems = allCustomerItems.filter(item => item.item_type === "silver");
-      }
+        if (selectedAssetFilter === "gold") {
+          allCustomerItems = allCustomerItems.filter(item => item.item_type === "gold" || !item.item_type);
+        } else if (selectedAssetFilter === "silver") {
+          allCustomerItems = allCustomerItems.filter(item => item.item_type === "silver");
+        }
 
-      if (selectedStatusFilter === "deleted") {
-        allCustomerItems = allCustomerItems.filter(item => item.label === "deleted");
-      } else if (selectedStatusFilter === "old_customer") {
-        allCustomerItems = allCustomerItems.filter(item => item.label === "old customer");
-      } else if (selectedStatusFilter === "public") {
-        allCustomerItems = allCustomerItems.filter(item => !item.label);
-      }
+        if (selectedStatusFilter === "deleted") {
+          allCustomerItems = allCustomerItems.filter(item => item.label === "deleted");
+        } else if (selectedStatusFilter === "old_customer") {
+          allCustomerItems = allCustomerItems.filter(item => item.label === "old customer");
+        } else if (selectedStatusFilter === "public") {
+          allCustomerItems = allCustomerItems.filter(item => !item.label);
+        }
 
-      if (allCustomerItems.length === 0) return null;
+        if (allCustomerItems.length === 0) return null;
 
-      const matchesSearch =
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.mobile.includes(searchQuery) ||
-        c.address.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesSearch =
+          c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          c.mobile.includes(searchQuery) ||
+          c.address.toLowerCase().includes(searchQuery.toLowerCase());
 
-      if (!matchesSearch) return null;
+        if (!matchesSearch) return null;
 
-      return {
-        ...c,
-        displayItems: allCustomerItems
-      };
-    })
-    .filter(Boolean);
+        return {
+          ...c,
+          displayItems: allCustomerItems
+        };
+      })
+      .filter(Boolean);
+  }, [customers, selectedAssetFilter, selectedStatusFilter, searchQuery]);
 
   return (
     <div className="dashboard-container" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>

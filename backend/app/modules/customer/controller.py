@@ -77,7 +77,6 @@ def verify_silver_price(db: Session, silver_price: float):
     """Verify submitted silver price against current database rate"""
     return customer_item_controller.verify_silver_price(db=db, silver_price=silver_price)
 
-
 # ============================================================================
 # 3. MULTI-TIER LOAN STACK & REPAYMENTS
 # Child Controller: controllers/loan_stack_controller.py

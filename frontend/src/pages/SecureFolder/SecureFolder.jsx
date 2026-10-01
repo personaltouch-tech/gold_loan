@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -68,11 +68,11 @@ export default function SecureFolder() {
     }));
   };
 
-  const fetchPrivetDashboardData = async () => {
+  const fetchPrivetDashboardData = async (forceRefresh = false) => {
     try {
-      const res = await getPrivetDashboardDataApi(simulationDate);
+      const res = await getPrivetDashboardDataApi(simulationDate, forceRefresh);
       setData(res);
-      const lockerRes = await getLockersApi();
+      const lockerRes = await getLockersApi(forceRefresh);
       setLockers(lockerRes || []);
     } catch (err) {
       console.error("Failed to fetch private dashboard data:", err);
@@ -83,7 +83,7 @@ export default function SecureFolder() {
     if (isUnlocked && !isDummyMode) {
       fetchPrivetDashboardData();
     }
-  }, [isUnlocked, isDummyMode]);
+  }, [isUnlocked, isDummyMode, simulationDate]);
 
   const handleVerifyOldCustomer = async (e) => {
     e.preventDefault();
@@ -149,42 +149,45 @@ export default function SecureFolder() {
   const summary = data?.summary || {};
   const customers = data?.customers || [];
 
-  const filteredCustomers = customers
-    .map(c => {
-      let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
+  // Filter Logic (Memoized for high performance with large datasets)
+  const filteredCustomers = useMemo(() => {
+    return customers
+      .map(c => {
+        let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
 
-      if (selectedLockerFilter !== "all") {
-        allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
-        if (allCustomerItems.length === 0) return null;
-      }
+        if (selectedLockerFilter !== "all") {
+          allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
+          if (allCustomerItems.length === 0) return null;
+        }
 
-      const hasGold = allCustomerItems.some(i => i.item_type === "gold" || !i.item_type);
-      const hasSilver = allCustomerItems.some(i => i.item_type === "silver");
+        const hasGold = allCustomerItems.some(i => i.item_type === "gold" || !i.item_type);
+        const hasSilver = allCustomerItems.some(i => i.item_type === "silver");
 
-      let matchesAssetFilter = true;
-      if (selectedAssetFilter === "gold") {
-        matchesAssetFilter = hasGold;
-      } else if (selectedAssetFilter === "silver") {
-        matchesAssetFilter = hasSilver;
-      } else if (selectedAssetFilter === "both") {
-        matchesAssetFilter = hasGold && hasSilver;
-      }
+        let matchesAssetFilter = true;
+        if (selectedAssetFilter === "gold") {
+          matchesAssetFilter = hasGold;
+        } else if (selectedAssetFilter === "silver") {
+          matchesAssetFilter = hasSilver;
+        } else if (selectedAssetFilter === "both") {
+          matchesAssetFilter = hasGold && hasSilver;
+        }
 
-      const matchesSearch =
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.mobile.includes(searchQuery);
+        const matchesSearch =
+          c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          c.mobile.includes(searchQuery);
 
-      if (!matchesAssetFilter || !matchesSearch) return null;
+        if (!matchesAssetFilter || !matchesSearch) return null;
 
-      return c;
-    })
-    .filter(Boolean)
-    .sort((a, b) => {
-      const aSettled = (a.totals?.total_loan || 0) === 0;
-      const bSettled = (b.totals?.total_loan || 0) === 0;
-      if (aSettled === bSettled) return 0;
-      return aSettled ? 1 : -1; // Active customers first, fully settled customers under them
-    });
+        return c;
+      })
+      .filter(Boolean)
+      .sort((a, b) => {
+        const aSettled = (a.totals?.total_loan || 0) === 0;
+        const bSettled = (b.totals?.total_loan || 0) === 0;
+        if (aSettled === bSettled) return 0;
+        return aSettled ? 1 : -1; // Active customers first, fully settled customers under them
+      });
+  }, [customers, selectedLockerFilter, selectedAssetFilter, searchQuery]);
 
   // =========================================
   // LOCKED SCREEN (PROTECTION CARD)
