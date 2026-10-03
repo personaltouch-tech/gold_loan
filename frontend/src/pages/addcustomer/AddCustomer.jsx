@@ -102,7 +102,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
             suggestedMaxLoan: maxLoan.toFixed(3),
             maxLoanTime: maxmonth.toFixed(0)
         });
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.monthly_interest_rate, form.months, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
 
     // Validation check function
     const runValidation = (currentForm = form) => {

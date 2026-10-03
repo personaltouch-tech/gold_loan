@@ -111,7 +111,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 days_elapsed = max(0, (today_date - kisht_records[-1].nested_kisht_date.date()).days)
                 effective_days = max(15, days_elapsed)
                 total_interest = round(loan.calculation_amount * (loan.monthly_interest_rate / 100.0) * (effective_days / 30.0), 2)
-                print("days:-", days_elapsed, "effective days:-", effective_days, "total interest:-", total_interest)
+                
             else:
                 total_interest = calc["total_interest"] if calc else 0
             
@@ -188,7 +188,7 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
         today_dt = today_dt.date()
 
     pay_type = getattr(payload, 'payment_type', 'interest') or 'interest'
-    print("pay_type",pay_type)
+    
     calc = calculate_unsecured_loan(
         loan_amount=loan.calculation_amount,
         monthly_interest_rate=loan.monthly_interest_rate,
@@ -209,8 +209,6 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
         )
 
     if pay_type == "principal":
-        print("payload.amount_of_kishat",payload.amount_of_kishat)
-        print("loan.loan_amount",loan.loan_amount)
         if payload.amount_of_kishat > loan.loan_amount + 0.01:
             raise HTTPException(
                 status_code=400, 
