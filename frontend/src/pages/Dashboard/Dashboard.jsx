@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { getDashboardDataApi, deleteGoldItemApi, getLockersApi } from "../../service/customerService";
+import { getDashboardDataApi, getLockersApi } from "../../service/customerService";
 import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
@@ -150,18 +150,7 @@ export default function Dashboard() {
 
 
 
-            // =========================
-            // DELETE ITEM
-            // =========================
-            if (securityTarget.action === "DELETE_ITEM") {
-                const item = securityTarget.item;
 
-                setSecurityTarget(null);
-
-                await deleteGoldItemApi(item.id, item.item_type || "gold");
-                fetchDashboardData();
-                return;
-            }
             // =========================
             // LOAN SECURITY VIEW
             // =========================
@@ -204,7 +193,7 @@ export default function Dashboard() {
                     c.mobile.includes(searchQuery);
                 if (!matchesSearch) return false;
 
-                let allCustomerItems = [...(c.gold_items || []), ...(c.silver_items || [])];
+                let allCustomerItems = [...(c.items || c.gold_items || []), ...(c.silver_items || [])];
 
                 // Locker Filter
                 if (selectedLockerFilter !== "all") {
@@ -227,6 +216,22 @@ export default function Dashboard() {
                 return aSettled ? 1 : -1; // Active customers first, fully settled customers under them
             });
     }, [customers, searchQuery, selectedLockerFilter, selectedAssetFilter]);
+
+    // High-Performance Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(25);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery, selectedAssetFilter, selectedLockerFilter]);
+
+    const activePageSize = pageSize === "all" ? filteredCustomers.length || 1 : Number(pageSize);
+    const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / activePageSize));
+    const startIndex = (currentPage - 1) * activePageSize;
+    const paginatedCustomers = useMemo(() => {
+        if (pageSize === "all") return filteredCustomers;
+        return filteredCustomers.slice(startIndex, startIndex + activePageSize);
+    }, [filteredCustomers, startIndex, activePageSize, pageSize]);
 
     return (
         <div className="dashboard-container">
@@ -302,7 +307,7 @@ export default function Dashboard() {
 
             {/* Customer List */}
             <div className="customer-list-wrapper">
-                {filteredCustomers.map((cust) => {
+                {paginatedCustomers.map((cust) => {
                     const isRisk = cust.totals?.final_difference < 0;
                     const custFilter = customerItemFilters[cust.id] || (selectedAssetFilter === "gold" || selectedAssetFilter === "silver" ? selectedAssetFilter : "all");
 
@@ -525,18 +530,6 @@ export default function Dashboard() {
                                                                     >
                                                                         Edit
                                                                     </button>
-                                                                    <button
-                                                                        onClick={() =>
-                                                                            setSecurityTarget({
-                                                                                action: "DELETE_ITEM",
-                                                                                item: item,
-                                                                            })
-                                                                        }
-                                                                        className="btn-table-action btn-delete"
-                                                                        title="Delete Item"
-                                                                    >
-                                                                        Delete
-                                                                    </button>
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -577,6 +570,76 @@ export default function Dashboard() {
                     );
                 })}
             </div>
+
+            {/* Pagination Controls */}
+            {filteredCustomers.length > 0 && (
+                <div className="pagination-bar">
+                    <div className="pagination-info">
+                        Showing <strong>{Math.min(startIndex + 1, filteredCustomers.length)}</strong>–<strong>{Math.min(startIndex + (pageSize === "all" ? filteredCustomers.length : activePageSize), filteredCustomers.length)}</strong> of <strong>{filteredCustomers.length.toLocaleString("en-IN")}</strong> customers
+                    </div>
+                    <div className="pagination-controls">
+                        <button
+                            type="button"
+                            className="pagination-btn"
+                            onClick={() => setCurrentPage(1)}
+                            disabled={currentPage === 1}
+                            title="First Page"
+                        >
+                            «
+                        </button>
+                        <button
+                            type="button"
+                            className="pagination-btn"
+                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                            disabled={currentPage === 1}
+                            title="Previous Page"
+                        >
+                            ‹ Prev
+                        </button>
+
+                        <span className="pagination-page-indicator">
+                            Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+                        </span>
+
+                        <button
+                            type="button"
+                            className="pagination-btn"
+                            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                            disabled={currentPage >= totalPages}
+                            title="Next Page"
+                        >
+                            Next ›
+                        </button>
+                        <button
+                            type="button"
+                            className="pagination-btn"
+                            onClick={() => setCurrentPage(totalPages)}
+                            disabled={currentPage >= totalPages}
+                            title="Last Page"
+                        >
+                            »
+                        </button>
+
+                        <div className="pagination-pagesize-select-wrapper">
+                            <label className="pagination-pagesize-label">Per page:</label>
+                            <select
+                                className="pagination-pagesize-select"
+                                value={pageSize}
+                                onChange={(e) => {
+                                    setPageSize(e.target.value === "all" ? "all" : Number(e.target.value));
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <option value={15}>15</option>
+                                <option value={25}>25</option>
+                                <option value={50}>50</option>
+                                <option value={100}>100</option>
+                                <option value="all">All</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Modals */}
             {showCreateLockerModal && (

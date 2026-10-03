@@ -1677,8 +1677,13 @@ body {
 
 /* Animations */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
@@ -1686,6 +1691,7 @@ body {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1697,6 +1703,7 @@ body {
     opacity: 0;
     transform: scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -1724,4 +1731,106 @@ body {
   .btn {
     justify-content: center;
   }
+}
+
+/* =========================================================
+   PAGINATION CONTROLS
+   ========================================================= */
+.pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.5rem 0 2rem;
+  padding: 1rem 1.5rem;
+  background: var(--emerald-card);
+  border: 1px solid var(--emerald-border);
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.pagination-info {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.pagination-info strong {
+  color: var(--text-white);
+  font-weight: 600;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pagination-btn {
+  background: var(--emerald-panel);
+  border: 1px solid var(--emerald-border);
+  color: var(--text-white);
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  border-color: var(--gold-primary);
+  background: rgba(197, 160, 40, 0.12);
+  color: var(--text-gold);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.pagination-page-indicator {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  padding: 0 0.5rem;
+}
+
+.pagination-page-indicator strong {
+  color: var(--text-gold);
+}
+
+.pagination-pagesize-select-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.75rem;
+  border-left: 1px solid var(--emerald-border);
+  padding-left: 0.75rem;
+}
+
+.pagination-pagesize-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.pagination-pagesize-select {
+  background: var(--emerald-panel);
+  border: 1px solid var(--emerald-border);
+  color: var(--text-white);
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.pagination-pagesize-select:focus {
+  border-color: var(--gold-primary);
 }

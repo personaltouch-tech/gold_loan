@@ -1,5 +1,6 @@
 from datetime import date
-from sqlalchemy.orm import Session
+from collections import defaultdict
+from sqlalchemy.orm import Session, selectinload, joinedload
 from sqlalchemy import or_, and_
 
 from app.modules.customer import models
@@ -7,6 +8,53 @@ from app.modules.auth.models import GoldRate
 from app.calculations.gold_calc import calculate_gold_loan
 from app.calculations.silver_calc import calculate_silver_loan
 from app.modules.customer.controllers.loan_stack_controller import override_item_calculations_with_loan_stack
+
+
+def _prefetch_loans_by_items(db: Session, customers, is_privet_filter=None, active_only=True):
+    gold_ids = []
+    silver_ids = []
+
+    for c in customers:
+        for g in getattr(c, "gold_items", []):
+            if active_only and not g.is_active:
+                continue
+            if is_privet_filter is not None and getattr(g, "is_privet", False) != is_privet_filter:
+                continue
+            gold_ids.append(g.id)
+
+        for s in getattr(c, "silver_items", []):
+            if active_only and not s.is_active:
+                continue
+            if is_privet_filter is not None and getattr(s, "is_privet", False) != is_privet_filter:
+                continue
+            silver_ids.append(s.id)
+
+    loans_by_item = defaultdict(list)
+    CHUNK_SIZE = 1000
+
+    # Query gold loans in bulk chunks
+    for i in range(0, len(gold_ids), CHUNK_SIZE):
+        chunk = gold_ids[i:i + CHUNK_SIZE]
+        if chunk:
+            loans = db.query(models.LoanAccount).filter(
+                models.LoanAccount.item_type == "gold",
+                models.LoanAccount.item_id.in_(chunk)
+            ).all()
+            for loan in loans:
+                loans_by_item[(loan.item_id, loan.item_type)].append(loan)
+
+    # Query silver loans in bulk chunks
+    for i in range(0, len(silver_ids), CHUNK_SIZE):
+        chunk = silver_ids[i:i + CHUNK_SIZE]
+        if chunk:
+            loans = db.query(models.LoanAccount).filter(
+                models.LoanAccount.item_type == "silver",
+                models.LoanAccount.item_id.in_(chunk)
+            ).all()
+            for loan in loans:
+                loans_by_item[(loan.item_id, loan.item_type)].append(loan)
+
+    return loans_by_item
 
 
 def fetch_dashboard_summary(db: Session, today_date: date = None):
@@ -24,12 +72,17 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
         if today_rate_record and today_rate_record.rate_silver is not None
         else 233000.0
     )
-    customers = db.query(models.Customer).filter(
+    customers = db.query(models.Customer).options(
+        selectinload(models.Customer.gold_items).joinedload(models.GoldItem.locker),
+        selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker)
+    ).filter(
         or_(
             models.Customer.gold_items.any(and_(models.GoldItem.is_privet == False)),
             models.Customer.silver_items.any(and_(models.SilverItem.is_privet == False))
         )
     ).all()
+
+    loans_by_item = _prefetch_loans_by_items(db, customers, is_privet_filter=False, active_only=True)
     customer_list = []
 
     total_active_loans = 0
@@ -67,7 +120,10 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 actual_loan_amount=g.actual_loan_amount,
                 today_date=today_date
             )
-            calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
+            calc = override_item_calculations_with_loan_stack(
+                db, g.id, "gold", calc, today_date,
+                preloaded_loans=loans_by_item.get((g.id, "gold"), [])
+            )
 
             if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
@@ -118,7 +174,10 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 actual_loan_amount=s.actual_loan_amount,
                 today_date=today_date
             )
-            calc = override_item_calculations_with_loan_stack(db, s.id, "silver", calc, today_date)
+            calc = override_item_calculations_with_loan_stack(
+                db, s.id, "silver", calc, today_date,
+                preloaded_loans=loans_by_item.get((s.id, "silver"), [])
+            )
 
             if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1

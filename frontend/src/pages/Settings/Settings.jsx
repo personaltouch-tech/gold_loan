@@ -33,7 +33,6 @@ const SETTINGS_SECTIONS = [
         items: [
             { action: "ADD_ITEM", name: "Add Collateral Item", iconType: "gem-plus" },
             { action: "EDIT_ITEM", name: "Edit Valuation & Weight", iconType: "scale" },
-            { action: "DELETE_ITEM", name: "Delete Collateral Item", iconType: "gem-delete" },
             { action: "LOCKER_OPEN", name: "Safe & Locker Access", iconType: "safe-key" },
         ],
     },
