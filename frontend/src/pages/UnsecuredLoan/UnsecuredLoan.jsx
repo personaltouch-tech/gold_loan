@@ -72,6 +72,8 @@ export default function UnsecuredLoan() {
   const [selectedLoanForKisht, setSelectedLoanForKisht] = useState(null);
   const [securityTarget, setSecurityTarget] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   const fetchUnsecuredLoans = async (forceRefresh = false) => {
     try {
@@ -130,6 +132,22 @@ export default function UnsecuredLoan() {
       return matchesName || matchesMobile;
     });
   }, [customers, searchQuery]);
+
+  // Reset to page 1 whenever the search query changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
+  const pagedCustomers = filteredCustomers.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
+  const handlePageSizeChange = (e) => {
+    setPageSize(Number(e.target.value));
+    setCurrentPage(1);
+  };
 
   // 🔒 If locked, SecurityPopup checks and asks for password
   if (!isUnlocked) {
@@ -232,7 +250,7 @@ export default function UnsecuredLoan() {
             <span className="unsec-empty-text">{t("unsecuredLoan.noLoans")}</span>
           </div>
         ) : (
-          filteredCustomers.map((cust, idx) => {
+          pagedCustomers.map((cust, idx) => {
             const isExpanded = !!expandedCustomers[cust.id];
             const custLoans = cust.loans || [];
 
@@ -527,6 +545,67 @@ export default function UnsecuredLoan() {
               </div>
             );
           })
+        )}
+
+        {/* Pagination Controls */}
+        {!loading && filteredCustomers.length > 0 && (
+          <div className="unsec-pagination">
+            {/* Left: Showing info */}
+            <span className="unsec-page-showing">
+              Showing{" "}
+              <strong>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredCustomers.length)}</strong>
+              {" "}of{" "}
+              <strong>{filteredCustomers.length}</strong> customers
+            </span>
+
+            {/* Center: Navigation */}
+            <div className="unsec-page-nav">
+              <button
+                className="unsec-page-nav-btn"
+                onClick={() => setCurrentPage(1)}
+                disabled={currentPage === 1}
+                title="First page"
+              >«</button>
+              <button
+                className="unsec-page-nav-btn"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                title="Previous page"
+              >‹ Prev</button>
+
+              <span className="unsec-page-label">
+                Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+              </span>
+
+              <button
+                className="unsec-page-nav-btn"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                title="Next page"
+              >Next ›</button>
+              <button
+                className="unsec-page-nav-btn"
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={currentPage === totalPages}
+                title="Last page"
+              >»</button>
+            </div>
+
+            {/* Right: Per page selector */}
+            <div className="unsec-per-page">
+              <span className="unsec-per-page-label">Per page:</span>
+              <select
+                className="unsec-per-page-select"
+                value={pageSize}
+                onChange={handlePageSizeChange}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+          </div>
         )}
       </div>
 
