@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import {
   getPrivetDashboardDataApi,
   verifySilverPriceApi,
-  deleteGoldItemApi,
   getLockersApi
 } from "../../service/customerService";
 import AddCustomer from "../addcustomer/AddCustomer";
@@ -130,13 +129,6 @@ export default function SecureFolder() {
         const item = securityTarget.item;
         setSecurityTarget(null);
         setSelectedItemForEdit(item);
-        return;
-      }
-
-      if (securityTarget.action === "DELETE_ITEM") {
-        await deleteGoldItemApi(securityTarget.item.id, securityTarget.item.item_type || "gold");
-        setSecurityTarget(null);
-        await fetchPrivetDashboardData();
         return;
       }
 
@@ -620,17 +612,6 @@ export default function SecureFolder() {
                                     title={isClosed ? "This loan is closed and cannot be edited" : "Edit Item"}
                                   >
                                     Edit
-                                  </button>
-                                  <button
-                                    onClick={() =>
-                                      setSecurityTarget({
-                                        action: "DELETE_ITEM",
-                                        item: item,
-                                      })
-                                    }
-                                    className="btn-action btn-delete-item"
-                                  >
-                                    Delete
                                   </button>
                                 </td>
                               </tr>

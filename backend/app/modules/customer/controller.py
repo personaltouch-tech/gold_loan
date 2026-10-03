@@ -92,10 +92,17 @@ def ensure_parent_loan_initialized(db: Session, item_id: int, item_type: str, it
     return loan_stack_controller.ensure_parent_loan_initialized(db=db, item_id=item_id, item_type=item_type, item=item)
 
 
-def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_type: str, calc: dict, today_date: date):
+def override_item_calculations_with_loan_stack(
+    db: Session,
+    item_id: int,
+    item_type: str,
+    calc: dict,
+    today_date: date,
+    preloaded_loans: Optional[list] = None
+):
     """Override single item interest and recoverable with full loan stack values"""
     return loan_stack_controller.override_item_calculations_with_loan_stack(
-        db=db, item_id=item_id, item_type=item_type, calc=calc, today_date=today_date
+        db=db, item_id=item_id, item_type=item_type, calc=calc, today_date=today_date, preloaded_loans=preloaded_loans
     )
 
 

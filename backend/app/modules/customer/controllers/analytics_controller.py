@@ -1,6 +1,8 @@
 from datetime import date
 from typing import Optional
-from sqlalchemy.orm import Session
+from collections import defaultdict
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy import or_, and_
 
 from app.modules.customer import models
 from app.modules.unsecured_loan.model import UnsecuredLoans, nested_kisht
@@ -35,12 +37,18 @@ def calculate_risk(db: Session, today_date: date | None = None):
     today_gold_value = rate_record.rate_24k if rate_record and rate_record.rate_24k else 145000.0
     today_silver_value = rate_record.rate_silver if rate_record and rate_record.rate_silver else 233000.0
     
-    risky_gold_item = db.query(models.GoldItem).filter(
+    risky_gold_item = db.query(models.GoldItem).options(
+        joinedload(models.GoldItem.customer)
+    ).filter(
         models.GoldItem.buy_gold_rate >= today_gold_value, models.GoldItem.is_active == True
     ).all()
-    risky_silver_item = db.query(models.SilverItem).filter(
+    
+    risky_silver_item = db.query(models.SilverItem).options(
+        joinedload(models.SilverItem.customer)
+    ).filter(
         models.SilverItem.buy_silver_rate >= today_silver_value, models.SilverItem.is_active == True
     ).all()
+    
     risky_unsecured_item = db.query(UnsecuredLoans).filter(
         UnsecuredLoans.is_active == True
     ).all()
@@ -53,7 +61,7 @@ def calculate_risk(db: Session, today_date: date | None = None):
             pass
     original_risky_gold_item = []
     original_risky_silver_item = []
-    original_risky_unsecured_item = []
+    
     for r in risky_gold_item:
         calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
         calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date, today_date=today_date)
@@ -141,9 +149,55 @@ def fetch_analytics_history(
         else 233000.0
     )
 
-    # 1. Fetch ALL non-privet gold and silver items across all history (including is_active=False items)
-    gold_items = db.query(models.GoldItem).filter(models.GoldItem.is_privet == False).all()
-    silver_items = db.query(models.SilverItem).filter(models.SilverItem.is_privet == False).all()
+    # 1. Fetch ALL non-privet gold and silver items with customer eagerly loaded (in 2 bulk queries)
+    gold_items = db.query(models.GoldItem).options(
+        joinedload(models.GoldItem.customer)
+    ).filter(models.GoldItem.is_privet == False).all()
+    
+    silver_items = db.query(models.SilverItem).options(
+        joinedload(models.SilverItem.customer)
+    ).filter(models.SilverItem.is_privet == False).all()
+
+    # 2. Bulk fetch all loan accounts in chunks
+    all_gold_ids = [g.id for g in gold_items]
+    all_silver_ids = [s.id for s in silver_items]
+    
+    loans_by_item = defaultdict(list)
+    all_loan_ids = []
+    CHUNK_SIZE = 1000
+
+    for i in range(0, len(all_gold_ids), CHUNK_SIZE):
+        chunk = all_gold_ids[i:i + CHUNK_SIZE]
+        if chunk:
+            chunk_loans = db.query(models.LoanAccount).filter(
+                models.LoanAccount.item_type == "gold",
+                models.LoanAccount.item_id.in_(chunk)
+            ).all()
+            for loan in chunk_loans:
+                loans_by_item[(loan.item_id, "gold")].append(loan)
+                all_loan_ids.append(loan.id)
+
+    for i in range(0, len(all_silver_ids), CHUNK_SIZE):
+        chunk = all_silver_ids[i:i + CHUNK_SIZE]
+        if chunk:
+            chunk_loans = db.query(models.LoanAccount).filter(
+                models.LoanAccount.item_type == "silver",
+                models.LoanAccount.item_id.in_(chunk)
+            ).all()
+            for loan in chunk_loans:
+                loans_by_item[(loan.item_id, "silver")].append(loan)
+                all_loan_ids.append(loan.id)
+
+    # 3. Bulk fetch all loan payments in chunks
+    payments_by_loan = defaultdict(list)
+    for i in range(0, len(all_loan_ids), CHUNK_SIZE):
+        chunk = all_loan_ids[i:i + CHUNK_SIZE]
+        if chunk:
+            chunk_payments = db.query(models.LoanPayment).filter(
+                models.LoanPayment.loan_id.in_(chunk)
+            ).all()
+            for payment in chunk_payments:
+                payments_by_loan[payment.loan_id].append(payment)
 
     gold_months = {}
     silver_months = {}
@@ -192,11 +246,8 @@ def fetch_analytics_history(
 
         gross_wt = float(item.gross_weight or 0.0)
 
-        # Get loan stack accounts
-        loans = db.query(models.LoanAccount).filter(
-            models.LoanAccount.item_id == item.id,
-            models.LoanAccount.item_type == asset_type
-        ).all()
+        # Get loan stack accounts from RAM dictionary (0 database queries!)
+        loans = loans_by_item.get((item.id, asset_type), [])
 
         cust = item.customer
         cust_name = cust.name if cust else "Unknown"
@@ -244,8 +295,8 @@ def fetch_analytics_history(
                 o_amount = float(l.outstanding_principal or 0.0)
                 l_start_date = l.start_date or item.pledge_date or date.today()
                 
-                # Fetch all payments for this loan
-                payments = db.query(models.LoanPayment).filter(models.LoanPayment.loan_id == l.id).all()
+                # Fetch all payments for this loan from RAM dictionary (0 database queries!)
+                payments = payments_by_loan.get(l.id, [])
                 interest_paid = sum(float(p.interest_paid or 0.0) for p in payments)
                 
                 if l.status == "OPEN" and o_amount > 0:

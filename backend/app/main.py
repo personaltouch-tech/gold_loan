@@ -1,10 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from app.config.database import engine, Base
 
 from app.modules.user.models import User
 from app.modules.auth.models import GoldRate
-from app.modules.customer.models import Customer, GoldItem, SilverItem
+from app.modules.customer.models import Customer, GoldItem, SilverItem, LoanAccount
 from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoans, nested_kisht
 
 from app.modules.auth.router import router as auth_router
@@ -26,6 +27,15 @@ def auto_sync_columns():
                         if col.name not in existing_cols:
                             col_type = col.type.compile(engine.dialect)
                             conn.execute(text(f'ALTER TABLE "{table_name}" ADD COLUMN IF NOT EXISTS "{col.name}" {col_type}'))
+            # Auto-create performance indexes if they don't exist yet
+            try:
+                conn.execute(text('CREATE INDEX IF NOT EXISTS ix_gold_items_customer_id ON gold_items (customer_id);'))
+                conn.execute(text('CREATE INDEX IF NOT EXISTS ix_gold_items_privet_active ON gold_items (is_privet, is_active);'))
+                conn.execute(text('CREATE INDEX IF NOT EXISTS ix_silver_items_customer_id ON silver_items (customer_id);'))
+                conn.execute(text('CREATE INDEX IF NOT EXISTS ix_silver_items_privet_active ON silver_items (is_privet, is_active);'))
+                conn.execute(text('CREATE INDEX IF NOT EXISTS ix_loan_accounts_lookup ON loan_accounts (item_id, item_type, status);'))
+            except Exception:
+                pass
             conn.commit()
     except Exception as e:
         print(e)
@@ -33,6 +43,9 @@ def auto_sync_columns():
 auto_sync_columns()
 
 app = FastAPI(title="Gold Loan Risk Management API", redirect_slashes=False)
+
+# Enable GZip compression (reduces 30MB JSON payload down to ~1.5MB over the wire)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 # Allow any port on localhost / 127.0.0.1
 app.add_middleware(

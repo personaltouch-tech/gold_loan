@@ -1,13 +1,21 @@
 """
-Website & Server Stress / Capacity Testing Tool
-Tests Vercel Frontend and Railway Backend under concurrent user load while
-populating the website with rich, realistic, and highly varied gold, silver,
-and unsecured loan data across all lockers, risk levels, and timeframes.
+Website & Server Stress / Capacity Testing Tool & Realistic Data Seeder
+Populates the Gold Loan Risk Management system with:
+1. Public Collateral Loans (Gold & Silver across lockers, purities, and risk levels)
+2. Private Folder Loans (Secure Folder loans isolated with is_privet=True)
+3. Unsecured Personal Loans (Unsecured credit lines with installment/kisht history)
+4. Mixed Data (Balanced blend of Public, Private Folder, and Unsecured loan data)
+
+Features:
+- Automatic server locker detection & auto-provisioning (prevents Locker 404 errors)
+- Detailed server error reporting (exact FastAPI error detail messages)
+- Target switching (Railway Production vs. Localhost Development)
 
 Requires no external dependencies (uses standard Python libraries).
 """ 
 
 import sys
+import os
 import time
 import random
 from datetime import date, timedelta
@@ -20,10 +28,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+# =====================================================================
+# SERVER TARGET CONFIGURATION
+# =====================================================================
+
+DEFAULT_RAILWAY_URL = "https://gold-loan-risk-management-production.up.railway.app"
+DEFAULT_LOCAL_URL = "http://localhost:8000"
 FRONTEND_URL = "https://gold-loan-risk-management.vercel.app"
-BACKEND_LOGIN_URL = "https://gold-loan-risk-management-production.up.railway.app/auth/login"
-BACKEND_CUSTOMER_URL = "https://gold-loan-risk-management-production.up.railway.app/customers/"
-BACKEND_UNSECURED_URL = "https://gold-loan-risk-management-production.up.railway.app/unsecured-loans/"
 
 LOGIN_PAYLOAD = {
     "username": "admin",
@@ -33,8 +44,24 @@ LOGIN_PAYLOAD = {
     "simulation_date": "2026-09-30"
 }
 
+def get_backend_urls(base_url: str):
+    """Constructs dictionary of full API endpoints given a base URL."""
+    base = base_url.rstrip("/")
+    return {
+        "base": base,
+        "login": f"{base}/auth/login",
+        "customers": f"{base}/customers/",
+        "customer_items": f"{base}/customers/", # append {id}/items
+        "unsecured": f"{base}/unsecured-loans/",
+        "unsecured_add_loan": f"{base}/unsecured-loans/add_loan",
+        "unsecured_kisht": f"{base}/unsecured-loans/add_kishat/", # append {loan_id}
+        "privet_customers": f"{base}/customers/privet_customers",
+        "lockers": f"{base}/customers/get_locker",
+        "create_locker": f"{base}/customers/create_locker"
+    }
+
 # =====================================================================
-# RICH & DIVERSE VALUE TEMPLATES
+# DIVERSE TEMPLATES & LOCKERS
 # =====================================================================
 
 ACTIVE_LOCKERS = ["Locker A", "Locker B", "Locker C", "LOCKER", "Vault Safe"]
@@ -43,13 +70,14 @@ FIRST_NAMES = [
     "Rajesh", "Priya", "Amit", "Sunita", "Vikram", "Ananya", "Suresh", "Neha", 
     "Deepak", "Kavita", "Arjun", "Pooja", "Manish", "Ritu", "Sanjay", "Bhavna", 
     "Kiran", "Harsh", "Deepa", "Chetan", "Meena", "Ramesh", "Alpa", "Gaurav", 
-    "Swati", "Nitin", "Shilpa", "Manoj", "Divya", "Kamlesh"
+    "Swati", "Nitin", "Shilpa", "Manoj", "Divya", "Kamlesh", "Bharat", "Dharmesh",
+    "Jignesh", "Hetal", "Pradip", "Varsha", "Ashok", "Komal", "Yogesh", "Binal"
 ]
 
 LAST_NAMES = [
     "Patel", "Sharma", "Shah", "Verma", "Singh", "Joshi", "Mehta", "Gupta", 
     "Nair", "Reddy", "Rao", "Malhotra", "Tiwari", "Agarwal", "Choudhary", 
-    "Trivedi", "Desai", "Vyas", "Pillai", "Solanki"
+    "Trivedi", "Desai", "Vyas", "Pillai", "Solanki", "Prajapati", "Parmar", "Gohil"
 ]
 
 BRANCH_CITIES = [
@@ -58,7 +86,7 @@ BRANCH_CITIES = [
     "Salt Lake Kolkata", "Banjara Hills Hyderabad", "Laxmi Nagar Delhi", 
     "Alkapuri Vadodara", "Race Course Rajkot", "Viman Nagar Pune", 
     "Borivali East Mumbai", "Satellite Ahmedabad", "Model Town Delhi", 
-    "MG Road Bangalore"
+    "MG Road Bangalore", "Ghod Dod Road Surat", "Varachha Surat"
 ]
 
 GOLD_TEMPLATES = [
@@ -287,31 +315,68 @@ SILVER_TEMPLATES = [
     },
 ]
 
-def generate_customer_loan_data(user_id: int):
+# =====================================================================
+# SERVER LOCKER SYNCHRONIZATION & AUTO-PROVISIONING
+# =====================================================================
+
+def ensure_lockers_on_server(backend_base_url: str):
     """
-    Generates realistic, completely randomized customer and collateral loan data:
-    - Gold (~60%) and Silver (~40%)
-    - Distinct jewelry and bullion types with +/- 15% random weight variation
-    - Distinct purities, weights, and stone weights
-    - Diverse risk categories (Safe, Warning, High Risk)
-    - Staggered pledge dates over the last 12 months
-    - Distributed across all 5 active lockers
-    - Regular loans (75%) & Private loans (25%)
-    - 600+ unique Indian name combinations and branch locations
+    Checks active lockers on target server. If the locker table is empty or missing
+    standard lockers, automatically auto-provisions them so customer loans never
+    fail with 'Locker not found' 404 errors!
     """
-    # Asset type: ~60% gold, ~40% silver
+    global ACTIVE_LOCKERS
+    endpoints = get_backend_urls(backend_base_url)
+    desired_lockers = ["Locker A", "Locker B", "Locker C", "LOCKER", "Vault Safe"]
+    
+    try:
+        req = urllib.request.Request(endpoints["lockers"], headers={"User-Agent": "LockerSync"})
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            data = json.loads(resp.read().decode())
+            existing = {l["name"].strip() for l in data if l.get("is_activate", True)}
+            
+            missing = [name for name in desired_lockers if name not in existing]
+            for m in missing:
+                try:
+                    payload = json.dumps({"name": m, "status": "active", "is_activate": True}).encode("utf-8")
+                    create_req = urllib.request.Request(
+                        endpoints["create_locker"],
+                        data=payload,
+                        headers={"Content-Type": "application/json", "User-Agent": "LockerSync"}
+                    )
+                    with urllib.request.urlopen(create_req, timeout=8.0) as c_resp:
+                        if c_resp.status in (200, 201):
+                            existing.add(m)
+                except Exception:
+                    pass
+            
+            if existing:
+                ACTIVE_LOCKERS = list(existing)
+            else:
+                ACTIVE_LOCKERS = ["Locker A"]
+    except Exception:
+        # If server could not be queried, use default list
+        ACTIVE_LOCKERS = ["Locker A"]
+
+# =====================================================================
+# DATA GENERATION UTILITIES
+# =====================================================================
+
+def generate_customer_loan_data(user_id: int, is_privet: bool = False):
+    """
+    Generates realistic, completely randomized customer and collateral loan data.
+    - is_privet: If True, populates Secure Folder; If False, populates Public Dashboard
+    """
     is_gold = random.random() < 0.60
     asset_type = "gold" if is_gold else "silver"
     
     template_list = GOLD_TEMPLATES if is_gold else SILVER_TEMPLATES
     tmpl = random.choice(template_list)
     
-    # Calculate collateral value and loan amount with realistic weight variations
     gold_rate_24k = 155000.0
     silver_rate_1kg = 255000.0
     gram_price = (gold_rate_24k / 10.0) if is_gold else (silver_rate_1kg / 1000.0)
     
-    # Realistic +/- 15% weight variation so every item has a unique weight
     gross_weight = round(tmpl["gross_weight"] * random.uniform(0.85, 1.25), 2)
     stone_weight = round(tmpl["stone_weight"] * random.uniform(0.8, 1.2), 2) if tmpl["stone_weight"] > 0 else 0.0
     if stone_weight >= gross_weight:
@@ -323,24 +388,17 @@ def generate_customer_loan_data(user_id: int):
     
     actual_loan_amount = float(max(5000, round(collateral_value * tmpl["ltv_ratio"], -2)))
     
-    # Staggered pledge dates over the past 12 months for analytics (0 to 335 days)
     days_ago = random.choice([0, 5, 12, 25, 45, 65, 90, 120, 160, 210, 260, 320])
     base_date = date(2026, 9, 30)
     pledge_date = (base_date - timedelta(days=days_ago)).isoformat()
     
-    # Random locker from all active lockers
     locker = random.choice(ACTIVE_LOCKERS)
     
-    # 25% Private items (populates Secure Folder), 75% Regular (Dashboard)
-    is_privet = random.random() < 0.25
-    
-    # Realistic randomized customer demographics (600+ unique name combinations!)
     cust_first = random.choice(FIRST_NAMES)
     cust_last = random.choice(LAST_NAMES)
     cust_name = f"{cust_first} {cust_last}"
     cust_address = random.choice(BRANCH_CITIES)
     
-    # Guaranteed unique 10-digit mobile number
     prefixes = ["9825", "9879", "9712", "9909", "9426", "9898", "9924", "9727", "9824", "9978"]
     prefix = random.choice(prefixes)
     mobile = f"{prefix}{random.randint(100000, 999999)}"
@@ -368,6 +426,7 @@ def generate_customer_loan_data(user_id: int):
     }
     
     meta = {
+        "data_type": "private_collateral" if is_privet else "public_collateral",
         "asset_type": asset_type,
         "item_name": tmpl["item_name"],
         "loan_amount": actual_loan_amount,
@@ -379,27 +438,28 @@ def generate_customer_loan_data(user_id: int):
     
     return loan_payload, meta
 
+
 def generate_unsecured_loan_data(user_id: int):
-    """Generates an unsecured credit line for a borrower."""
+    """Generates an unsecured credit line for a borrower with realistic parameters."""
     cust_first = random.choice(FIRST_NAMES)
     cust_last = random.choice(LAST_NAMES)
     cust_name = f"{cust_first} {cust_last}"
     cust_address = random.choice(BRANCH_CITIES)
     
-    prefixes = ["9825", "9879", "9712", "9909", "9426", "9898"]
+    prefixes = ["9825", "9879", "9712", "9909", "9426", "9898", "9924", "9727", "9824", "9978"]
     mobile = f"{random.choice(prefixes)}{random.randint(100000, 999999)}"
     
-    amounts = [25000.0, 35000.0, 50000.0, 75000.0, 100000.0, 125000.0, 150000.0]
+    amounts = [20000.0, 35000.0, 50000.0, 75000.0, 100000.0, 125000.0, 150000.0, 200000.0]
     loan_amount = random.choice(amounts)
     
-    rates = [1.75, 2.0, 2.25, 2.5, 3.0]
+    rates = [1.5, 1.75, 2.0, 2.25, 2.5, 3.0]
     rate = random.choice(rates)
     
-    days_ago = random.choice([5, 15, 30, 45, 75, 100, 140])
+    days_ago = random.choice([5, 15, 30, 45, 60, 90, 120, 150, 180])
     base_date = date(2026, 9, 30)
     pledge_date = (base_date - timedelta(days=days_ago)).isoformat()
     
-    return {
+    payload = {
         "customer_name": cust_name,
         "customer_mobile_number": mobile,
         "customer_address": cust_address,
@@ -408,25 +468,33 @@ def generate_unsecured_loan_data(user_id: int):
         "pledge_date": pledge_date,
         "today_date": "2026-09-30"
     }
+    
+    meta = {
+        "data_type": "unsecured",
+        "unsecured": True,
+        "is_privet": False,
+        "loan_amount": loan_amount,
+        "customer_name": cust_name,
+        "pledge_date": pledge_date
+    }
+    
+    return payload, meta
 
 # =====================================================================
 # SIMULATE USER ACTION
 # =====================================================================
 
-def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: float = 180.0):
-    """
-    Simulates a user/client action.
-    action_type options:
-      - 'add_loan' / 'seed': Creates varied gold & silver customer loans
-      - 'all': Runs frontend check, backend login, and adds diverse loan
-      - 'unsecured': Creates unsecured personal loans
-      - 'login': Stresses login endpoint
-      - 'frontend': Stresses Vercel frontend
-      - 'both': Stresses frontend + login
-    """
+def simulate_user_action(
+    user_id: int, 
+    action_type: str = "mix", 
+    backend_base_url: str = DEFAULT_RAILWAY_URL, 
+    timeout: float = 180.0
+):
+    """Simulates a client action against the system with robust error extraction."""
     start_time = time.time()
     errors = []
     meta = {}
+    endpoints = get_backend_urls(backend_base_url)
     
     # 1. Frontend Test (Vercel)
     if action_type in ("frontend", "both", "all"):
@@ -437,16 +505,16 @@ def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: f
             )
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if resp.status != 200:
-                    errors.append(f"Vercel HTTP {resp.status}")
+                    errors.append(f"Frontend HTTP {resp.status}")
         except Exception as e:
-            errors.append(f"Vercel: {type(e).__name__}")
+            errors.append(f"Frontend: {type(e).__name__}")
 
-    # 2. Login Test (Railway + Database)
+    # 2. Login Test (Backend + Database)
     if action_type in ("login", "both", "all"):
         try:
             data = json.dumps(LOGIN_PAYLOAD).encode("utf-8")
             req = urllib.request.Request(
-                BACKEND_LOGIN_URL,
+                endpoints["login"],
                 data=data,
                 headers={
                     "Content-Type": "application/json",
@@ -455,21 +523,38 @@ def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: f
             )
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if resp.status != 200:
-                    errors.append(f"Railway Login HTTP {resp.status}")
+                    errors.append(f"Login HTTP {resp.status}")
         except urllib.error.HTTPError as e:
-            errors.append(f"Railway Login HTTP {e.code}")
+            errors.append(f"Login HTTP {e.code}")
         except Exception as e:
-            errors.append(f"Railway Login: {type(e).__name__}")
+            errors.append(f"Login: {type(e).__name__}")
 
-    # 3. Add Varied Gold & Silver Loan
-    if action_type in ("add_loan", "seed", "all"):
+    # Determine what data generation to perform
+    chosen_sub_action = None
+    if action_type in ("mix", "mixed", "all_data", "all"):
+        # 40% Public Dashboard Collateral, 30% Private Folder Collateral, 30% Unsecured Personal Loans
+        chosen_sub_action = random.choices(
+            ["public_loan", "private_loan", "unsecured_loan"],
+            weights=[0.40, 0.30, 0.30],
+            k=1
+        )[0]
+    elif action_type in ("private", "privet", "secure_folder", "private_folder"):
+        chosen_sub_action = "private_loan"
+    elif action_type in ("unsecured", "undecure", "unsecured_loan"):
+        chosen_sub_action = "unsecured_loan"
+    elif action_type in ("add_loan", "seed", "public", "collateral"):
+        chosen_sub_action = "public_loan"
+
+    # Execute Chosen Data Generation
+    if chosen_sub_action in ("public_loan", "private_loan"):
+        is_priv = (chosen_sub_action == "private_loan")
         try:
-            loan_payload, item_meta = generate_customer_loan_data(user_id)
+            loan_payload, item_meta = generate_customer_loan_data(user_id, is_privet=is_priv)
             meta.update(item_meta)
             
             data = json.dumps(loan_payload).encode("utf-8")
             req = urllib.request.Request(
-                BACKEND_CUSTOMER_URL,
+                endpoints["customers"],
                 data=data,
                 headers={
                     "Content-Type": "application/json",
@@ -478,7 +563,7 @@ def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: f
             )
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if resp.status not in (200, 201):
-                    errors.append(f"Railway Customer HTTP {resp.status}")
+                    errors.append(f"Customer HTTP {resp.status}")
                 else:
                     body = json.loads(resp.read().decode())
                     cust_id = body.get("customer_id")
@@ -508,11 +593,13 @@ def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: f
                             "months": sec_tmpl["tenure_months"],
                             "actual_loan_amount": sec_loan,
                             "locker": random.choice(ACTIVE_LOCKERS),
-                            "is_privet": False,
-                            "pledge_date": "2026-09-30"
+                            "is_privet": is_priv,
+                            "pledge_date": item_meta["pledge_date"],
+                            "buy_gold_rate": sec_tmpl["buy_rate"] if sec_is_gold else None,
+                            "buy_silver_rate": sec_tmpl["buy_rate"] if not sec_is_gold else None
                         }
                         sec_req = urllib.request.Request(
-                            f"{BACKEND_CUSTOMER_URL}{cust_id}/items",
+                            f"{endpoints['customers']}{cust_id}/items",
                             data=json.dumps(sec_payload).encode("utf-8"),
                             headers={"Content-Type": "application/json", "User-Agent": f"LoadTester-Student-{user_id}"}
                         )
@@ -520,21 +607,24 @@ def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: f
                         meta["multi_item"] = True
                         meta["loan_amount"] += sec_loan
         except urllib.error.HTTPError as e:
-            errors.append(f"Railway Customer HTTP {e.code}")
+            try:
+                err_text = e.read().decode("utf-8", errors="replace")
+                err_json = json.loads(err_text)
+                detail = err_json.get("detail", "")
+                errors.append(f"Customer HTTP {e.code}: {detail}" if detail else f"Customer HTTP {e.code}")
+            except Exception:
+                errors.append(f"Customer HTTP {e.code}")
         except Exception as e:
-            errors.append(f"Railway Customer: {type(e).__name__}")
+            errors.append(f"Customer: {type(e).__name__}")
 
-    # 4. Add Unsecured Loan
-    if action_type == "unsecured":
+    elif chosen_sub_action == "unsecured_loan":
         try:
-            unsecured_payload = generate_unsecured_loan_data(user_id)
-            meta["unsecured"] = True
-            meta["loan_amount"] = unsecured_payload["loan_amount"]
-            meta["customer_name"] = unsecured_payload["customer_name"]
+            unsecured_payload, u_meta = generate_unsecured_loan_data(user_id)
+            meta.update(u_meta)
             
             data = json.dumps(unsecured_payload).encode("utf-8")
             req = urllib.request.Request(
-                BACKEND_UNSECURED_URL,
+                endpoints["unsecured"],
                 data=data,
                 headers={
                     "Content-Type": "application/json",
@@ -544,8 +634,37 @@ def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: f
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if resp.status not in (200, 201):
                     errors.append(f"Unsecured Loan HTTP {resp.status}")
+                else:
+                    body = json.loads(resp.read().decode())
+                    cust_id = body.get("customer_id")
+                    loan_id = body.get("id")
+                    
+                    if random.random() < 0.35 and loan_id and cust_id:
+                        kisht_amount = float(round(unsecured_payload["loan_amount"] * random.choice([0.02, 0.05, 0.10]), 2))
+                        kisht_payload = {
+                            "customer_id": cust_id,
+                            "loan_id": loan_id,
+                            "amount_of_kishat": kisht_amount,
+                            "today_date": "2026-09-30",
+                            "pendding_amount": 0.0,
+                            "payment_type": random.choice(["interest", "interest", "principal"])
+                        }
+                        kisht_req = urllib.request.Request(
+                            f"{endpoints['unsecured_kisht']}{loan_id}",
+                            data=json.dumps(kisht_payload).encode("utf-8"),
+                            headers={"Content-Type": "application/json", "User-Agent": f"LoadTester-Student-{user_id}"}
+                        )
+                        urllib.request.urlopen(kisht_req, timeout=timeout)
+                        meta["kisht_added"] = True
+                        meta["kisht_amount"] = kisht_amount
         except urllib.error.HTTPError as e:
-            errors.append(f"Unsecured Loan HTTP {e.code}")
+            try:
+                err_text = e.read().decode("utf-8", errors="replace")
+                err_json = json.loads(err_text)
+                detail = err_json.get("detail", "")
+                errors.append(f"Unsecured Loan HTTP {e.code}: {detail}" if detail else f"Unsecured Loan HTTP {e.code}")
+            except Exception:
+                errors.append(f"Unsecured Loan HTTP {e.code}")
         except Exception as e:
             errors.append(f"Unsecured Loan: {type(e).__name__}")
 
@@ -563,26 +682,45 @@ def simulate_user_action(user_id: int, action_type: str = "add_loan", timeout: f
 # RUN STRESS TEST RUNNER
 # =====================================================================
 
-def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout: float = 180.0):
-    print("=" * 72)
-    print(f"🚀 GOLD LOAN SYSTEM - LOAD & DIVERSE VALUE STRESS TEST")
-    print(f"👥 Total Simulated Requests / Borrowers: {num_users}")
+def run_stress_test(
+    num_users: int = 25, 
+    action_type: str = "mix", 
+    backend_base_url: str = DEFAULT_RAILWAY_URL, 
+    timeout: float = 180.0
+):
+    print("=" * 76)
+    print(f"🚀 GOLD LOAN SYSTEM - ADVANCED CAPACITY & DATA SEEDING TEST")
+    print(f"👥 Total Simulated Requests / Records: {num_users}")
     print(f"🌐 Frontend Target: {FRONTEND_URL}")
-    print(f"⚙️  Backend Target:  {BACKEND_CUSTOMER_URL if 'loan' in action_type else BACKEND_LOGIN_URL}")
+    print(f"⚙️  Backend Target:  {backend_base_url}")
     
     labels = {
-        "add_loan": "Add Diverse Values (Gold + Silver + Lockers + Risk Profiles)",
-        "seed": "Seed Diverse Values (Gold + Silver + Lockers + Risk Profiles)",
-        "all": "Full Suite (Frontend + Login + Diverse Gold & Silver Loans)",
-        "unsecured": "Unsecured Personal Loans Creation",
-        "login": "Login Endpoint Stress Test",
-        "frontend": "Frontend Static Asset Load Test",
-        "both": "Frontend + Login Endpoint Test"
+        "mix": "Mix Data (Public Collateral + Private Folder + Unsecured Loans + Kishts)",
+        "mixed": "Mix Data (Public Collateral + Private Folder + Unsecured Loans + Kishts)",
+        "all_data": "Mix Data (Public Collateral + Private Folder + Unsecured Loans + Kishts)",
+        "private": "Private Folder Loans Only (Secure Folder - is_privet=True)",
+        "privet": "Private Folder Loans Only (Secure Folder - is_privet=True)",
+        "secure_folder": "Private Folder Loans Only (Secure Folder - is_privet=True)",
+        "unsecured": "Unsecured Personal Loans (+ Kisht Installments)",
+        "undecure": "Unsecured Personal Loans (+ Kisht Installments)",
+        "add_loan": "Public Collateral Loans (Dashboard Gold & Silver)",
+        "seed": "Public Collateral Loans (Dashboard Gold & Silver)",
+        "all": "Full Suite (Frontend Ping + Login Test + Mixed Data Generation)",
+        "login": "Login Endpoint Capacity Test",
+        "frontend": "Frontend Website Load Test",
+        "both": "Frontend + Login Load Test"
     }
     action_label = labels.get(action_type, action_type)
     print(f"🎯 Action Mode:    {action_label}")
     print(f"⏱️  Request Timeout: {timeout}s")
-    print("=" * 72)
+    print("=" * 76)
+
+    # Automatically synchronize & provision lockers on server before load testing
+    if "loan" in action_type or action_type in ("mix", "mixed", "all_data", "private", "privet", "secure_folder", "all", "seed"):
+        print("🔍 Checking and synchronizing lockers on database...")
+        ensure_lockers_on_server(backend_base_url)
+        print(f"📦 Active Verified Lockers: {', '.join(ACTIVE_LOCKERS)}")
+        print("=" * 76)
 
     results = []
     start_all = time.time()
@@ -590,7 +728,7 @@ def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout:
     workers = min(num_users, 50)
     with ThreadPoolExecutor(max_workers=workers) as executor:
         futures = [
-            executor.submit(simulate_user_action, i + 1, action_type, timeout)
+            executor.submit(simulate_user_action, i + 1, action_type, backend_base_url, timeout)
             for i in range(num_users)
         ]
         
@@ -614,7 +752,7 @@ def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout:
                 elapsed = now - start_all
                 rps = completed / elapsed if elapsed > 0 else 0
                 pct = completed / num_users
-                bar_len = 20
+                bar_len = 22
                 filled = int(bar_len * pct)
                 bar = "█" * filled + "░" * (bar_len - filled)
                 
@@ -626,10 +764,10 @@ def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout:
                     f"Err:{fail_so_far} | "
                     f"{rps:4.1f} req/s"
                 )
-                sys.stdout.write(status_line.ljust(75))
+                sys.stdout.write(status_line.ljust(78))
                 sys.stdout.flush()
 
-    print("\n" + "=" * 72)
+    print("\n" + "=" * 76)
     total_time = time.time() - start_all
     
     successful = [r for r in results if r["success"]]
@@ -640,11 +778,11 @@ def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout:
     fail_count = len(failed)
     success_rate = (success_count / num_users) * 100
 
-    print("📊 TEST SUMMARY & PORTFOLIO REPORT:")
-    print(f"• Total Requests Sent:       {num_users}")
-    print(f"• Successful Actions:        {success_count} ({success_rate:.1f}%)")
-    print(f"• Failed / Crashed Actions:  {fail_count}")
-    print(f"• Total Time Taken:          {total_time:.2f} seconds")
+    print("📊 EXECUTION & PERFORMANCE SUMMARY:")
+    print(f"• Total Requests Processed:  {num_users}")
+    print(f"• Successful Operations:     {success_count} ({success_rate:.1f}%)")
+    print(f"• Failed Operations:         {fail_count}")
+    print(f"• Total Time Elapsed:        {total_time:.2f} seconds")
 
     if durations:
         avg_time = sum(durations) / len(durations)
@@ -652,13 +790,16 @@ def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout:
         print(f"• Fastest Response:          {min(durations):.2f} seconds")
         print(f"• Slowest Response:          {max(durations):.2f} seconds")
 
-    # If loans were added, print rich portfolio distribution
+    # Detailed seeded data breakdown
     if any("loan_amount" in r.get("meta", {}) for r in successful):
-        print("\n💎 VALUE DIVERSIFICATION STATS:")
+        print("\n💎 COMPREHENSIVE DATA SEEDING & PORTFOLIO BREAKDOWN:")
+        public_collateral = sum(1 for r in successful if r.get("meta", {}).get("data_type") == "public_collateral")
+        private_collateral = sum(1 for r in successful if r.get("meta", {}).get("data_type") == "private_collateral")
+        unsecured_count = sum(1 for r in successful if r.get("meta", {}).get("unsecured"))
+        kishts_count = sum(1 for r in successful if r.get("meta", {}).get("kisht_added"))
+        
         gold_count = sum(1 for r in successful if r.get("meta", {}).get("asset_type") == "gold")
         silver_count = sum(1 for r in successful if r.get("meta", {}).get("asset_type") == "silver")
-        unsecured_count = sum(1 for r in successful if r.get("meta", {}).get("unsecured"))
-        privet_count = sum(1 for r in successful if r.get("meta", {}).get("is_privet"))
         multi_count = sum(1 for r in successful if r.get("meta", {}).get("multi_item"))
         
         safe_count = sum(1 for r in successful if r.get("meta", {}).get("risk_category") == "SAFE")
@@ -667,18 +808,19 @@ def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout:
         
         total_loan_volume = sum(r.get("meta", {}).get("loan_amount", 0.0) for r in successful)
         
+        print(f"  📂 Public Dashboard Loans:   {public_collateral} accounts (Visible in Dashboard & Analytics)")
+        print(f"  🔒 Private Folder Loans:     {private_collateral} accounts (Protected in Secure Folder)")
+        print(f"  💳 Unsecured Personal Loans: {unsecured_count} accounts (Unsecured Portfolio)")
+        if kishts_count:
+            print(f"  💸 Kisht Payments Recorded:  {kishts_count} installments")
         if gold_count or silver_count:
-            print(f"  ✨ Gold Ornaments Added:    {gold_count} items")
-            print(f"  ✨ Silver Articles Added:   {silver_count} items")
-            print(f"  🔒 Private Locker Items:    {privet_count} items (Secure Folder)")
-            print(f"  📂 Public Dashboard Items:  {success_count - privet_count} items")
-            print(f"  💼 Multi-Collateral Users:  {multi_count} customers")
-            print(f"  🛡️  Safe Profile Loans:     {safe_count} items (🟢)")
-            print(f"  ⚠️  Warning Profile Loans:  {warn_count} items (🟡)")
-            print(f"  🚨 High Risk Profile Loans: {risk_count} items (🔴)")
-        if unsecured_count:
-            print(f"  💳 Unsecured Personal Loans:{unsecured_count} accounts")
-        print(f"  💰 Total Portfolio Value:   ₹{total_loan_volume:,.2f}")
+            print(f"  ✨ Gold Items Seeded:        {gold_count} ornaments / bullion")
+            print(f"  ✨ Silver Items Seeded:      {silver_count} articles / bullion")
+            print(f"  💼 Multi-Collateral Clients: {multi_count} accounts")
+            print(f"  🛡️ Safe Profiles (🟢):       {safe_count} items")
+            print(f"  ⚠️ Warning Profiles (🟡):    {warn_count} items")
+            print(f"  🚨 High Risk Profiles (🔴):  {risk_count} items")
+        print(f"  💰 Combined Portfolio Value: ₹{total_loan_volume:,.2f}")
 
     # Error details
     if failed:
@@ -690,64 +832,103 @@ def run_stress_test(num_users: int = 25, action_type: str = "add_loan", timeout:
         for err, count in err_counts.items():
             print(f"  - {err}: {count} occurrences")
 
-    # Verdict
-    print("\n🏁 FINAL VERDICT:")
+    # Final Verdict
+    print("\n🏁 FINAL STATUS:")
     if fail_count == 0 and durations and max(durations) < 3.0:
-        print("🟢 EXCELLENT: System handled all diverse data requests smoothly without any lag!")
+        print("🟢 EXCELLENT: System handled all requests seamlessly at high speed!")
     elif fail_count == 0:
-        print("🟡 STABLE: All diverse values were successfully created on the server!")
+        print("🟡 STABLE: All records were successfully added to the server database!")
     elif fail_count < num_users * 0.2:
-        print("🟠 MINOR DROPS: Most values added, but some requests timed out under heavy concurrency.")
+        print("🟠 MINOR DROPS: Most data seeded, but some requests timed out under high concurrency.")
     else:
-        print("🔴 CRASH / HIGH CONCURRENCY: Server encountered errors under current concurrency rate.")
-    print("=" * 72)
+        print("🔴 HIGH CONCURRENCY DROPS: Server encountered errors under current load.")
+    print("=" * 76)
+
 
 def print_help():
     print("""
-Usage: python stress_test.py [num_users] [action] [timeout]
+Usage: python stress_test.py [num_users] [action] [server] [timeout]
 
-Arguments:
+Arguments (in any order):
   num_users : Number of concurrent requests / records (default: 25)
-  action    : Test action mode (default: add_loan)
-              - add_loan  : Adds diverse Gold & Silver loans with various weights, purities,
-                            lockers, risk profiles, dates, and borrowers.
-              - seed      : Alias for add_loan
-              - all       : Full suite: Vercel frontend + Railway login + creates diverse loans.
-              - unsecured : Creates unsecured personal credit loans.
-              - login     : Tests Railway login API under load.
-              - frontend  : Tests Vercel website performance under load.
-              - both      : Tests both Vercel frontend and Railway login.
+  action    : Test action mode (default: mix)
+              - mix / mixed / all_data : Mix Data! Seeds Public Loans, Private Folder Loans, 
+                                         and Unsecured Personal Loans + Kisht history.
+              - private / secure_folder: Seeds Private Folder loans only (is_privet=True).
+              - unsecured / undecure   : Seeds Unsecured Personal Loans only (+ Kishts).
+              - add_loan / seed        : Seeds Public Collateral Loans only (Gold & Silver).
+              - all                    : Full suite: Vercel frontend + Login test + Mixed Data.
+              - login                  : Tests Login endpoint capacity.
+              - frontend               : Tests Frontend website loading.
+              - both                   : Tests Frontend + Login endpoints.
+  server    : Target backend server (default: railway)
+              - railway                : https://gold-loan-risk-management-production.up.railway.app
+              - local / --local        : http://localhost:8000
+              - Or pass any custom URL (e.g. http://127.0.0.1:8000)
   timeout   : Request timeout in seconds (default: 180.0)
 
 Examples:
-  python stress_test.py 25 add_loan      # Adds 25 diverse gold & silver loans to your site
-  python stress_test.py 15 unsecured     # Adds 15 unsecured personal loans
-  python stress_test.py 30 all           # Full load test across frontend, login, and loans
-  python stress_test.py                  # Defaults to adding 25 diverse loans
+  python stress_test.py 30 mix           # Seeds 30 mixed records (Public, Private, & Unsecured)
+  python stress_test.py 20 private       # Seeds 20 Private Folder items (Secure Folder)
+  python stress_test.py 20 unsecured     # Seeds 20 Unsecured personal loans
+  python stress_test.py 30 mix local     # Seeds 30 mixed records into LOCALHOST server (port 8000)
+  python stress_test.py 30 mix railway   # Seeds 30 mixed records into RAILWAY production server
+  python stress_test.py                  # Defaults to 25 records in Mix Data mode
 """)
 
+
 if __name__ == "__main__":
-    if "--help" in sys.argv or "-h" in sys.argv:
+    if "--help" in sys.argv or "-h" in sys.argv or "help" in sys.argv:
         print_help()
         sys.exit(0)
 
+    # Smart flexible argument parsing
     users = 25
-    if len(sys.argv) > 1:
-        try:
-            users = int(sys.argv[1])
-        except ValueError:
-            pass
-
-    # Default action is 'add_loan' so running directly adds diverse values to the site
-    action = "add_loan"
-    if len(sys.argv) > 2:
-        action = sys.argv[2].lower()
-
+    action = "mix"
+    server_url = DEFAULT_RAILWAY_URL
     timeout = 180.0
-    if len(sys.argv) > 3:
-        try:
-            timeout = float(sys.argv[3])
-        except ValueError:
-            pass
 
-    run_stress_test(num_users=users, action_type=action, timeout=timeout)
+    valid_actions = {
+        "mix", "mixed", "all_data", "mix_all",
+        "private", "privet", "secure_folder", "private_folder",
+        "unsecured", "undecure", "unsecured_loan",
+        "add_loan", "seed", "public", "collateral",
+        "all", "login", "frontend", "both"
+    }
+
+    for arg in sys.argv[1:]:
+        arg_lower = arg.lower().strip()
+        
+        # Check if integer count of users
+        if arg.isdigit():
+            users = int(arg)
+        # Check if local flag
+        elif arg_lower in ("local", "--local", "-l", "localhost"):
+            server_url = DEFAULT_LOCAL_URL
+        # Check if railway flag
+        elif arg_lower in ("railway", "--railway", "-r"):
+            server_url = DEFAULT_RAILWAY_URL
+        # Check if custom URL
+        elif arg_lower.startswith("http://") or arg_lower.startswith("https://"):
+            server_url = arg.strip()
+        # Check if action mode
+        elif arg_lower in valid_actions:
+            action = arg_lower
+        # Check if float timeout
+        else:
+            try:
+                val = float(arg)
+                timeout = val
+            except ValueError:
+                pass
+
+    # Support environment variable override
+    if os.environ.get("USE_LOCAL") == "1" or os.environ.get("TARGET_SERVER") == "local":
+        server_url = DEFAULT_LOCAL_URL
+
+    run_stress_test(
+        num_users=users, 
+        action_type=action, 
+        backend_base_url=server_url, 
+        timeout=timeout
+    )

@@ -45,11 +45,23 @@ def ensure_parent_loan_initialized(db: Session, item_id: int, item_type: str, it
     return parent_loan
 
 
-def override_item_calculations_with_loan_stack(db: Session, item_id: int, item_type: str, calc: dict, today_date: date):
-    loans = db.query(models.LoanAccount).filter(
-        models.LoanAccount.item_id == item_id,
-        models.LoanAccount.item_type == item_type
-    ).all()
+def override_item_calculations_with_loan_stack(
+    db: Session,
+    item_id: int,
+    item_type: str,
+    calc: dict,
+    today_date: date,
+    preloaded_loans: list = None
+):
+    if preloaded_loans is not None:
+        loans = preloaded_loans
+    elif db is not None:
+        loans = db.query(models.LoanAccount).filter(
+            models.LoanAccount.item_id == item_id,
+            models.LoanAccount.item_type == item_type
+        ).all()
+    else:
+        loans = []
     
     if not loans:
         return calc

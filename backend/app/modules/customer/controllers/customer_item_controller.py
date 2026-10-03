@@ -355,37 +355,11 @@ def update_customer_item(db: Session, item_id: int, payload: schema.ItemCreate):
 
 
 def delete_single_item(db: Session, item_id: int, item_type: str = None):
-    item = None
-    if item_type == "silver":
-        item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
-    elif item_type == "gold":
-        item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
-    else:
-        # Fallback: check active items first
-        item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id, models.GoldItem.is_active == True).first()
-        if not item:
-            item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id, models.SilverItem.is_active == True).first()
-        if not item:
-            item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
-        if not item:
-            item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
-
-    if not item:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
-
-    item.is_active = False
-
-    # Close associated loans in loan_accounts
-    actual_type = item_type or ("gold" if isinstance(item, models.GoldItem) else "silver")
-    loans = db.query(models.LoanAccount).filter(
-        models.LoanAccount.item_id == item_id,
-        models.LoanAccount.item_type == actual_type
-    ).all()
-    for loan in loans:
-        loan.status = "CLOSED"
-
-    db.commit()
-    return {"message": "Item deleted successfully"}
+    # Item deletion is disabled across the system
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Item deletion is disabled across the system."
+    )
 
 
 def verify_silver_price(db: Session, silver_price: float):
