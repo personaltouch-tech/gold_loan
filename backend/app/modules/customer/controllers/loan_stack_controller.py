@@ -700,3 +700,118 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     db.commit()
     db.refresh(loan)
     return {"message": "Loan account updated successfully"}
+
+
+def get_customer_history(db: Session, customer_id: int):
+    """Return full loan account and payment history for a customer across all gold/silver items."""
+    customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+
+    result_items = []
+
+    # --- Gold items ---
+    gold_items = db.query(models.GoldItem).filter(
+        models.GoldItem.customer_id == customer_id
+    ).all()
+
+    for item in gold_items:
+        loans = db.query(models.LoanAccount).filter(
+            models.LoanAccount.item_id == item.id,
+            models.LoanAccount.item_type == "gold"
+        ).order_by(models.LoanAccount.sequence_no).all()
+
+        loan_records = []
+        for loan in loans:
+            payments = db.query(models.LoanPayment).filter(
+                models.LoanPayment.loan_id == loan.id
+            ).order_by(models.LoanPayment.payment_date).all()
+
+            loan_records.append({
+                "loan_id": loan.id,
+                "loan_type": loan.loan_type,
+                "sequence_no": loan.sequence_no,
+                "principal_amount": loan.principal_amount,
+                "outstanding_principal": loan.outstanding_principal,
+                "interest_rate": loan.interest_rate,
+                "start_date": str(loan.start_date),
+                "status": loan.status,
+                "payments": [
+                    {
+                        "id": p.id,
+                        "payment_date": str(p.payment_date),
+                        "amount": p.amount,
+                        "interest_paid": p.interest_paid,
+                        "principal_paid": p.principal_paid,
+                    }
+                    for p in payments
+                ]
+            })
+
+        result_items.append({
+            "item_id": item.id,
+            "item_type": "gold",
+            "item_name": item.item_name,
+            "pledge_date": str(item.pledge_date) if item.pledge_date else None,
+            "actual_loan_amount": item.actual_loan_amount,
+            "locker_id": item.locker_id,
+            "is_active": item.is_active,
+            "loans": loan_records
+        })
+
+    # --- Silver items ---
+    silver_items = db.query(models.SilverItem).filter(
+        models.SilverItem.customer_id == customer_id
+    ).all()
+
+    for item in silver_items:
+        loans = db.query(models.LoanAccount).filter(
+            models.LoanAccount.item_id == item.id,
+            models.LoanAccount.item_type == "silver"
+        ).order_by(models.LoanAccount.sequence_no).all()
+
+        loan_records = []
+        for loan in loans:
+            payments = db.query(models.LoanPayment).filter(
+                models.LoanPayment.loan_id == loan.id
+            ).order_by(models.LoanPayment.payment_date).all()
+
+            loan_records.append({
+                "loan_id": loan.id,
+                "loan_type": loan.loan_type,
+                "sequence_no": loan.sequence_no,
+                "principal_amount": loan.principal_amount,
+                "outstanding_principal": loan.outstanding_principal,
+                "interest_rate": loan.interest_rate,
+                "start_date": str(loan.start_date),
+                "status": loan.status,
+                "payments": [
+                    {
+                        "id": p.id,
+                        "payment_date": str(p.payment_date),
+                        "amount": p.amount,
+                        "interest_paid": p.interest_paid,
+                        "principal_paid": p.principal_paid,
+                    }
+                    for p in payments
+                ]
+            })
+
+        result_items.append({
+            "item_id": item.id,
+            "item_type": "silver",
+            "item_name": item.item_name,
+            "pledge_date": str(item.pledge_date) if item.pledge_date else None,
+            "actual_loan_amount": item.actual_loan_amount,
+            "locker_id": item.locker_id,
+            "is_active": item.is_active,
+            "loans": loan_records
+        })
+
+    return {
+        "customer_id": customer.id,
+        "customer_name": customer.name,
+        "mobile": customer.mobile,
+        "address": customer.address,
+        "items": result_items
+    }

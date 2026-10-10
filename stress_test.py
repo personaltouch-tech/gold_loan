@@ -33,6 +33,7 @@ if hasattr(sys.stdout, "reconfigure"):
 # =====================================================================
 
 DEFAULT_RAILWAY_URL = "https://gold-loan-risk-management-production.up.railway.app"
+#DEFAULT_RAILWAY_URL = "http://localhost:8000"
 DEFAULT_LOCAL_URL = "http://localhost:8000"
 FRONTEND_URL = "https://gold-loan-risk-management.vercel.app"
 
@@ -685,7 +686,7 @@ def simulate_user_action(
 def run_stress_test(
     num_users: int = 25, 
     action_type: str = "mix", 
-    backend_base_url: str = DEFAULT_RAILWAY_URL, 
+    backend_base_url: str = DEFAULT_LOCAL_URL, 
     timeout: float = 180.0
 ):
     print("=" * 76)

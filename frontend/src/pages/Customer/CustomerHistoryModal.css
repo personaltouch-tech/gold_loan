@@ -1,0 +1,741 @@
+/* =====================================================
+   CustomerHistoryModal.css
+   Full-page popup – exact same dark luxury palette
+   as Dashboard.css (obsidian + gold theme)
+   ===================================================== */
+
+/* Overlay */
+.ch-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(5, 8, 7, 0.88);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 1200;
+  animation: chFadeIn 0.25s ease-out;
+}
+
+@keyframes chFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+[data-theme="light"] .ch-modal-overlay {
+  background-color: rgba(15, 23, 42, 0.7);
+}
+
+/* Modal Container */
+.ch-modal-container {
+  width: 100%;
+  max-width: 1100px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #0d1715;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+  animation: chSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes chSlideUp {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+[data-theme="light"] .ch-modal-container {
+  background-color: #ffffff;
+  border-color: rgba(184, 134, 11, 0.4);
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.2);
+}
+
+/* ── Header ─────────────────────────────── */
+.ch-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.4rem 1.75rem 1.2rem;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.06) 0%, transparent 60%);
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .ch-header {
+  background: linear-gradient(135deg, rgba(184, 134, 11, 0.06) 0%, transparent 60%);
+  border-bottom-color: rgba(184, 134, 11, 0.2);
+}
+
+.ch-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ch-header-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.ch-title {
+  margin: 0 0 2px 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #d4af37;
+  font-family: 'Playfair Display', serif;
+}
+
+[data-theme="light"] .ch-title {
+  color: #854d0e;
+}
+
+.ch-subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #7ca196;
+}
+
+[data-theme="light"] .ch-subtitle {
+  color: #475569;
+}
+
+.ch-mobile {
+  font-size: 0.8rem;
+  color: #7ca196;
+  margin-left: 6px;
+}
+
+.ch-close-btn {
+  background: transparent;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  color: #7ca196;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.ch-close-btn:hover {
+  color: #ef4444;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+/* ── Body ─────────────────────────────── */
+.ch-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem 1.75rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.2) transparent;
+}
+
+.ch-body::-webkit-scrollbar {
+  width: 4px;
+}
+.ch-body::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.25);
+  border-radius: 4px;
+}
+
+/* Loading */
+.ch-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 4rem 2rem;
+  color: #7ca196;
+  font-size: 0.95rem;
+}
+
+.ch-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(212, 175, 55, 0.15);
+  border-top-color: #c5a028;
+  border-radius: 50%;
+  animation: chSpin 0.8s linear infinite;
+}
+
+@keyframes chSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Error */
+.ch-error-box {
+  background: rgba(178, 34, 34, 0.1);
+  border: 1px solid rgba(178, 34, 34, 0.35);
+  color: #f87171;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+/* Empty */
+.ch-empty {
+  text-align: center;
+  padding: 3rem;
+  color: #7ca196;
+  font-size: 0.95rem;
+}
+
+/* ── Summary Strip ─────────────────────── */
+.ch-summary-strip {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.ch-summary-chip {
+  flex: 1;
+  min-width: 120px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(212, 175, 55, 0.12);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-theme="light"] .ch-summary-chip {
+  background: #f8fafc;
+  border-color: rgba(184, 134, 11, 0.2);
+}
+
+.ch-summary-chip.highlight {
+  background: rgba(212, 175, 55, 0.06);
+  border-color: rgba(212, 175, 55, 0.3);
+}
+
+.ch-summary-label {
+  font-size: 0.72rem;
+  color: #7ca196;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+[data-theme="light"] .ch-summary-label {
+  color: #64748b;
+}
+
+.ch-summary-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #d4af37;
+}
+
+[data-theme="light"] .ch-summary-value {
+  color: #854d0e;
+}
+
+/* ── Item Card ──────────────────────────── */
+.ch-item-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(212, 175, 55, 0.12);
+  border-radius: 10px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+[data-theme="light"] .ch-item-card {
+  background: #f8fafc;
+  border-color: rgba(184, 134, 11, 0.18);
+}
+
+.ch-item-card:hover {
+  border-color: rgba(212, 175, 55, 0.28);
+}
+
+/* Item Header (clickable) */
+.ch-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.ch-item-header:hover {
+  background: rgba(212, 175, 55, 0.04);
+}
+
+[data-theme="light"] .ch-item-header:hover {
+  background: rgba(184, 134, 11, 0.05);
+}
+
+.ch-item-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ch-metal-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.ch-metal-badge.gold {
+  background: rgba(212, 175, 55, 0.18);
+  color: #d4af37;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+[data-theme="light"] .ch-metal-badge.gold {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.ch-metal-badge.silver {
+  background: rgba(156, 163, 175, 0.15);
+  color: #d1d5db;
+  border: 1px solid rgba(156, 163, 175, 0.3);
+}
+
+[data-theme="light"] .ch-metal-badge.silver {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.ch-item-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #f3f6f5;
+  display: block;
+}
+
+[data-theme="light"] .ch-item-name {
+  color: #0f172a;
+}
+
+.ch-item-meta {
+  font-size: 0.76rem;
+  color: #7ca196;
+  margin-top: 2px;
+  display: block;
+}
+
+[data-theme="light"] .ch-item-meta {
+  color: #64748b;
+}
+
+.ch-item-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ch-item-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 4px;
+}
+
+.ch-item-status.active {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.ch-item-status.inactive {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.ch-chevron {
+  font-size: 0.75rem;
+  color: #7ca196;
+}
+
+/* ── Loans Section ──────────────────────── */
+.ch-loans-section {
+  padding: 0 1.25rem 1.25rem;
+  border-top: 1px solid rgba(212, 175, 55, 0.08);
+}
+
+[data-theme="light"] .ch-loans-section {
+  border-top-color: rgba(184, 134, 11, 0.12);
+}
+
+.ch-no-loans {
+  font-size: 0.85rem;
+  color: #7ca196;
+  padding: 1rem 0 0;
+  margin: 0;
+}
+
+/* Loan Block */
+.ch-loan-block {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(212, 175, 55, 0.09);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 0.85rem;
+}
+
+[data-theme="light"] .ch-loan-block {
+  background: #ffffff;
+  border-color: rgba(184, 134, 11, 0.15);
+}
+
+/* Loan Info Row */
+.ch-loan-info-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.ch-loan-type-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+}
+
+.ch-loan-type-tag.parent {
+  background: rgba(212, 175, 55, 0.12);
+  color: #d4af37;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+[data-theme="light"] .ch-loan-type-tag.parent {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.ch-loan-type-tag.child {
+  background: rgba(99, 102, 241, 0.12);
+  color: #818cf8;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+}
+
+[data-theme="light"] .ch-loan-type-tag.child {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+}
+
+.ch-loan-detail {
+  font-size: 0.8rem;
+  color: #7ca196;
+}
+
+[data-theme="light"] .ch-loan-detail {
+  color: #475569;
+}
+
+.ch-loan-detail strong {
+  color: #f3f6f5;
+}
+
+[data-theme="light"] .ch-loan-detail strong {
+  color: #0f172a;
+}
+
+.ch-gold-text {
+  color: #d4af37 !important;
+}
+
+[data-theme="light"] .ch-gold-text {
+  color: #854d0e !important;
+}
+
+.ch-loan-status-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-left: auto;
+}
+
+.ch-loan-status-pill.open {
+  background: rgba(37, 99, 235, 0.12);
+  color: #60a5fa;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+
+.ch-loan-status-pill.closed {
+  background: rgba(5, 150, 105, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(5, 150, 105, 0.25);
+}
+
+/* Payment Table */
+.ch-payments-wrapper {
+  overflow-x: auto;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 55, 0.1);
+}
+
+[data-theme="light"] .ch-payments-wrapper {
+  border-color: rgba(184, 134, 11, 0.15);
+}
+
+.ch-payments-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.ch-payments-table thead tr {
+  background: rgba(212, 175, 55, 0.07);
+}
+
+[data-theme="light"] .ch-payments-table thead tr {
+  background: #fef9ec;
+}
+
+.ch-payments-table th {
+  padding: 0.55rem 0.85rem;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #d4af37;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+  white-space: nowrap;
+}
+
+[data-theme="light"] .ch-payments-table th {
+  color: #854d0e;
+  border-bottom-color: rgba(184, 134, 11, 0.18);
+}
+
+.ch-payment-row td {
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.06);
+  color: #c8d6d3;
+  vertical-align: middle;
+}
+
+[data-theme="light"] .ch-payment-row td {
+  color: #334155;
+  border-bottom-color: #f1f5f9;
+}
+
+.ch-payment-row:last-child td {
+  border-bottom: none;
+}
+
+.ch-payment-row:hover td {
+  background: rgba(212, 175, 55, 0.03);
+}
+
+[data-theme="light"] .ch-payment-row:hover td {
+  background: #fafafa;
+}
+
+.ch-td-seq {
+  color: #7ca196 !important;
+  font-size: 0.75rem;
+  width: 36px;
+}
+
+.ch-td-date {
+  font-weight: 600;
+  color: #c8d6d3;
+}
+
+.ch-td-amount {
+  font-weight: 700;
+  color: #d4af37 !important;
+}
+
+[data-theme="light"] .ch-td-amount {
+  color: #854d0e !important;
+}
+
+.ch-td-interest {
+  color: #f59e0b !important;
+}
+
+.ch-td-principal {
+  color: #34d399 !important;
+}
+
+/* Table Footer Totals */
+.ch-payment-total-row td {
+  padding: 0.6rem 0.85rem;
+  background: rgba(212, 175, 55, 0.06);
+  border-top: 1px solid rgba(212, 175, 55, 0.15);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+[data-theme="light"] .ch-payment-total-row td {
+  background: #fef9ec;
+  border-top-color: rgba(184, 134, 11, 0.2);
+}
+
+.ch-td-total-label {
+  color: #7ca196;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.ch-td-total-amount {
+  color: #d4af37;
+}
+
+[data-theme="light"] .ch-td-total-amount {
+  color: #854d0e;
+}
+
+.ch-td-total-interest {
+  color: #f59e0b;
+}
+
+.ch-td-total-principal {
+  color: #34d399;
+}
+
+.ch-no-payments {
+  font-size: 0.82rem;
+  color: #7ca196;
+  margin: 0.5rem 0 0;
+  font-style: italic;
+}
+
+/* ── Footer ─────────────────────────────── */
+.ch-footer {
+  padding: 1rem 1.75rem;
+  border-top: 1px solid rgba(212, 175, 55, 0.12);
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .ch-footer {
+  border-top-color: rgba(184, 134, 11, 0.18);
+}
+
+.ch-close-footer-btn {
+  padding: 0.6rem 1.6rem;
+  background: transparent;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: #d4af37;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ch-close-footer-btn:hover {
+  background: rgba(212, 175, 55, 0.08);
+  border-color: rgba(212, 175, 55, 0.55);
+  color: #e6c666;
+}
+
+[data-theme="light"] .ch-close-footer-btn {
+  border-color: rgba(184, 134, 11, 0.4);
+  color: #854d0e;
+}
+
+[data-theme="light"] .ch-close-footer-btn:hover {
+  background: #fef9ec;
+  border-color: #d97706;
+}
+
+/* ── History Button (used in table) ───────── */
+.btn-table-history {
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  background: rgba(99, 102, 241, 0.12);
+  color: #818cf8;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+}
+
+.btn-table-history:hover {
+  background: rgba(99, 102, 241, 0.22);
+  border-color: rgba(99, 102, 241, 0.5);
+  color: #a5b4fc;
+}
+
+[data-theme="light"] .btn-table-history {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+}
+
+[data-theme="light"] .btn-table-history:hover {
+  background: #ddd6fe;
+  border-color: #7c3aed;
+  color: #4c1d95;
+}
+
+/* History button in customer card header (customer-level) */
+.btn-sub-history {
+  padding: 5px 13px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  background: rgba(99, 102, 241, 0.1);
+  color: #818cf8;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+.btn-sub-history:hover {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: rgba(99, 102, 241, 0.5);
+  transform: translateY(-1px);
+}
+
+[data-theme="light"] .btn-sub-history {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #c4b5fd;
+}
+
+[data-theme="light"] .btn-sub-history:hover {
+  background: #ddd6fe;
+  border-color: #7c3aed;
+}

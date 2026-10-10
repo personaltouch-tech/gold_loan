@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan, addUnsecuredLoan, add_kishat
 from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoans, nested_kisht
 from app.calculations.unsecured_gold_loan import calculate_unsecured_loan
-
+import time
 def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.customer_mobile_number == payload.customer_mobile_number,UnsecuredLoanCustomer.is_active == True).first()
     if not customer:
@@ -75,11 +75,13 @@ def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
 def get_unsecured_loans(db: Session, today_date: date = None):
     if today_date is None:
         today_date = date.today()
-        
+    t0 = time.perf_counter()    
     customers = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.is_active == True).all()
     result = []
+    t1 = time.perf_counter()
     for cust in customers:
         loans_data = []
+        t1 = time.perf_counter()
         for loan in (cust.unseacuredLoans or []):
             if not getattr(loan, 'is_active', True):
                 continue
@@ -105,7 +107,6 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 for k in kisht_records
             ]
 
-            interest_paid = sum(k.nested_kisht for k in kisht_records if (getattr(k, 'payment_type', 'interest') or 'interest') == 'interest')
             total_interest = 0
             if kisht_records:
                 days_elapsed = max(0, (today_date - kisht_records[-1].nested_kisht_date.date()).days)
@@ -115,10 +116,6 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             else:
                 total_interest = calc["total_interest"] if calc else 0
             
-
-            # Total payable = Current Loan Principal + Net Outstanding Interest
-            total_payable = loan.calculation_amount + total_interest
-            remaining_amount = total_payable if not loan.is_completed else 0.0
             loans_data.append({
                 "id": loan.id,
                 "customer_id": loan.customer_id,
@@ -132,7 +129,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "remaining_days": calc["remaining_days"] if calc else 0,
                 "total_months": calc["total_months"] if calc else 0,
                 "total_interest": total_interest,
-                "total_payable_amount": loan.loan_amount + calc["total_interest"],
+                "total_payable_amount": loan.loan_amount + calc["total_interest"] if calc else 0,
                 "remaining_amount":loan.calculation_amount + total_interest,
                 "is_completed": loan.is_completed,
                 "kisht_history": kisht_history
@@ -144,6 +141,8 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             "address": cust.customer_address,
             "loans": loans_data
         })
+    print("Per customer loans:", time.perf_counter() - t1)
+    print("Total time:", time.perf_counter() - t0)
     return result
     
 def updateUnsecuredLoan(payload : updateUnsecuredLoan , db : Session):

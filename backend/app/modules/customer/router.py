@@ -155,3 +155,8 @@ def update_loan(loan_id: int, payload: schema.LoanUpdate, db: Session = Depends(
 @router.post("/daily-snapshot")
 def create_snapshot(today_date: date | None = None, db: Session = Depends(get_db)):
     return controller.calculate_risk(db, today_date=today_date)
+
+
+@router.get("/history/{customer_id}", status_code=status.HTTP_200_OK)
+def get_customer_history(customer_id: int, db: Session = Depends(get_db)):
+    return controller.get_customer_history(db=db, customer_id=customer_id)

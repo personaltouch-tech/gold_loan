@@ -7,6 +7,7 @@ import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
 import ManageLoansModal from "../Customer/ManageLoansModal";
+import CustomerHistoryModal from "../Customer/CustomerHistoryModal";
 import CreateLockerModal from "../../components/Locker/CreateLockerModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -52,6 +53,7 @@ export default function Dashboard() {
     const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
     const [activeLoanItem, setActiveLoanItem] = useState(null);
     const [expandedCustomers, setExpandedCustomers] = useState({});
+    const [historyCustomer, setHistoryCustomer] = useState(null);
 
 
     const toggleCustomerExpand = (customerId) => {
@@ -530,6 +532,13 @@ export default function Dashboard() {
                                                                     >
                                                                         Edit
                                                                     </button>
+                                                                    <button
+                                                                        onClick={() => setHistoryCustomer(cust)}
+                                                                        className="btn-table-action btn-history"
+                                                                        title="View Full Transaction History"
+                                                                    >
+                                                                        📜 History
+                                                                    </button>
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -700,6 +709,13 @@ export default function Dashboard() {
                         />
                     </div>
                 </div>
+            )}
+
+            {historyCustomer && (
+                <CustomerHistoryModal
+                    customer={historyCustomer}
+                    onClose={() => setHistoryCustomer(null)}
+                />
             )}
 
             {/* 2-Step Verification Modal */}

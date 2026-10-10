@@ -11,6 +11,7 @@ import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
 import ManageLoansModal from "../Customer/ManageLoansModal";
+import CustomerHistoryModal from "../Customer/CustomerHistoryModal";
 import CreateLockerModal from "../../components/Locker/CreateLockerModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -56,6 +57,7 @@ export default function SecureFolder() {
   const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
   const [activeLoanItem, setActiveLoanItem] = useState(null);
   const [expandedCustomers, setExpandedCustomers] = useState({});
+  const [historyCustomer, setHistoryCustomer] = useState(null);
 
   // Security Verification Popup State
   const [securityTarget, setSecurityTarget] = useState(null);
@@ -613,6 +615,13 @@ export default function SecureFolder() {
                                   >
                                     Edit
                                   </button>
+                                  <button
+                                    onClick={() => setHistoryCustomer(cust)}
+                                    className="btn-action btn-history"
+                                    title="View Full Transaction History"
+                                  >
+                                    📜 History
+                                  </button>
                                 </td>
                               </tr>
                             );
@@ -743,6 +752,13 @@ export default function SecureFolder() {
             />
           </div>
         </div>
+      )}
+
+      {historyCustomer && (
+        <CustomerHistoryModal
+          customer={historyCustomer}
+          onClose={() => setHistoryCustomer(null)}
+        />
       )}
 
       {/* Security Verification Popup */}

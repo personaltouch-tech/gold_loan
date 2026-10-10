@@ -144,6 +144,11 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     return loan_stack_controller.update_loan_account(db=db, loan_id=loan_id, payload=payload)
 
 
+def get_customer_history(db: Session, customer_id: int):
+    """Fetch full loan account and payment transaction history for a specific customer"""
+    return loan_stack_controller.get_customer_history(db=db, customer_id=customer_id)
+
+
 # ============================================================================
 # 4. DASHBOARDS & ARCHIVES
 # Child Controller: controllers/dashboard_controller.py

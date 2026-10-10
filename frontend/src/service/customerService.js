@@ -124,3 +124,8 @@ export const getAllCustomersForDangerZoneApi = async () => {
     const response = await API.get("/customers/all_record");
     return response.data;
 };
+
+export const getCustomerHistoryApi = async (customerId) => {
+    const response = await API.get(`/customers/history/${customerId}`);
+    return response.data;
+};
