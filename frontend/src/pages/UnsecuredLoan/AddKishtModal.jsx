@@ -38,7 +38,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
 
         try {
             setLoading(true);
-            await addKishtApi(loan.id, {
+            const res = await addKishtApi(loan.id, {
                 customer_id: customer.id,
                 loan_id: loan.id,
                 amount_of_kishat: numAmount,
@@ -46,7 +46,15 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                 pendding_amount: currentPending - numAmount,
                 payment_type: paymentType
             });
-            onSuccess();
+            if (onSuccess) {
+                onSuccess(res, {
+                    loanId: loan.id,
+                    customerId: customer.id,
+                    amount: numAmount,
+                    paymentType: paymentType,
+                    date: today
+                });
+            }
         } catch (err) {
             console.error("Failed to process payment:", err);
             setError(err.response?.data?.detail || "Failed to process payment.");

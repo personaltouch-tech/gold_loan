@@ -48,9 +48,9 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                 today_date: formData.today_date,
             };
 
-            await updateUnsecuredLoanApi(payload);
+            const res = await updateUnsecuredLoanApi(payload);
             setLoading(false);
-            if (onSuccess) onSuccess();
+            if (onSuccess) onSuccess(payload, res);
         } catch (err) {
             setLoading(false);
             console.error("Failed to update unsecured loan:", err);
