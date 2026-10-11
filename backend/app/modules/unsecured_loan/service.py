@@ -1,10 +1,18 @@
 from datetime import date, datetime
+from collections import defaultdict
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan, addUnsecuredLoan, add_kishat
 from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoans, nested_kisht
 from app.calculations.unsecured_gold_loan import calculate_unsecured_loan
 import time
+
+# In-memory fast cache to store computed loans data after database fetch
+_unsecured_cache = {}
+
+def clear_unsecured_cache():
+    _unsecured_cache.clear()
+
 def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.customer_mobile_number == payload.customer_mobile_number,UnsecuredLoanCustomer.is_active == True).first()
     if not customer:
@@ -42,7 +50,9 @@ def createUnsecuredLoan(payload : createUnseacuredLoan , db : Session):
     db.add(loan)
     db.commit()
     db.refresh(loan)
+    clear_unsecured_cache()
     return loan
+
 def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
     customer = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.id == payload.customer_id).first()
     if not customer:
@@ -70,18 +80,28 @@ def addUnsecuredLoan(payload : addUnsecuredLoan , db : Session):
     db.add(loan)
     db.commit()
     db.refresh(loan)
+    clear_unsecured_cache()
     return {"Message" : "New Loan added"}
     
 def get_unsecured_loans(db: Session, today_date: date = None):
     if today_date is None:
         today_date = date.today()
-    t0 = time.perf_counter()    
+
+    cache_key = str(today_date)
+    if cache_key in _unsecured_cache:
+        return _unsecured_cache[cache_key]
+
     customers = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.is_active == True).all()
+
+    # Batch fetch all active nested kisht records in one single query to eliminate N+1 DB bottleneck
+    all_kishts = db.query(nested_kisht).filter(nested_kisht.is_active == True).order_by(nested_kisht.id.asc()).all()
+    kisht_map = defaultdict(list)
+    for k in all_kishts:
+        kisht_map[k.loan_id].append(k)
+
     result = []
-    t1 = time.perf_counter()
     for cust in customers:
         loans_data = []
-        t1 = time.perf_counter()
         for loan in (cust.unseacuredLoans or []):
             if not getattr(loan, 'is_active', True):
                 continue
@@ -94,8 +114,8 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                     pledge_date=pledge_dt,
                     today_date=today_date
                 )
-            # Fetch kisht history for this loan
-            kisht_records = db.query(nested_kisht).filter(nested_kisht.loan_id == loan.id, nested_kisht.is_active == True).order_by(nested_kisht.id.asc()).all()
+            # Retrieve kisht history from in-memory batch map
+            kisht_records = kisht_map.get(loan.id, [])
             kisht_history = [
                 {
                     "id": k.id,
@@ -112,7 +132,6 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 days_elapsed = max(0, (today_date - kisht_records[-1].nested_kisht_date.date()).days)
                 effective_days = max(15, days_elapsed)
                 total_interest = round(loan.calculation_amount * (loan.monthly_interest_rate / 100.0) * (effective_days / 30.0), 2)
-                
             else:
                 total_interest = calc["total_interest"] if calc else 0
             
@@ -130,7 +149,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "total_months": calc["total_months"] if calc else 0,
                 "total_interest": total_interest,
                 "total_payable_amount": loan.loan_amount + calc["total_interest"] if calc else 0,
-                "remaining_amount":loan.calculation_amount + total_interest,
+                "remaining_amount": loan.calculation_amount + total_interest,
                 "is_completed": loan.is_completed,
                 "kisht_history": kisht_history
             })
@@ -141,8 +160,9 @@ def get_unsecured_loans(db: Session, today_date: date = None):
             "address": cust.customer_address,
             "loans": loans_data
         })
-    print("Per customer loans:", time.perf_counter() - t1)
-    print("Total time:", time.perf_counter() - t0)
+
+    # Store in memory cache for instant sub-millisecond retrieval
+    _unsecured_cache[cache_key] = result
     return result
     
 def updateUnsecuredLoan(payload : updateUnsecuredLoan , db : Session):
@@ -166,6 +186,7 @@ def updateUnsecuredLoan(payload : updateUnsecuredLoan , db : Session):
     loan.remaining_amount = calc["total_payable_amount"]
     db.commit()
     db.refresh(loan)
+    clear_unsecured_cache()
     return loan
 
 def deleteUnsecuredLoan(loan_id: int, db: Session):
@@ -174,6 +195,7 @@ def deleteUnsecuredLoan(loan_id: int, db: Session):
         return {"message": "Loan Not Found"}
     loan.is_active = False
     db.commit()
+    clear_unsecured_cache()
     return {"message": "Loan Deleted"}
 
 def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
@@ -238,5 +260,6 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     db.add(new_kishat)
     db.commit()
     db.refresh(new_kishat)
+    clear_unsecured_cache()
     
     return {"message": "Payment Added Successfully", "remaining_amount": new_pending_amount, "is_completed": loan.is_completed}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
@@ -13,6 +13,7 @@ import {
   deleteUnsecuredLoanApi,
   // deleteUnsecuredCustomerApi
 } from "../../service/unsecuredLoanService";
+import { dataCache } from "../../service/dataCache";
 import "../Dashboard/Dashboard.css";
 import "./UnsecuredLoan.css";
 const EyeIcon = () => (
@@ -63,7 +64,14 @@ export default function UnsecuredLoan() {
   const [isUnlocked, setIsUnlocked] = useState(false);
 
 
-  const [customers, setCustomers] = useState([]);
+  const [customers, setCustomers] = useState(() => {
+    try {
+      const key = `unsecured_${simulationDate || "default"}`;
+      return dataCache.get(key) || [];
+    } catch {
+      return [];
+    }
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedCustomers, setExpandedCustomers] = useState({});
   const [showAddModal, setShowAddModal] = useState(false);
@@ -71,19 +79,35 @@ export default function UnsecuredLoan() {
   const [selectedLoanForEdit, setSelectedLoanForEdit] = useState(null);
   const [selectedLoanForKisht, setSelectedLoanForKisht] = useState(null);
   const [securityTarget, setSecurityTarget] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      const key = `unsecured_${simulationDate || "default"}`;
+      return !dataCache.get(key);
+    } catch {
+      return true;
+    }
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  const fetchUnsecuredLoans = async (forceRefresh = false) => {
+  const fetchUnsecuredLoans = async (forceRefresh = false, silent = false) => {
     try {
-      setLoading(true);
+      const key = `unsecured_${simulationDate || "default"}`;
+      const cached = dataCache.get(key);
+      if (cached && !forceRefresh) {
+        setCustomers(cached);
+        setLoading(false);
+      } else if (!cached && !silent) {
+        setLoading(true);
+      }
       const data = await getUnsecuredLoansApi(simulationDate, forceRefresh);
       setCustomers(data || []);
     } catch (err) {
       console.error("Failed to fetch unsecured loans:", err);
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
@@ -174,16 +198,25 @@ export default function UnsecuredLoan() {
       }
 
       if (securityTarget.action === "DELETE_UNSECURED_LOAN") {
-        await deleteUnsecuredLoanApi(securityTarget.loan.id);
+        const targetLoanId = securityTarget.loan.id;
+        // Instant in-memory optimistic deletion (0ms latency, zero screen flicker)
+        setCustomers(prev => prev.map(cust => ({
+          ...cust,
+          loans: (cust.loans || []).filter(l => l.id !== targetLoanId)
+        })));
         setSecurityTarget(null);
-        await fetchUnsecuredLoans();
+        await deleteUnsecuredLoanApi(targetLoanId);
+        fetchUnsecuredLoans(true, true);
         return;
       }
 
       if (securityTarget.action === "DELETE_UNSECURED_CUSTOMER") {
-        await deleteUnsecuredCustomerApi(securityTarget.customer.id);
+        const targetCustId = securityTarget.customer.id;
+        // Instant in-memory optimistic deletion (0ms latency, zero screen flicker)
+        setCustomers(prev => prev.filter(c => c.id !== targetCustId));
         setSecurityTarget(null);
-        await fetchUnsecuredLoans();
+        await deleteUnsecuredCustomerApi(targetCustId);
+        fetchUnsecuredLoans(true, true);
         return;
       }
     } catch (err) {
@@ -217,9 +250,9 @@ export default function UnsecuredLoan() {
           <p className="metric-label">{t("unsecuredLoan.totalInterest")}</p>
           <p className="metric-value">₹{Math.round(totalInterest).toLocaleString("en-IN")}</p>
         </div>
-        <div className="metric-card gray-border" style={{ borderColor: "#c5a028" }}>
+        <div className="metric-card gold-border">
           <p className="metric-label">{t("unsecuredLoan.totalPayable")}</p>
-          <p className="metric-value" style={{ color: "#e6c666" }}>₹{Math.round(totalPayableAmount).toLocaleString("en-IN")}</p>
+          <p className="metric-value text-gold">₹{Math.round(totalPayableAmount).toLocaleString("en-IN")}</p>
         </div>
       </section>
 
@@ -246,7 +279,6 @@ export default function UnsecuredLoan() {
           </div>
         ) : filteredCustomers.length === 0 ? (
           <div className="unsec-empty-state">
-            <span className="unsec-empty-icon">📋</span>
             <span className="unsec-empty-text">{t("unsecuredLoan.noLoans")}</span>
           </div>
         ) : (
@@ -338,7 +370,7 @@ export default function UnsecuredLoan() {
                             <th>{t("unsecuredLoan.tableHeader.interestRate", "Interest Rate")}</th>
                             <th>{t("unsecuredLoan.tableHeader.pledgeDate", "Pledge Date")}</th>
                             <th>{t("unsecuredLoan.tableHeader.elapsedMonths", "Elapsed Months")}</th>
-                            <th style={{ color: "var(--unsec-gold-light, #fbbf24)" }}>{t("unsecuredLoan.tableHeader.accumulatedInterest", "Accumulated Interest")}</th>
+                            <th>{t("unsecuredLoan.tableHeader.accumulatedInterest", "Accumulated Interest")}</th>
                             <th>{t("unsecuredLoan.tableHeader.totalPayable", "Total Payable")}</th>
                             <th>{t("unsecuredLoan.tableHeader.remainingAmount", "Remaining Amount")}</th>
                             <th>{t("unsecuredLoan.tableHeader.paidKisht", "Paid (Kisht)")}</th>
@@ -462,7 +494,6 @@ export default function UnsecuredLoan() {
                                         <div className="kisht-history-panel">
                                           <div className="kisht-history-header">
                                             <span className="kisht-history-title">
-                                              <span>📑</span>
                                               <span>Installments Paid</span>
                                               <span className="kisht-history-count-badge">
                                                 {loan.kisht_history.length}
@@ -480,7 +511,7 @@ export default function UnsecuredLoan() {
                                                   key={k.id || idx}
                                                   className={`unsec-kisht-chip ${isPrincipal ? "chip-principal" : "chip-interest"}`}
                                                 >
-                                                  <span className="unsec-kisht-chip-date">📅 {k.date || "N/A"}</span>
+                                                  <span className="unsec-kisht-chip-date">{k.date || "N/A"}</span>
                                                   <span className={`unsec-kisht-chip-amount ${isPrincipal ? "red" : "green"}`}>
                                                     +{Math.round(k.amount).toLocaleString("en-IN")}
                                                     <span style={{ fontSize: "0.7rem", opacity: 0.85, marginLeft: "3px" }}>
@@ -509,34 +540,30 @@ export default function UnsecuredLoan() {
                     {/* Combined Customer Footer */}
                     <div className="combined-summary-footer">
                       <div className="unsec-summary-stat">
-                        <div className="unsec-summary-icon blue">💰</div>
                         <div className="unsec-stat-content">
                           <span className="unsec-stat-label">Total Loans Given</span>
-                          <strong className="unsec-stat-value blue">₹{Math.round(custTotalLoan).toLocaleString("en-IN")}</strong>
+                          <strong className="unsec-stat-value text-white">₹{Math.round(custTotalLoan).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
 
                       <div className="unsec-summary-stat">
-                        <div className="unsec-summary-icon gold">📈</div>
                         <div className="unsec-stat-content">
                           <span className="unsec-stat-label">Total Interest</span>
-                          <strong className="unsec-stat-value gold">₹{Math.round(custTotalInterest).toLocaleString("en-IN")}</strong>
+                          <strong className="unsec-stat-value text-red">₹{Math.round(custTotalInterest).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
 
                       <div className="unsec-summary-stat">
-                        <div className="unsec-summary-icon purple">💳</div>
                         <div className="unsec-stat-content">
                           <span className="unsec-stat-label">Total Paid (Kisht)</span>
-                          <strong className="unsec-stat-value purple">₹{Math.round(custTotalKishtPaid).toLocaleString("en-IN")}</strong>
+                          <strong className="unsec-stat-value text-white">₹{Math.round(custTotalKishtPaid).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
 
                       <div className="unsec-summary-stat">
-                        <div className="unsec-summary-icon emerald">⚖️</div>
                         <div className="unsec-stat-content">
                           <span className="unsec-stat-label">Total Payable</span>
-                          <strong className="unsec-stat-value emerald">₹{Math.round(custTotalPayable).toLocaleString("en-IN")}</strong>
+                          <strong className="unsec-stat-value text-gold">₹{Math.round(custTotalPayable).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
                     </div>
@@ -618,7 +645,7 @@ export default function UnsecuredLoan() {
               onClose={() => setShowAddModal(false)}
               onSuccess={() => {
                 setShowAddModal(false);
-                fetchUnsecuredLoans();
+                fetchUnsecuredLoans(true, true);
               }}
             />
           </div>
@@ -634,7 +661,7 @@ export default function UnsecuredLoan() {
               onClose={() => setSelectedCustomerForNewLoan(null)}
               onSuccess={() => {
                 setSelectedCustomerForNewLoan(null);
-                fetchUnsecuredLoans();
+                fetchUnsecuredLoans(true, true);
               }}
             />
           </div>
@@ -648,9 +675,28 @@ export default function UnsecuredLoan() {
             <EditUnsecuredLoanModal
               loan={selectedLoanForEdit}
               onClose={() => setSelectedLoanForEdit(null)}
-              onSuccess={() => {
+              onSuccess={(payload) => {
+                if (payload) {
+                  // Instant in-memory optimistic update (0ms delay)
+                  setCustomers(prev => prev.map(cust => {
+                    if (cust.id !== payload.customer_id) return cust;
+                    return {
+                      ...cust,
+                      loans: (cust.loans || []).map(l => {
+                        if (l.id !== payload.loan_id) return l;
+                        return {
+                          ...l,
+                          loan_amount: payload.loan_amount,
+                          monthly_interest_rate: payload.monthly_interest_rate,
+                          pledge_date: payload.pledge_date,
+                          today_date: payload.today_date
+                        };
+                      })
+                    };
+                  }));
+                }
                 setSelectedLoanForEdit(null);
-                fetchUnsecuredLoans();
+                fetchUnsecuredLoans(true, true);
               }}
             />
           </div>
@@ -666,9 +712,38 @@ export default function UnsecuredLoan() {
               customer={selectedLoanForKisht.customer}
               initialPaymentType={selectedLoanForKisht.initialPaymentType || "interest"}
               onClose={() => setSelectedLoanForKisht(null)}
-              onSuccess={() => {
+              onSuccess={(res, paymentInfo) => {
+                if (paymentInfo) {
+                  // Instant in-memory optimistic payment update (0ms delay)
+                  setCustomers(prev => prev.map(cust => {
+                    if (cust.id !== paymentInfo.customerId) return cust;
+                    return {
+                      ...cust,
+                      loans: (cust.loans || []).map(l => {
+                        if (l.id !== paymentInfo.loanId) return l;
+                        const newRemaining = res?.remaining_amount ?? Math.max(0, (l.remaining_amount || 0) - paymentInfo.amount);
+                        const newHistory = [
+                          ...(l.kisht_history || []),
+                          {
+                            id: Date.now(),
+                            amount: paymentInfo.amount,
+                            date: paymentInfo.date,
+                            payment_type: paymentInfo.paymentType,
+                            pending_amount: newRemaining
+                          }
+                        ];
+                        return {
+                          ...l,
+                          remaining_amount: newRemaining,
+                          is_completed: res?.is_completed ?? (newRemaining <= 0),
+                          kisht_history: newHistory
+                        };
+                      })
+                    };
+                  }));
+                }
                 setSelectedLoanForKisht(null);
-                fetchUnsecuredLoans();
+                fetchUnsecuredLoans(true, true);
               }}
             />
           </div>
