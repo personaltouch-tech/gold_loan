@@ -155,7 +155,7 @@ def updateUnsecuredLoan(payload : updateUnsecuredLoan , db : Session):
     loan.pledge_date = payload.pledge_date
     loan.today_date = payload.today_date
     calc = calculate_unsecured_loan(
-        loan_amount=payload.calculation_amount,
+        loan_amount=loan.calculation_amount,
         monthly_interest_rate=payload.monthly_interest_rate,
         pledge_date=payload.pledge_date,
         today_date=payload.today_date
