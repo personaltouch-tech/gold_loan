@@ -5,8 +5,7 @@ from sqlalchemy.orm import Session
 from app.modules.unsecured_loan.schema import createUnseacuredLoan, updateUnsecuredLoan, deleteUnsecuredLoan, addUnsecuredLoan, add_kishat
 from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoans, nested_kisht
 from app.calculations.unsecured_gold_loan import calculate_unsecured_loan
-import time
-
+from sqlalchemy.orm import selectinload
 # In-memory fast cache to store computed loans data after database fetch
 _unsecured_cache = {}
 
@@ -91,7 +90,12 @@ def get_unsecured_loans(db: Session, today_date: date = None):
     if cache_key in _unsecured_cache:
         return _unsecured_cache[cache_key]
 
-    customers = db.query(UnsecuredLoanCustomer).filter(UnsecuredLoanCustomer.is_active == True).all()
+    customers = (
+        db.query(UnsecuredLoanCustomer)
+        .options(selectinload(UnsecuredLoanCustomer.unseacuredLoans))
+        .filter(UnsecuredLoanCustomer.is_active == True)
+        .all()
+    )
 
     # Batch fetch all active nested kisht records in one single query to eliminate N+1 DB bottleneck
     all_kishts = db.query(nested_kisht).filter(nested_kisht.is_active == True).order_by(nested_kisht.id.asc()).all()

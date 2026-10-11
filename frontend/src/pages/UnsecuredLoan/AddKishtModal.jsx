@@ -82,7 +82,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         setError("");
                     }}
                 >
-                    🟢 Pay Kisht (Interest Only)
+                    💳 Pay Kisht (Interest Only)
                 </button>
                 <button
                     type="button"
@@ -92,7 +92,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         setError("");
                     }}
                 >
-                    🔴 Pay Loan Amount (Reduce Principal)
+                    💰 Pay Principal (Reduce Loan)
                 </button>
             </div>
 
