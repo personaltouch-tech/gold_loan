@@ -334,6 +334,7 @@ export default function RiskAssessment() {
                   "riskAssessment.searchPlaceholder",
                   "Search by customer name, mobile, or item..."
                 )}
+                title="Search (Alt + R)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

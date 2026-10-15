@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
@@ -261,6 +261,7 @@ export default function UnsecuredLoan() {
         <input
           type="text"
           placeholder={t("unsecuredLoan.searchPlaceholder")}
+          title="Search (Alt + R)"
           className="search-input"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}

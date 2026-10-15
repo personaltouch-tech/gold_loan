@@ -816,6 +816,7 @@ export default function Settings() {
                                     type="text"
                                     className="dz-search-input"
                                     placeholder="Search by name or contact number..."
+                                    title="Search (Alt + R)"
                                     value={dangerSearch}
                                     onChange={(e) => setDangerSearch(e.target.value)}
                                     autoFocus

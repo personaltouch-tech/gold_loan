@@ -41,11 +41,11 @@ export default function Navbar({
     }, [simulationDate]);
 
     const defaultNavLinks = [
-        { label: t("navbar.dashboard"), path: "/dashboard" },
-        { label: t("navbar.analytics", "Investment Analytics"), path: "/analytics" },
-        { label: t("navbar.riskAssessment", "Risk Assessment"), path: "/risk-assessment", badge: riskyCount },
-        { label: t("navbar.settings"), path: "/settings" },
-        { label: t("navbar.unsecuredLoan"), path: "/unsecured-loan" }
+        { label: t("navbar.dashboard"), path: "/dashboard", shortcut: "1" },
+        { label: t("navbar.analytics", "Investment Analytics"), path: "/analytics", shortcut: "2" },
+        { label: t("navbar.riskAssessment", "Risk Assessment"), path: "/risk-assessment", badge: riskyCount, shortcut: "3" },
+        { label: t("navbar.settings"), path: "/settings", shortcut: "4" },
+        { label: t("navbar.unsecuredLoan"), path: "/unsecured-loan", shortcut: "5" }
     ];
 
     const linksToRender = navLinks || defaultNavLinks;
@@ -84,6 +84,8 @@ export default function Navbar({
 
                         {onAddNewCustomer && (
                             <button
+                                id="nav-add-customer-btn"
+                                data-action="add-customer"
                                 onClick={() => {
                                     if (onSecurityAction) {
                                         onSecurityAction({ action: "ADD_CUSTOMER" });
@@ -92,8 +94,10 @@ export default function Navbar({
                                     }
                                 }}
                                 className="obsidian-btn obsidian-btn-gold"
+                                title={`${t("navbar.addNewCustomer")} (Ctrl + C)`}
                             >
                                 + {t("navbar.addNewCustomer")}
+                                <span className="nav-shortcut-pill">Ctrl+C</span>
                             </button>
                         )}
 
@@ -109,7 +113,8 @@ export default function Navbar({
                         <button
                             onClick={() => navigate("/calculator", { state: { lockedFrom: location.pathname } })}
                             className="obsidian-btn obsidian-btn-icon"
-                            title={t("navbar.lock")}
+                            title={`${t("navbar.lock")} (Ctrl + L)`}
+                            aria-label="Lock screen"
                         >
                             🔒
                         </button>
@@ -157,8 +162,12 @@ export default function Navbar({
                                 className={({ isActive }) =>
                                     `obsidian-tab ${isActive ? "active" : ""}`
                                 }
+                                title={link.shortcut ? `${link.label} (${link.shortcut})` : link.label}
                             >
                                 <span className="tab-label">{link.label}</span>
+                                {link.shortcut && (
+                                    <span className="nav-tab-shortcut-badge">{link.shortcut}</span>
+                                )}
                                 {Boolean(link.badge) && (
                                     <span className="navbar-risk-badge">{link.badge}</span>
                                 )}

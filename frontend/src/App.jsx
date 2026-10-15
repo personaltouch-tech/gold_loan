@@ -13,12 +13,14 @@ import UnsecuredLoan from "./pages/UnsecuredLoan/UnsecuredLoan.jsx";
 import RiskAssessment from "./pages/RiskAssessment/RiskAssessment.jsx";
 import Analytics from "./pages/Analytics/Analytics.jsx";
 import SettingsAccessRoute from "./components/SettingsAccessRoute/SettingsAccessRoute";
+import KeyboardShortcuts from "./components/Common/KeyboardShortcuts";
 
 export default function App() {
     return (
         <ThemeProvider>
             <AuthProvider>
                 <BrowserRouter>
+                    <KeyboardShortcuts />
                     <Routes>
                         {/* Default Landing Route: Calculator acts as Security Cover */}
                         {/* <Route path="/" element={<GoldCalculator />} /> */}
@@ -34,6 +36,7 @@ export default function App() {
                             <Route path="/secure-folder" element={<SecureFolder />} />
                             <Route path="/all-records" element={<AllRecords />} />
                             <Route path="/unsecured-loan" element={<UnsecuredLoan />} />
+                            <Route path="/unsecured" element={<Navigate to="/unsecured-loan" replace />} />
                             <Route element={<SettingsAccessRoute />}>
                                 <Route
                                     path="/settings"

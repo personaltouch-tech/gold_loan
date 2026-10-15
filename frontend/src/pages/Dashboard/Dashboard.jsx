@@ -280,6 +280,7 @@ export default function Dashboard() {
                 <input
                     type="text"
                     placeholder={t("dashboard.searchPlaceholder")}
+                    title="Search (Alt + R)"
                     className="search-input"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}

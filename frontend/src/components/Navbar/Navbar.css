@@ -495,3 +495,50 @@
     font-size: 0.68rem;
   }
 }
+
+/* Keyboard Shortcut Badges */
+.nav-tab-shortcut-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  color: #d4af37;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+
+[data-theme="light"] .nav-tab-shortcut-badge {
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(184, 134, 11, 0.3);
+  color: #8e6c10;
+}
+
+.nav-shortcut-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  color: #000000;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+
+@media (max-width: 768px) {
+  .nav-tab-shortcut-badge,
+  .nav-shortcut-pill {
+    display: none;
+  }
+}

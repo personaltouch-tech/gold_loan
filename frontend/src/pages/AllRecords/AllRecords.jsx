@@ -402,6 +402,7 @@ export default function AllRecords() {
               <input
                 type="text"
                 placeholder="Search customer name, phone, address, ornament, or locker..."
+                title="Search (Alt + R)"
                 className="ledger-search-input"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
