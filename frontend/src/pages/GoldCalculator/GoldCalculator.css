@@ -75,7 +75,7 @@
   box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.15) !important;
 }
 
-.input-label {
+.calc-group .input-label {
   display: block;
   font-size: 0.75rem;
   text-transform: uppercase;
@@ -85,7 +85,7 @@
   font-weight: 600;
 }
 
-[data-theme="light"] .input-label {
+[data-theme="light"] .calc-group .input-label {
   color: #854d0e !important;
 }
 

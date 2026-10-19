@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import Navbar from "../Navbar/Navbar";
 import SettingsAccessPopup from "../SettingsAccessPopup/SettingsAccessPopup";
 
 export default function SettingsAccessRoute() {
-    const navigate = useNavigate();
-
     const [verified, setVerified] = useState(false);
     const [accessDenied, setAccessDenied] = useState(false);
 

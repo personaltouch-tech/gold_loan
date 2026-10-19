@@ -30,7 +30,7 @@ export default function InvestmentAnalyticsGraph({
     }, [data, selectedMetal]);
 
     const overallTotals = activeDataset.overallTotals || {};
-    const monthlyData = activeDataset.monthlyData || [];
+    const monthlyData = useMemo(() => activeDataset.monthlyData || [], [activeDataset.monthlyData]);
     const availableYears = data?.available_years || [new Date().getFullYear()];
 
     // Max loan amount for bar heights scaling

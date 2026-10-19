@@ -11,7 +11,18 @@ import {
 } from "../../service/customerService";
 import Navbar from "../../components/Navbar/Navbar";
 import UpdateRatesModal from "../../components/UpdateRatesModal/UpdateRatesModal";
-import { useAuth } from "../../context/AuthContext";
+import {
+    getGoldItemPresets,
+    getSilverItemPresets,
+    getPurityPresets,
+    addGoldItemPreset,
+    removeGoldItemPreset,
+    addSilverItemPreset,
+    removeSilverItemPreset,
+    addPurityPreset,
+    removePurityPreset,
+    resetPresetsToDefault
+} from "../../service/presetService";
 import "./Settings.css";
 
 // Clean, Partitioned Section & Action Definitions
@@ -44,7 +55,7 @@ const SETTINGS_SECTIONS = [
             { action: "EDIT_UNSECURED_LOAN", name: "Edit Unsecured Loan", iconType: "credit-card" },
             { action: "DELETE_UNSECURED_LOAN", name: "Delete Unsecured Loan", iconType: "trash-loan" },
             { action: "UNSECURED_LOAN_VIEW", name: "Unsecured Loan Page Lock", iconType: "shield-lock" },
-            { action: "LOAN_SECURITY_VIEW", name: "Confidential Valuation Lock", iconType: "eye-lock" },
+            { action: "LOAN_SECURITY_VIEW", name: "View Loan Details Lock", iconType: "eye-lock" },
         ],
     },
     {
@@ -231,8 +242,6 @@ function LuxuryIcon({ name, size = 18 }) {
 }
 
 export default function Settings() {
-    const { todayGoldRate, todaySilverRate } = useAuth();
-
     const [settings, setSettings] = useState({});
     const [passwords, setPasswords] = useState({});
     const [editingPasswordFor, setEditingPasswordFor] = useState({});
@@ -266,9 +275,84 @@ export default function Settings() {
         }, 3500);
     };
 
+    // Product & Purity Presets State
+    const [isPresetsExpanded, setIsPresetsExpanded] = useState(false);
+    const [goldPresets, setGoldPresets] = useState([]);
+    const [silverPresets, setSilverPresets] = useState([]);
+    const [purityPresets, setPurityPresets] = useState([]);
+    const [newGoldInput, setNewGoldInput] = useState("");
+    const [newSilverInput, setNewSilverInput] = useState("");
+    const [newPurityInput, setNewPurityInput] = useState("");
+
     useEffect(() => {
         loadSettings();
+        setGoldPresets(getGoldItemPresets());
+        setSilverPresets(getSilverItemPresets());
+        setPurityPresets(getPurityPresets());
     }, []);
+
+    const handleAddGoldItem = (e) => {
+        e?.preventDefault();
+        const clean = newGoldInput.trim();
+        if (!clean) return;
+        const updated = addGoldItemPreset(clean);
+        setGoldPresets(updated);
+        setNewGoldInput("");
+        showToast(`Added "${clean}" to Gold Items`, "success");
+    };
+
+    const handleRemoveGoldItem = (item) => {
+        const updated = removeGoldItemPreset(item);
+        setGoldPresets(updated);
+        showToast(`Removed "${item}" from Gold Items`, "info");
+    };
+
+    const handleAddSilverItem = (e) => {
+        e?.preventDefault();
+        const clean = newSilverInput.trim();
+        if (!clean) return;
+        const updated = addSilverItemPreset(clean);
+        setSilverPresets(updated);
+        setNewSilverInput("");
+        showToast(`Added "${clean}" to Silver Items`, "success");
+    };
+
+    const handleRemoveSilverItem = (item) => {
+        const updated = removeSilverItemPreset(item);
+        setSilverPresets(updated);
+        showToast(`Removed "${item}" from Silver Items`, "info");
+    };
+
+    const handleAddPurity = (e) => {
+        e?.preventDefault();
+        const clean = newPurityInput.trim();
+        if (!clean) return;
+        const num = parseFloat(clean);
+        if (isNaN(num) || num <= 0 || num > 100) {
+            showToast("Enter a valid purity percentage between 1 and 100", "error");
+            return;
+        }
+        const updated = addPurityPreset(clean);
+        setPurityPresets(updated);
+        setNewPurityInput("");
+        showToast(`Added "${parseFloat(clean).toFixed(1)}%" to Purity Presets`, "success");
+    };
+
+    const handleRemovePurity = (val) => {
+        const updated = removePurityPreset(val);
+        setPurityPresets(updated);
+        showToast(`Removed "${val}%" from Purity Presets`, "info");
+    };
+
+    const handleResetPresets = () => {
+        if (window.confirm("Reset all Gold, Silver, and Purity presets to standard jeweller defaults?")) {
+            const defaults = resetPresetsToDefault();
+            setGoldPresets(defaults.goldItems);
+            setSilverPresets(defaults.silverItems);
+            setPurityPresets(defaults.purityList);
+            showToast("Reset presets to standard defaults", "success");
+        }
+    };
 
     // Load customers + lockers when danger zone opens
     const handleOpenDangerZone = async () => {
@@ -286,7 +370,7 @@ export default function Settings() {
                     : custData?.customers ?? custData?.data ?? [];
                 setDangerCustomers(list);
                 setLockers(Array.isArray(lockerData) ? lockerData : []);
-            } catch (err) {
+            } catch {
                 showToast("Failed to load customers for danger zone.", "error");
             } finally {
                 setDangerLoading(false);
@@ -434,7 +518,7 @@ export default function Settings() {
             setMasterPin("");
             setEditingPasswordFor({});
             await loadSettings();
-        } catch (err) {
+        } catch {
             showToast("Failed to apply master PIN.", "error");
         } finally {
             setMasterPinLoading(false);
@@ -592,7 +676,7 @@ export default function Settings() {
                                                                 onClick={() => setEditingPasswordFor(prev => ({ ...prev, [option.action]: false }))}
                                                                 disabled={isSaving}
                                                             >
-                                                                âœ•
+                                                                &times;
                                                             </button>
                                                         </div>
                                                     ) : (
@@ -633,6 +717,191 @@ export default function Settings() {
                             </div>
                         </div>
                     ))}
+                </div>
+
+                {/* 3. Dynamic Products & Purity Catalogue Presets (Compact / Expandable) */}
+                <div className={`presets-management-card ${isPresetsExpanded ? "expanded" : "compact"}`}>
+                    <div className="presets-card-header" onClick={() => setIsPresetsExpanded(!isPresetsExpanded)}>
+                        <div className="presets-header-title-wrap">
+                            <div className="presets-header-icon-box">
+                                <LuxuryIcon name="gem" size={16} />
+                            </div>
+                            <div>
+                                <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                                    <h3 className="presets-card-title">Collateral Items & Purity Options</h3>
+                                    {/* Compact summary badges - clean, professional, no emojis */}
+                                    <div className="presets-summary-pills">
+                                        <span className="summary-pill gold-summary">{goldPresets.length} Gold Items</span>
+                                        <span className="summary-pill silver-summary">{silverPresets.length} Silver Items</span>
+                                        <span className="summary-pill purity-summary">{purityPresets.length} Purity Presets</span>
+                                    </div>
+                                </div>
+                                <p className="presets-card-subtitle">
+                                    {isPresetsExpanded
+                                        ? "Configure custom Gold/Silver products and purity options for loan calculations."
+                                        : "Click to expand and customize Gold/Silver items and purity percentages."}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="presets-header-actions" onClick={(e) => e.stopPropagation()}>
+                            {isPresetsExpanded && (
+                                <button
+                                    type="button"
+                                    className="btn-presets-reset"
+                                    onClick={handleResetPresets}
+                                    title="Reset presets to standard defaults"
+                                >
+                                    Reset Defaults
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className={`btn-presets-toggle ${isPresetsExpanded ? "btn-expanded" : ""}`}
+                                onClick={() => setIsPresetsExpanded(!isPresetsExpanded)}
+                            >
+                                {isPresetsExpanded ? "Collapse" : "Manage Items"}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Expandable Content Body */}
+                    {isPresetsExpanded && (
+                        <div className="presets-expanded-body">
+                            <div className="presets-columns-grid">
+                                {/* Column 1: Gold Items */}
+                                <div className="preset-column-box">
+                                    <div className="preset-col-head">
+                                        <span className="preset-col-accent-bar gold-bar"></span>
+                                        <h4 className="preset-col-title">Gold Items</h4>
+                                        <span className="partition-count-tag">{goldPresets.length}</span>
+                                    </div>
+                                    <p className="preset-col-desc">Shown when Asset Type is set to "Gold Loan"</p>
+
+                                    <form onSubmit={handleAddGoldItem} className="preset-add-form">
+                                        <input
+                                            type="text"
+                                            placeholder="Item name (e.g. Ring, Chain)..."
+                                            value={newGoldInput}
+                                            onChange={(e) => setNewGoldInput(e.target.value)}
+                                            className="preset-add-input"
+                                        />
+                                        <button type="submit" className="btn-preset-add">
+                                            + Add
+                                        </button>
+                                    </form>
+
+                                    <div className="presets-chips-container">
+                                        {goldPresets.map((item) => (
+                                            <div key={item} className="preset-tag-chip">
+                                                <span>{item}</span>
+                                                <button
+                                                    type="button"
+                                                    className="preset-chip-remove"
+                                                    onClick={() => handleRemoveGoldItem(item)}
+                                                    title={`Remove ${item}`}
+                                                >
+                                                    &times;
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Column 2: Silver Items */}
+                                <div className="preset-column-box">
+                                    <div className="preset-col-head">
+                                        <span className="preset-col-accent-bar silver-bar"></span>
+                                        <h4 className="preset-col-title">Silver Items</h4>
+                                        <span className="partition-count-tag">{silverPresets.length}</span>
+                                    </div>
+                                    <p className="preset-col-desc">Shown when Asset Type is set to "Silver Loan"</p>
+
+                                    <form onSubmit={handleAddSilverItem} className="preset-add-form">
+                                        <input
+                                            type="text"
+                                            placeholder="Item name (e.g. Bracelet, Payal)..."
+                                            value={newSilverInput}
+                                            onChange={(e) => setNewSilverInput(e.target.value)}
+                                            className="preset-add-input"
+                                        />
+                                        <button type="submit" className="btn-preset-add">
+                                            + Add
+                                        </button>
+                                    </form>
+
+                                    <div className="presets-chips-container">
+                                        {silverPresets.map((item) => (
+                                            <div key={item} className="preset-tag-chip">
+                                                <span>{item}</span>
+                                                <button
+                                                    type="button"
+                                                    className="preset-chip-remove"
+                                                    onClick={() => handleRemoveSilverItem(item)}
+                                                    title={`Remove ${item}`}
+                                                >
+                                                    &times;
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Column 3: Purity % Presets */}
+                                <div className="preset-column-box">
+                                    <div className="preset-col-head">
+                                        <span className="preset-col-accent-bar purity-bar"></span>
+                                        <h4 className="preset-col-title">Purity Presets</h4>
+                                        <span className="partition-count-tag">{purityPresets.length}</span>
+                                    </div>
+                                    <p className="preset-col-desc">Purity % options for loan valuation</p>
+
+                                    <form onSubmit={handleAddPurity} className="preset-add-form">
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            min="1"
+                                            max="100"
+                                            placeholder="Purity % (e.g. 84.0)..."
+                                            value={newPurityInput}
+                                            onChange={(e) => setNewPurityInput(e.target.value)}
+                                            className="preset-add-input"
+                                        />
+                                        <button type="submit" className="btn-preset-add">
+                                            + Add
+                                        </button>
+                                    </form>
+
+                                    <div className="presets-chips-container">
+                                        {purityPresets.map((p) => (
+                                            <div key={p} className="preset-tag-chip">
+                                                <span>{p}%</span>
+                                                <button
+                                                    type="button"
+                                                    className="preset-chip-remove"
+                                                    onClick={() => handleRemovePurity(p)}
+                                                    title={`Remove ${p}%`}
+                                                >
+                                                    &times;
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Compact Section Button at bottom */}
+                            <div className="presets-footer-bar">
+                                <button
+                                    type="button"
+                                    className="btn-presets-collapse-bottom"
+                                    onClick={() => setIsPresetsExpanded(false)}
+                                >
+                                    Done Editing (Collapse Section)
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* DANGER ZONE - Trigger Card (bottom center)                    */}

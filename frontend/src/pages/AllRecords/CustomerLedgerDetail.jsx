@@ -1,0 +1,558 @@
+import { useState, useEffect, useMemo } from "react";
+import { getCustomerHistoryApi } from "../../service/customerService";
+import {
+  ArrowLeft,
+  Printer,
+  FileDown
+} from "lucide-react";
+
+const formatINR = (val) => {
+  const num = Number(val || 0);
+  return "₹" + num.toLocaleString("en-IN", {
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0
+  });
+};
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return "—";
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  } catch {
+    return dateStr;
+  }
+};
+
+export default function CustomerLedgerDetail({ customer, onBack }) {
+  const [activeTab, setActiveTab] = useState("overview");
+  const [historyData, setHistoryData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadHistory = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getCustomerHistoryApi(customer.id);
+        if (isMounted) {
+          setHistoryData(res);
+        }
+      } catch (err) {
+        console.error("Failed to load customer history:", err);
+        if (isMounted) {
+          setError("Unable to load customer history ledger.");
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+    if (customer?.id) {
+      loadHistory();
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [customer?.id]);
+
+  const goldItems = useMemo(() => customer?.items || [], [customer?.items]);
+  const silverItems = useMemo(() => customer?.silver_items || [], [customer?.silver_items]);
+  const unsecuredItems = useMemo(() => customer?.unsecured_items || [], [customer?.unsecured_items]);
+  const allItems = useMemo(() => [...goldItems, ...silverItems, ...unsecuredItems], [goldItems, silverItems, unsecuredItems]);
+
+  const customerCategories = useMemo(() => {
+    const cats = new Set();
+    allItems.forEach((i) => {
+      if (i.label === "deleted" || !i.is_active) cats.add("Deleted");
+      else if (i.label === "old customer" || i.is_privet) cats.add("Old / Private");
+      else cats.add("Public");
+    });
+    return Array.from(cats);
+  }, [allItems]);
+
+  const metrics = useMemo(() => {
+    const totalGold = goldItems.length;
+    const totalSilver = silverItems.length;
+    const totalLoan = customer?.totals?.total_loan || 0;
+    const totalRecoverable = customer?.totals?.total_recoverable || 0;
+
+    let paymentsSum = 0;
+    let principalPaidSum = 0;
+    let interestPaidSum = 0;
+
+    if (historyData?.items) {
+      historyData.items.forEach((item) => {
+        (item.loans || []).forEach((loan) => {
+          (loan.payments || []).forEach((p) => {
+            paymentsSum += Number(p.amount || 0);
+            principalPaidSum += Number(p.principal_paid || 0);
+            interestPaidSum += Number(p.interest_paid || 0);
+          });
+        });
+      });
+    }
+
+    return {
+      totalGold,
+      totalSilver,
+      totalLoan,
+      totalRecoverable,
+      paymentsSum,
+      principalPaidSum,
+      interestPaidSum
+    };
+  }, [goldItems, silverItems, customer, historyData]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleExportCustomerCSV = () => {
+    const headers = [
+      "Customer ID",
+      "Customer Name",
+      "Mobile",
+      "Item Type",
+      "Item Name",
+      "Gross Weight (g)",
+      "Stone Weight (g)",
+      "Net Weight (g)",
+      "Purity (%)",
+      "Loan Disbursed (₹)",
+      "Pledge Date",
+      "Recoverable Amount (₹)",
+      "Locker",
+      "Category",
+      "Status"
+    ];
+
+    const rows = allItems.map((item) => {
+      const isGold = (item.item_type || "gold") === "gold";
+      const calc = item.calculations || {};
+      const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
+      const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+
+      return [
+        customer.id,
+        `"${(customer.name || "").replace(/"/g, '""')}"`,
+        `"${customer.mobile || ""}"`,
+        isGold ? "Gold" : "Silver",
+        `"${(item.item_name || "").replace(/"/g, '""')}"`,
+        Number(item.gross_weight || 0).toFixed(3),
+        Number(item.stone_weight || 0).toFixed(3),
+        netW.toFixed(3),
+        `${item.purity_percentage || 0}%`,
+        calc.loan_amount ?? item.actual_loan_amount ?? 0,
+        item.pledge_date || "",
+        calc.recoverable_amount ?? 0,
+        `"${item.locker || "Locker A"}"`,
+        item.label ? item.label.toUpperCase() : "PUBLIC",
+        isClosed ? "CLOSED" : "OPEN"
+      ];
+    });
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `customer_${customer.id}_ledger_${customer.name.replace(/\s+/g, "_")}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="customer-ledger-container">
+      {/* Top Breadcrumbs */}
+      <div className="clean-breadcrumb-row no-print">
+        <span className="breadcrumb-muted" onClick={onBack}>Home</span>
+        <span className="breadcrumb-slash">&gt;</span>
+        <span className="breadcrumb-muted" onClick={onBack}>Customer History</span>
+        <span className="breadcrumb-slash">&gt;</span>
+        <span className="breadcrumb-active">{customer.name} (ID: #{customer.id})</span>
+      </div>
+
+      {/* Top Actions */}
+      <div className="ledger-detail-top-nav no-print">
+        <button
+          type="button"
+          className="btn-header-action"
+          onClick={onBack}
+        >
+          <ArrowLeft size={15} />
+          <span>Back to Customer History</span>
+        </button>
+
+        <div className="header-right-action-buttons">
+          <button
+            type="button"
+            className="btn-header-action"
+            onClick={handleExportCustomerCSV}
+          >
+            <FileDown size={14} />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            className="btn-header-action"
+            onClick={handlePrint}
+          >
+            <Printer size={14} />
+            <span>Print Statement</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Customer Header Information Card */}
+      <header className="stat-summary-card" style={{ padding: "20px 24px", justifyContent: "space-between" }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
+            <h1 style={{ fontSize: "22px", fontWeight: "700", margin: 0, color: "var(--text-primary)" }}>{customer.name}</h1>
+            <span className="cust-id-code" style={{ fontSize: "12px", background: "var(--pill-bg)", border: "1px solid var(--pill-border)", padding: "2px 8px", borderRadius: "4px" }}>
+              ID: CUST-{String(customer.id).padStart(3, "0")}
+            </span>
+          </div>
+          <div style={{ fontSize: "13px", color: "var(--text-secondary)", display: "flex", gap: "12px" }}>
+            <span><strong>Mobile:</strong> {customer.mobile || "—"}</span>
+            <span>•</span>
+            <span><strong>Address:</strong> {customer.address || "—"}</span>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: "6px" }}>
+          {customerCategories.map((cat) => (
+            <span
+              key={cat}
+              className={`exact-category-badge ${cat === "Public"
+                ? "badge-public"
+                : cat === "Old / Private"
+                  ? "badge-private"
+                  : cat === "Deleted"
+                    ? "badge-deleted"
+                    : "badge-active"
+                }`}
+            >
+              {cat}
+            </span>
+          ))}
+        </div>
+      </header>
+
+      {/* 5-Metric Financial Ribbon */}
+      <section className="summary-cards-container" style={{ gridTemplateColumns: "repeat(5, 1fr)" }}>
+        <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
+          <div className="stat-content-wrapper">
+            <span className="stat-card-label">Gold Records</span>
+            <span className="stat-card-number">{metrics.totalGold}</span>
+          </div>
+        </div>
+        <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
+          <div className="stat-content-wrapper">
+            <span className="stat-card-label">Silver Records</span>
+            <span className="stat-card-number">{metrics.totalSilver}</span>
+          </div>
+        </div>
+        <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
+          <div className="stat-content-wrapper">
+            <span className="stat-card-label">Historical Loan</span>
+            <span className="stat-card-number">{formatINR(metrics.totalLoan)}</span>
+          </div>
+        </div>
+        <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
+          <div className="stat-content-wrapper">
+            <span className="stat-card-label">Payments Recorded</span>
+            <span className="stat-card-number">{formatINR(metrics.paymentsSum)}</span>
+          </div>
+        </div>
+        <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
+          <div className="stat-content-wrapper">
+            <span className="stat-card-label">Recoverable Amount</span>
+            <span className="stat-card-number" style={{ color: "var(--text-primary)" }}>{formatINR(metrics.totalRecoverable)}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Tabs Bar */}
+      <nav className="table-header-meta-row no-print" style={{ borderBottom: "1px solid var(--card-border)", paddingBottom: "2px" }}>
+        <div style={{ display: "flex", gap: "6px" }}>
+          <button
+            type="button"
+            className={`page-pill-number ${activeTab === "overview" ? "active" : ""}`}
+            style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
+            onClick={() => setActiveTab("overview")}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            className={`page-pill-number ${activeTab === "gold" ? "active" : ""}`}
+            style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
+            onClick={() => setActiveTab("gold")}
+          >
+            Gold History ({goldItems.length})
+          </button>
+          <button
+            type="button"
+            className={`page-pill-number ${activeTab === "silver" ? "active" : ""}`}
+            style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
+            onClick={() => setActiveTab("silver")}
+          >
+            Silver History ({silverItems.length})
+          </button>
+          {unsecuredItems.length > 0 && (
+            <button
+              type="button"
+              className={`page-pill-number ${activeTab === "unsecured" ? "active" : ""}`}
+              style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
+              onClick={() => setActiveTab("unsecured")}
+            >
+              Unsecured Loans ({unsecuredItems.length})
+            </button>
+          )}
+        </div>
+      </nav>
+
+      {/* Tab Content Display */}
+      <div className="main-table-wrapper-card" style={{ padding: "20px" }}>
+        {loading && (
+          <div className="table-loading-spinner-box">
+            <div className="financial-spinner" />
+            <span>Loading customer account records...</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="table-error-state-box">
+            <p className="font-semibold text-slate-800">{error}</p>
+          </div>
+        )}
+
+        {/* TAB 1: OVERVIEW */}
+        {!loading && activeTab === "overview" && (
+          <div>
+            <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "14px" }}>Pledged Items Summary</h3>
+            {allItems.length === 0 ? (
+              <p style={{ color: "#64748b", fontSize: "13px" }}>No items recorded for this customer.</p>
+            ) : (
+              <table className="exact-data-table">
+                <thead>
+                  <tr>
+                    <th>Metal</th>
+                    <th>Item Name</th>
+                    <th>Pledge Date</th>
+                    <th className="text-right">Net Wt</th>
+                    <th className="text-right">Loan Disbursed</th>
+                    <th className="text-right">Recoverable</th>
+                    <th>Locker</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allItems.map((item, idx) => {
+                    const isGold = (item.item_type || "gold") === "gold";
+                    const calc = item.calculations || {};
+                    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+                    const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
+
+                    return (
+                      <tr key={`ov-${idx}`}>
+                        <td>
+                          <span className={`exact-category-badge ${isGold ? "badge-private" : "badge-settled"}`}>
+                            {isGold ? "Gold" : "Silver"}
+                          </span>
+                        </td>
+                        <td className="font-medium">{item.item_name}</td>
+                        <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
+                        <td className="text-right font-mono">{netW.toFixed(3)}g</td>
+                        <td className="text-right font-mono font-medium">{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}</td>
+                        <td className="text-right font-mono font-semibold">{formatINR(calc.recoverable_amount ?? 0)}</td>
+                        <td>{item.locker || "Locker A"}</td>
+                        <td>
+                          <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
+                            {isClosed ? "Settled" : "Active"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: GOLD HISTORY */}
+        {!loading && activeTab === "gold" && (
+          <div>
+            {goldItems.length === 0 ? (
+              <p style={{ color: "#64748b", fontSize: "13px" }}>No historical gold items found.</p>
+            ) : (
+              <table className="exact-data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Item Name</th>
+                    <th className="text-right">Gross Wt</th>
+                    <th className="text-right">Net Wt</th>
+                    <th className="text-right">Purity</th>
+                    <th className="text-right">Disbursed Loan</th>
+                    <th>Pledge Date</th>
+                    <th className="text-right">Recoverable</th>
+                    <th>Locker</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {goldItems.map((item, idx) => {
+                    const calc = item.calculations || {};
+                    const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
+                    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+
+                    return (
+                      <tr key={`g-${idx}`}>
+                        <td className="text-muted font-mono">{idx + 1}</td>
+                        <td className="font-medium">{item.item_name}</td>
+                        <td className="text-right font-mono">{Number(item.gross_weight || 0).toFixed(3)}g</td>
+                        <td className="text-right font-mono font-semibold">{netW.toFixed(3)}g</td>
+                        <td className="text-right font-mono">{item.purity_percentage}%</td>
+                        <td className="text-right font-mono font-medium">{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}</td>
+                        <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
+                        <td className="text-right font-mono font-bold">{formatINR(calc.recoverable_amount ?? 0)}</td>
+                        <td>{item.locker || "Locker A"}</td>
+                        <td>
+                          <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
+                            {isClosed ? "Settled" : "Active"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: SILVER HISTORY */}
+        {!loading && activeTab === "silver" && (
+          <div>
+            {silverItems.length === 0 ? (
+              <p style={{ color: "#64748b", fontSize: "13px" }}>No historical silver items found.</p>
+            ) : (
+              <table className="exact-data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Item Name</th>
+                    <th className="text-right">Gross Wt</th>
+                    <th className="text-right">Net Wt</th>
+                    <th className="text-right">Disbursed Loan</th>
+                    <th>Pledge Date</th>
+                    <th className="text-right">Recoverable</th>
+                    <th>Locker</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {silverItems.map((item, idx) => {
+                    const calc = item.calculations || {};
+                    const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
+                    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+
+                    return (
+                      <tr key={`s-${idx}`}>
+                        <td className="text-muted font-mono">{idx + 1}</td>
+                        <td className="font-medium">{item.item_name}</td>
+                        <td className="text-right font-mono">{Number(item.gross_weight || 0).toFixed(3)}g</td>
+                        <td className="text-right font-mono font-semibold">{netW.toFixed(3)}g</td>
+                        <td className="text-right font-mono font-medium">{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}</td>
+                        <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
+                        <td className="text-right font-mono font-bold">{formatINR(calc.recoverable_amount ?? 0)}</td>
+                        <td>{item.locker || "Locker A"}</td>
+                        <td>
+                          <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
+                            {isClosed ? "Settled" : "Active"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* TAB: UNSECURED LOANS */}
+        {!loading && activeTab === "unsecured" && (
+          <div>
+            <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "14px" }}>Unsecured Loan Records</h3>
+            {unsecuredItems.length === 0 ? (
+              <p style={{ color: "#64748b", fontSize: "13px" }}>No unsecured loans found for this customer.</p>
+            ) : (
+              <table className="exact-data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Loan Ref</th>
+                    <th className="text-right">Loan Amount</th>
+                    <th className="text-right">Interest Rate</th>
+                    <th>Pledge Date</th>
+                    <th className="text-right">Recoverable Amount</th>
+                    <th className="text-center">Installments (Kishts)</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unsecuredItems.map((item, idx) => {
+                    const calc = item.calculations || {};
+                    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+
+                    return (
+                      <tr key={`u-${idx}`}>
+                        <td className="text-muted font-mono">{idx + 1}</td>
+                        <td className="font-medium font-mono">{item.item_name}</td>
+                        <td className="text-right font-mono font-medium">{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}</td>
+                        <td className="text-right font-mono">{item.monthly_interest_rate ? `${item.monthly_interest_rate}%/mo` : "—"}</td>
+                        <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
+                        <td className="text-right font-mono font-bold">{formatINR(calc.recoverable_amount ?? 0)}</td>
+                        <td className="text-center font-mono">
+                          {item.kisht_history?.length > 0 ? (
+                            <span className="exact-category-badge badge-settled">
+                              {item.kisht_history.length} Kishts Recorded
+                            </span>
+                          ) : (
+                            <span className="text-muted">None</span>
+                          )}
+                        </td>
+                        <td>
+                          <span className={`exact-category-badge ${item.is_privet ? "badge-private" : "badge-public"}`}>
+                            {item.is_privet ? "Old / Private" : "Public"}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
+                            {isClosed ? "Settled" : "Active"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}

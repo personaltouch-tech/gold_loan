@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { updateGoldItemApi, getLockersApi } from "../../service/customerService";
+import { getGoldItemPresets, getSilverItemPresets, getPurityPresets, getPurityLabel } from "../../service/presetService";
 import SplitNumber from "../../components/Common/SplitNumber";
 import {
     sanitizeItemName,
@@ -23,6 +24,22 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
     const [lockers, setLockers] = useState([]);
 
     const isSilver = item.item_type === "silver";
+
+    const [goldPresets, setGoldPresets] = useState(getGoldItemPresets());
+    const [silverPresets, setSilverPresets] = useState(getSilverItemPresets());
+    const [purityPresets, setPurityPresets] = useState(getPurityPresets());
+    const [isCustomItemName, setIsCustomItemName] = useState(false);
+    const [isCustomPurity, setIsCustomPurity] = useState(false);
+
+    useEffect(() => {
+        const handlePresetsUpdated = () => {
+            setGoldPresets(getGoldItemPresets());
+            setSilverPresets(getSilverItemPresets());
+            setPurityPresets(getPurityPresets());
+        };
+        window.addEventListener("presetsUpdated", handlePresetsUpdated);
+        return () => window.removeEventListener("presetsUpdated", handlePresetsUpdated);
+    }, []);
 
     const [form, setForm] = useState({
         item_name: item.item_name || "",
@@ -55,14 +72,17 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
     }, []);
 
     useEffect(() => {
-        if (todayGoldRate && !form.buy_gold_rate && !isSilver) {
-            setForm(prev => ({ ...prev, buy_gold_rate: todayGoldRate.toString() }));
-        }
-        if (todaySilverRate && isSilver) {
-            if (!form.buy_silver_rate || form.buy_silver_rate === "233000" || form.buy_silver_rate === "240000") {
-                setForm(prev => ({ ...prev, buy_silver_rate: todaySilverRate.toString() }));
+        setForm(prev => {
+            if (todayGoldRate && !prev.buy_gold_rate && !isSilver) {
+                return { ...prev, buy_gold_rate: todayGoldRate.toString() };
             }
-        }
+            if (todaySilverRate && isSilver) {
+                if (!prev.buy_silver_rate || prev.buy_silver_rate === "233000" || prev.buy_silver_rate === "240000") {
+                    return { ...prev, buy_silver_rate: todaySilverRate.toString() };
+                }
+            }
+            return prev;
+        });
     }, [todayGoldRate, todaySilverRate, isSilver]);
 
     const [calc, setCalc] = useState({
@@ -89,11 +109,11 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
 
         // Auto-update actual loan given if values changed
         const hasChanged =
-            parseFloat(form.gross_weight) !== parseFloat(item.gross_weight) ||
-            parseFloat(form.stone_weight) !== parseFloat(item.stone_weight) ||
-            parseFloat(form.purity_percentage) !== parseFloat(item.purity_percentage) ||
-            parseFloat(form.security_percentage) !== parseFloat(item.security_percentage) ||
-            (isSilver ? parseFloat(form.buy_silver_rate) !== parseFloat(item.buy_silver_rate) : parseFloat(form.buy_gold_rate) !== parseFloat(item.buy_gold_rate));
+            parseFloat(form.gross_weight) !== parseFloat(item?.gross_weight) ||
+            parseFloat(form.stone_weight) !== parseFloat(item?.stone_weight) ||
+            parseFloat(form.purity_percentage) !== parseFloat(item?.purity_percentage) ||
+            parseFloat(form.security_percentage) !== parseFloat(item?.security_percentage) ||
+            (isSilver ? parseFloat(form.buy_silver_rate) !== parseFloat(item?.buy_silver_rate) : parseFloat(form.buy_gold_rate) !== parseFloat(item?.buy_gold_rate));
 
         if (hasChanged) {
             setForm(prev => ({
@@ -101,7 +121,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                 actual_loan_amount: maxLoan.toFixed(3)
             }));
         }
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate]);
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate, item?.gross_weight, item?.stone_weight, item?.purity_percentage, item?.security_percentage, item?.buy_gold_rate, item?.buy_silver_rate]);
 
     const runValidation = (currentForm = form) => {
         const errs = {};
@@ -191,23 +211,69 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                 <div className="form-group form-group-full">
                     <div className="form-label-wrapper">
                         <label className="form-label">Item Name</label>
-                        <span className="form-field-hint">String only (letters and spaces)</span>
+                        <button
+                            type="button"
+                            className="preset-mode-toggle-link"
+                            onClick={() => setIsCustomItemName(prev => !prev)}
+                        >
+                            {isCustomItemName ? "📋 Select List ▾" : "✍️ Type Custom"}
+                        </button>
                     </div>
-                    <input
-                        type="text"
-                        required
-                        placeholder="e.g. Ring, Necklace"
-                        className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
-                        value={form.item_name}
-                        onChange={e => {
-                            const clean = sanitizeItemName(e.target.value);
-                            setForm(prev => ({ ...prev, item_name: clean }));
-                            if (submitted) {
-                                const err = validateItemName(clean);
-                                setErrors(prev => ({ ...prev, item_name: err }));
-                            }
-                        }}
-                    />
+
+                    {!isCustomItemName ? (
+                        <select
+                            className={`form-input form-select ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                            value={(isSilver ? silverPresets : goldPresets).includes(form.item_name) ? form.item_name : (form.item_name ? "__custom__" : "")}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === "__custom__") {
+                                    setIsCustomItemName(true);
+                                } else {
+                                    const clean = sanitizeItemName(val);
+                                    setForm(prev => ({ ...prev, item_name: clean }));
+                                    if (submitted) {
+                                        const err = validateItemName(clean);
+                                        setErrors(prev => ({ ...prev, item_name: err }));
+                                    }
+                                }
+                            }}
+                        >
+                            <option value="">-- Select {isSilver ? "Silver" : "Gold"} Item --</option>
+                            {(isSilver ? silverPresets : goldPresets).map(preset => (
+                                <option key={preset} value={preset}>
+                                    {preset}
+                                </option>
+                            ))}
+                            <option value="__custom__">✍️ + Other (Type custom item)...</option>
+                        </select>
+                    ) : (
+                        <div className="custom-input-wrap">
+                            <input
+                                type="text"
+                                autoFocus
+                                maxLength={30}
+                                placeholder={isSilver ? "e.g. Silver Ring, Bracelet..." : "e.g. Ring, Chain..."}
+                                className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                                value={form.item_name}
+                                onChange={e => {
+                                    const clean = sanitizeItemName(e.target.value);
+                                    setForm(prev => ({ ...prev, item_name: clean }));
+                                    if (submitted) {
+                                        const err = validateItemName(clean);
+                                        setErrors(prev => ({ ...prev, item_name: err }));
+                                    }
+                                }}
+                            />
+                            <button
+                                type="button"
+                                className="btn-input-switch"
+                                onClick={() => setIsCustomItemName(false)}
+                                title="Switch back to dropdown list"
+                            >
+                                ▾
+                            </button>
+                        </div>
+                    )}
                     {submitted && errors.item_name && (
                         <span className="form-error-text">⚠️ {errors.item_name}</span>
                     )}
@@ -258,23 +324,79 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                         )}
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Purity (%)</label>
-                        <input
-                            type="text"
-                            inputMode="decimal"
-                            required
-                            placeholder="e.g. 75.0"
-                            className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
-                            value={form.purity_percentage}
-                            onChange={e => {
-                                const clean = sanitizeDecimal(e.target.value, 2);
-                                setForm(prev => ({ ...prev, purity_percentage: clean }));
-                                if (submitted) {
-                                    const err = validatePurity(clean);
-                                    setErrors(prev => ({ ...prev, purity_percentage: err }));
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Purity (%)</label>
+                            <button
+                                type="button"
+                                className="preset-mode-toggle-link"
+                                onClick={() => setIsCustomPurity(prev => !prev)}
+                            >
+                                {isCustomPurity ? "📋 Select % ▾" : "✍️ Custom %"}
+                            </button>
+                        </div>
+
+                        {!isCustomPurity ? (
+                            <select
+                                className={`form-input form-select ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
+                                value={
+                                    purityPresets.find(p => parseFloat(p) === parseFloat(form.purity_percentage))
+                                        ? purityPresets.find(p => parseFloat(p) === parseFloat(form.purity_percentage))
+                                        : (form.purity_percentage ? "__custom__" : "")
                                 }
-                            }}
-                        />
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (val === "__custom__") {
+                                        setIsCustomPurity(true);
+                                    } else {
+                                        const clean = sanitizeDecimal(val, 2);
+                                        setForm(prev => ({ ...prev, purity_percentage: clean }));
+                                        if (submitted) {
+                                            const err = validatePurity(clean);
+                                            setErrors(prev => ({ ...prev, purity_percentage: err }));
+                                        }
+                                    }
+                                }}
+                            >
+                                <option value="">-- Select Purity % --</option>
+                                {purityPresets.map(p => {
+                                    const label = getPurityLabel(p);
+                                    return (
+                                        <option key={p} value={p}>
+                                            {p}% {label}
+                                        </option>
+                                    );
+                                })}
+                                <option value="__custom__">✍️ + Custom Purity %...</option>
+                            </select>
+                        ) : (
+                            <div className="custom-input-wrap">
+                                <input
+                                    type="text"
+                                    autoFocus
+                                    inputMode="decimal"
+                                    maxLength={5}
+                                    placeholder="e.g. 75.0"
+                                    className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
+                                    value={form.purity_percentage}
+                                    onChange={e => {
+                                        const clean = sanitizeDecimal(e.target.value, 2);
+                                        setForm(prev => ({ ...prev, purity_percentage: clean }));
+                                        if (submitted) {
+                                            const err = validatePurity(clean);
+                                            setErrors(prev => ({ ...prev, purity_percentage: err }));
+                                        }
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    className="btn-input-switch"
+                                    onClick={() => setIsCustomPurity(false)}
+                                    title="Switch back to dropdown list"
+                                >
+                                    ▾
+                                </button>
+                            </div>
+                        )}
                         {submitted && errors.purity_percentage && (
                             <span className="form-error-text">⚠️ {errors.purity_percentage}</span>
                         )}

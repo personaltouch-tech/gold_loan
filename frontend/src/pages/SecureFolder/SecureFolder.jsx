@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -69,7 +69,7 @@ export default function SecureFolder() {
     }));
   };
 
-  const fetchPrivetDashboardData = async (forceRefresh = false) => {
+  const fetchPrivetDashboardData = useCallback(async (forceRefresh = false) => {
     try {
       const res = await getPrivetDashboardDataApi(simulationDate, forceRefresh);
       setData(res);
@@ -78,13 +78,13 @@ export default function SecureFolder() {
     } catch (err) {
       console.error("Failed to fetch private dashboard data:", err);
     }
-  };
+  }, [simulationDate]);
 
   useEffect(() => {
     if (isUnlocked && !isDummyMode) {
       fetchPrivetDashboardData();
     }
-  }, [isUnlocked, isDummyMode, simulationDate]);
+  }, [isUnlocked, isDummyMode, fetchPrivetDashboardData]);
 
   const handleVerifyOldCustomer = async (e) => {
     e.preventDefault();
@@ -141,7 +141,7 @@ export default function SecureFolder() {
   };
 
   const summary = data?.summary || {};
-  const customers = data?.customers || [];
+  const customers = useMemo(() => data?.customers || [], [data?.customers]);
 
   // Filter Logic (Memoized for high performance with large datasets)
   const filteredCustomers = useMemo(() => {
@@ -442,7 +442,7 @@ export default function SecureFolder() {
                           {t("dashboard.totalLoanLabel")}: <strong>₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
                         </span>
                         <span className="collapsed-total-item">
-                          {t("dashboard.recoverableLabel")}: <strong>₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                          {t("dashboard.recoverableLabel")}: <strong className="recoverable-text-red"><span className="recoverable-dot">●</span> ₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
                         </span>
                       </div>
                     )}
@@ -543,8 +543,8 @@ export default function SecureFolder() {
                                   {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(3)}g)`}
                                   {` (${item.purity_percentage}%)`}
                                 </td>
-                                <td className="gold-value-cell">
-                                  ₹{pledgeValue.toLocaleString("en-IN")}
+                                <td className="gold-value-cell pledge-value-cell">
+                                  <span className="pledge-amount-val">₹{pledgeValue.toLocaleString("en-IN")}</span>
                                   <br />
                                   <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
                                     (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
@@ -575,9 +575,21 @@ export default function SecureFolder() {
                                     (₹{(item.calculations?.monthly_interest || 0).toLocaleString("en-IN")}/mo)
                                   </span>
                                 </td>
-                                <td className="recoverable-cell">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</td>
-                                <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "var(--text-gold)" }}>
-                                  ₹{currentValue.toLocaleString("en-IN")}
+                                <td className="recoverable-cell">
+                                  {isClosed ? (
+                                    <span className="recoverable-amount-wrap settled">
+                                      <span className="recoverable-dot">✓</span>
+                                      <span className="recoverable-amount-val">₹0.00</span>
+                                    </span>
+                                  ) : (
+                                    <span className="recoverable-amount-wrap">
+                                      <span className="recoverable-dot">●</span>
+                                      <span className="recoverable-amount-val">₹{item.calculations.recoverable_amount.toLocaleString("en-IN")}</span>
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="gold-value-cell today-value-cell">
+                                  <span className={`today-amount-val ${isSilver ? "silver" : "gold"}`}>₹{currentValue.toLocaleString("en-IN")}</span>
                                   <br />
                                   <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
                                     (@ ₹{Number(todayRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
@@ -653,7 +665,7 @@ export default function SecureFolder() {
                       </div>
                       <div className="summary-metric-group">
                         <span className="summary-metric-label">FINAL TOTAL RECOVERABLE:</span>
-                        <strong className="summary-metric-value highlight-green">₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                        <strong className="summary-metric-value highlight-red"><span className="recoverable-dot">●</span> ₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
                       </div>
                     </div>
                   </>

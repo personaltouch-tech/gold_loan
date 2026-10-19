@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import {
     getLoanStackApi,
@@ -39,7 +39,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
     // Active sub-tab: 'view' | 'add' | 'pay' | 'edit'
     const [activeTab, setActiveTab] = useState("view");
 
-    const fetchLoanStack = async () => {
+    const fetchLoanStack = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
@@ -75,11 +75,11 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
         } finally {
             setLoading(false);
         }
-    };
+    }, [isDummyMode, item, simulationDate]);
 
     useEffect(() => {
         fetchLoanStack();
-    }, [item, simulationDate]);
+    }, [fetchLoanStack]);
 
     // Make sure dates update if simulationDate changes
     useEffect(() => {
