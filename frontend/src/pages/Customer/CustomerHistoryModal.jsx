@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { getCustomerHistoryApi } from "../../service/customerService";
+import goldSymbolImg from "../../assets/gold_symbol.png";
+import silverSymbolImg from "../../assets/silver_symbol.png";
 import "./CustomerHistoryModal.css";
 
 export default function CustomerHistoryModal({ customer, onClose }) {
@@ -216,12 +218,25 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                             {itemsList.length > 0 && (
                                 <div className="ch-items-bar">
                                     <span className="ch-items-title">Pledged Items:</span>
-                                    {itemsList.map((item, idx) => (
-                                        <span key={idx} className="ch-item-chip">
-                                            {item.name} ({item.type === "silver" ? "Silver" : "Gold"}) - Loan: ₹{fmt(item.loanAmount)}
-                                            {item.isClosed ? " - Paid" : " - Active"}
-                                        </span>
-                                    ))}
+                                    {itemsList.map((item, idx) => {
+                                        const isSilver = item.type === "silver";
+                                        const metalSymbol = isSilver ? silverSymbolImg : goldSymbolImg;
+                                        return (
+                                            <span key={idx} className={`ch-item-chip ${isSilver ? "silver-chip" : "gold-chip"}`}>
+                                                <img 
+                                                    src={metalSymbol} 
+                                                    alt={isSilver ? "Silver" : "Gold"} 
+                                                    className="ch-item-metal-icon" 
+                                                />
+                                                <strong className="ch-item-name">{item.name}</strong>
+                                                <span className="ch-item-type-label">({isSilver ? "Silver" : "Gold"})</span>
+                                                <span className="ch-item-loan-val"> - Loan: ₹{fmt(item.loanAmount)}</span>
+                                                <span className={`ch-chip-status ${item.isClosed ? "closed" : "active"}`}>
+                                                    {item.isClosed ? " • Paid" : " • Active"}
+                                                </span>
+                                            </span>
+                                        );
+                                    })}
                                 </div>
                             )}
 
@@ -250,7 +265,20 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                                                 <tr key={p.id || idx}>
                                                     <td className="ch-td-num">{idx + 1}</td>
                                                     <td className="ch-td-date">{p.date}</td>
-                                                    <td className="ch-td-item">{p.itemName}</td>
+                                                    <td className="ch-td-item">
+                                                        <div className="ch-table-item-cell">
+                                                            <img 
+                                                                src={p.itemType === "silver" ? silverSymbolImg : goldSymbolImg} 
+                                                                alt={p.itemType === "silver" ? "Silver" : "Gold"} 
+                                                                className="ch-td-metal-icon" 
+                                                                title={p.itemType === "silver" ? "Silver Loan Item" : "Gold Loan Item"}
+                                                            />
+                                                            <span>{p.itemName}</span>
+                                                            <span className={`ch-metal-pill ${p.itemType === "silver" ? "silver" : "gold"}`}>
+                                                                {p.itemType === "silver" ? "Silver" : "Gold"}
+                                                            </span>
+                                                        </div>
+                                                    </td>
                                                     <td className="align-right ch-td-interest">₹{fmt(p.interestPaid)}</td>
                                                     <td className="align-right ch-td-principal">₹{fmt(p.principalPaid)}</td>
                                                     <td className="align-right ch-td-total">₹{fmt(p.amount)}</td>

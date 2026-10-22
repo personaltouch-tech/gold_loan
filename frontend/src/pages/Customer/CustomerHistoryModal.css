@@ -299,18 +299,113 @@
 }
 
 .ch-item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: rgba(212, 175, 55, 0.1);
   color: #d4af37;
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
   font-weight: 500;
-  border: 1px solid rgba(212, 175, 55, 0.2);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  font-size: 0.8rem;
+  transition: transform 0.15s ease;
 }
 
-[data-theme="light"] .ch-item-chip {
+.ch-item-chip:hover {
+  transform: translateY(-1px);
+}
+
+.ch-item-chip.gold-chip {
+  background: rgba(212, 175, 55, 0.12);
+  color: #e6c666;
+  border-color: rgba(212, 175, 55, 0.35);
+  box-shadow: 0 1px 4px rgba(212, 175, 55, 0.1);
+}
+
+.ch-item-chip.silver-chip {
+  background: rgba(203, 213, 225, 0.1);
+  color: #cbd5e1;
+  border-color: rgba(203, 213, 225, 0.3);
+  box-shadow: 0 1px 4px rgba(203, 213, 225, 0.1);
+}
+
+[data-theme="light"] .ch-item-chip.gold-chip {
   background: #fef3c7;
   color: #92400e;
   border-color: #fde68a;
+}
+
+[data-theme="light"] .ch-item-chip.silver-chip {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.ch-item-metal-icon {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ch-chip-status.closed {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.ch-chip-status.active {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.ch-table-item-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ch-td-metal-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.ch-metal-pill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ch-metal-pill.gold {
+  background: rgba(212, 175, 55, 0.15);
+  color: #e6c666;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.ch-metal-pill.silver {
+  background: rgba(203, 213, 225, 0.15);
+  color: #cbd5e1;
+  border: 1px solid rgba(203, 213, 225, 0.3);
+}
+
+[data-theme="light"] .ch-metal-pill.gold {
+  background: #fef3c7;
+  color: #854d0e;
+  border-color: #fde68a;
+}
+
+[data-theme="light"] .ch-metal-pill.silver {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
 }
 
 /* Table */

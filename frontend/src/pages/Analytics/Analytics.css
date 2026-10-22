@@ -10,6 +10,17 @@
   --analytics-text-muted: #7ca196;
   --analytics-gold-primary: #c5a028;
   --analytics-border-gold: rgba(197, 160, 40, 0.2);
+
+  --risk-bg-main: #080f0d;
+  --risk-bg-panel: #0d1715;
+  --risk-bg-card: #12211e;
+  --risk-text-white: #f3f6f5;
+  --risk-text-muted: #7ca196;
+  --risk-text-dim: #527168;
+  --risk-gold-primary: #c5a028;
+  --risk-gold-light: #e6c666;
+  --risk-border-gold: rgba(197, 160, 40, 0.2);
+  --risk-silver-primary: #9ca3af;
 }
 
 [data-theme="light"] {
@@ -19,6 +30,17 @@
   --analytics-text-muted: #475569;
   --analytics-gold-primary: #b8860b;
   --analytics-border-gold: rgba(184, 134, 11, 0.25);
+
+  --risk-bg-main: #f4f6f8;
+  --risk-bg-panel: #ffffff;
+  --risk-bg-card: #ffffff;
+  --risk-text-white: #0f172a;
+  --risk-text-muted: #475569;
+  --risk-text-dim: #64748b;
+  --risk-gold-primary: #b8860b;
+  --risk-gold-light: #854d0e;
+  --risk-border-gold: rgba(184, 134, 11, 0.25);
+  --risk-silver-primary: #64748b;
 }
 
 .analytics-page-root {

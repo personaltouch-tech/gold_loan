@@ -66,7 +66,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
     return (
         <div className="pay-kisht-modal">
             <h2 className="unsecured-modal-title">
-                {paymentType === "principal" ? "💰 Pay Loan Amount (Principal)" : "💳 Pay Kisht (Interest)"}
+                {paymentType === "principal" ? "Pay Loan Amount (Principal)" : "Pay Kisht (Interest)"}
             </h2>
             <p className="unsecured-modal-subtitle">
                 Loan #{loan.id} &bull; <strong>{customer?.name}</strong>
@@ -82,7 +82,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         setError("");
                     }}
                 >
-                    💳 Pay Kisht (Interest Only)
+                    Pay Kisht (Interest Only)
                 </button>
                 <button
                     type="button"
@@ -92,7 +92,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         setError("");
                     }}
                 >
-                    💰 Pay Principal (Reduce Loan)
+                    Pay Principal (Reduce Loan)
                 </button>
             </div>
 
@@ -154,8 +154,8 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                     />
                     <small style={{ color: "var(--text-muted)", fontSize: "0.75rem", marginTop: "4px" }}>
                         {paymentType === "principal"
-                            ? "ℹ️ This amount will reduce the principal loan amount directly and recalculate future interest on remaining balance."
-                            : "ℹ️ This amount pays interest dues without affecting the principal loan amount."}
+                            ? "This amount will reduce the principal loan amount directly and recalculate future interest on remaining balance."
+                            : " This amount pays interest dues without affecting the principal loan amount."}
                     </small>
                 </div>
 

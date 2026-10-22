@@ -3,6 +3,42 @@
    Clean Professional Rectangle Cards | Consistent Project Design
    ========================================================= */
 
+:root {
+  --risk-bg-main: #080f0d;
+  --risk-bg-panel: #0d1715;
+  --risk-bg-card: #12211e;
+  --risk-bg-row-hover: #182d29;
+  --risk-bg-header: #0e1a17;
+  --risk-gold-primary: #c5a028;
+  --risk-gold-light: #e6c666;
+  --risk-gold-dark: #8e6c10;
+  --risk-border-gold: rgba(197, 160, 40, 0.2);
+  --risk-border-gold-active: rgba(197, 160, 40, 0.5);
+  --risk-silver-primary: #9ca3af;
+  --risk-silver-light: #cbd5e1;
+  --risk-text-white: #f3f6f5;
+  --risk-text-muted: #7ca196;
+  --risk-text-dim: #527168;
+}
+
+[data-theme="light"] {
+  --risk-bg-main: #f4f6f8;
+  --risk-bg-panel: #ffffff;
+  --risk-bg-card: #ffffff;
+  --risk-bg-row-hover: #f1f5f9;
+  --risk-bg-header: #ffffff;
+  --risk-gold-primary: #b8860b;
+  --risk-gold-light: #854d0e;
+  --risk-gold-dark: #8b6508;
+  --risk-border-gold: rgba(184, 134, 11, 0.25);
+  --risk-border-gold-active: rgba(184, 134, 11, 0.6);
+  --risk-silver-primary: #64748b;
+  --risk-silver-light: #475569;
+  --risk-text-white: #0f172a;
+  --risk-text-muted: #475569;
+  --risk-text-dim: #64748b;
+}
+
 .investment-analytics-component {
   display: flex;
   flex-direction: column;
@@ -619,4 +655,247 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+/* =========================================================
+   LIGHT THEME OVERRIDES FOR INVESTMENT ANALYTICS
+   ========================================================= */
+[data-theme="light"] .analytics-comp-header {
+  border-bottom-color: rgba(184, 134, 11, 0.2);
+}
+
+[data-theme="light"] .analytics-comp-title {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .analytics-comp-desc {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .year-toggle-switch {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .year-toggle-btn {
+  color: #475569;
+}
+
+[data-theme="light"] .year-toggle-btn.active-year {
+  background: #ffffff;
+  color: #854d0e;
+  border-color: #fde68a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .year-toggle-btn:hover:not(.active-year) {
+  color: #0f172a;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .metal-toggle-switch {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .metal-toggle-btn {
+  color: #475569;
+}
+
+[data-theme="light"] .metal-toggle-btn.active-gold {
+  background: #d97706;
+  color: #ffffff;
+}
+
+[data-theme="light"] .metal-toggle-btn.active-silver {
+  background: #64748b;
+  color: #ffffff;
+}
+
+[data-theme="light"] .metal-toggle-btn.active-combined {
+  background: #ffffff;
+  color: #854d0e;
+  border-color: #f59e0b;
+}
+
+[data-theme="light"] .metal-toggle-btn:hover:not(.active-gold):not(.active-silver):not(.active-combined) {
+  color: #0f172a;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .analytics-stat-card {
+  background: #ffffff;
+  border-color: rgba(184, 134, 11, 0.22);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .analytics-stat-card:hover {
+  border-color: rgba(184, 134, 11, 0.5);
+  box-shadow: 0 4px 14px rgba(184, 134, 11, 0.12);
+}
+
+[data-theme="light"] .stat-card-label {
+  color: #64748b;
+}
+
+[data-theme="light"] .stat-card-value {
+  color: #0f172a;
+}
+
+[data-theme="light"] .stat-card-sub {
+  color: #64748b;
+}
+
+[data-theme="light"] .chart-wrapper-card {
+  background: #ffffff;
+  border-color: rgba(184, 134, 11, 0.22);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .chart-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .chart-subtitle,
+[data-theme="light"] .chart-legend {
+  color: #475569;
+}
+
+[data-theme="light"] .bars-flex-track {
+  border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .bar-track-vertical {
+  background: #f1f5f9;
+}
+
+[data-theme="light"] .bar-val-label {
+  color: #0f172a;
+}
+
+[data-theme="light"] .bar-month-label {
+  color: #475569;
+}
+
+[data-theme="light"] .pillar-count-badge {
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.85);
+}
+
+[data-theme="light"] .pillar-tooltip {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: rgba(184, 134, 11, 0.4);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .pillar-tooltip .tooltip-month {
+  color: #fbbf24;
+}
+
+[data-theme="light"] .pillar-tooltip .tooltip-subtext {
+  color: #94a3b8;
+}
+
+[data-theme="light"] .month-detail-calc-box {
+  background: #ffffff;
+  border-color: rgba(184, 134, 11, 0.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .month-calc-header {
+  border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .month-calc-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .month-loan-pill {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .toggle-items-btn {
+  background: #fef3c7;
+  color: #854d0e;
+  border-color: #fde68a;
+}
+
+[data-theme="light"] .toggle-items-btn:hover {
+  background: #fde68a;
+}
+
+[data-theme="light"] .close-month-btn {
+  color: #64748b;
+}
+
+[data-theme="light"] .close-month-btn:hover {
+  color: #0f172a;
+}
+
+[data-theme="light"] .calc-item {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .calc-item span {
+  color: #64748b;
+}
+
+[data-theme="light"] .calc-item strong {
+  color: #0f172a;
+}
+
+[data-theme="light"] .calc-item-sub {
+  color: #64748b;
+}
+
+[data-theme="light"] .month-items-table-wrapper {
+  border-color: #e2e8f0;
+  background: #ffffff;
+}
+
+[data-theme="light"] .month-items-table th {
+  background: #f8fafc;
+  color: #475569;
+  border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .month-items-table td {
+  color: #0f172a;
+  border-bottom-color: #f1f5f9;
+}
+
+[data-theme="light"] .month-items-table tr:hover td {
+  background: #f8fafc;
+}
+
+[data-theme="light"] .table-cust-mobile {
+  color: #64748b;
+}
+
+[data-theme="light"] .badge-asset {
+  background: #fef3c7;
+  color: #854d0e;
+  border-color: #fde68a;
+}
+
+[data-theme="light"] .master-sketch-box {
+  background: #ffffff;
+  border-color: rgba(184, 134, 11, 0.22);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .sketch-label {
+  color: #64748b;
+}
+
+[data-theme="light"] .sketch-value {
+  color: #0f172a;
+}
+
+[data-theme="light"] .sketch-sub {
+  color: #64748b;
 }

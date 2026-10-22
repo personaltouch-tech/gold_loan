@@ -63,7 +63,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
     return (
         <div className="add-unsecured-modal">
             <h2 className="unsecured-modal-title">
-                ✏️ Edit Unsecured Loan #{loan.id}
+                Edit Unsecured Loan #{loan.id}
             </h2>
 
             {error && (
