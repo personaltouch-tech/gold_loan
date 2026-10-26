@@ -35,6 +35,31 @@ const formatINR = (val) => {
     });
 };
 
+const MetricValue = ({ value, prefix = "", className = "", style = {} }) => {
+    const fullText = prefix ? `${prefix}${value}` : String(value ?? "");
+    const len = fullText.length;
+    let autoFontSize = "2.1rem";
+    if (len >= 16) {
+        autoFontSize = "1.2rem";
+    } else if (len >= 14) {
+        autoFontSize = "1.35rem";
+    } else if (len >= 11) {
+        autoFontSize = "1.6rem";
+    } else if (len >= 9) {
+        autoFontSize = "1.85rem";
+    }
+
+    return (
+        <p
+            className={`metric-value ${className}`}
+            style={{ fontSize: autoFontSize, ...style }}
+            title={fullText}
+        >
+            {fullText}
+        </p>
+    );
+};
+
 export default function Dashboard() {
     const { todayGoldRate, simulationDate } = useAuth();
     const { t } = useTranslation();
@@ -247,27 +272,35 @@ export default function Dashboard() {
             <section className="metric-grid">
                 <div className="metric-card gold-border">
                     <p className="metric-label">{t("dashboard.goldRateCard")}</p>
-                    <p className="metric-value text-gold">₹{formatINR(todayGoldRate || summary.today_gold_rate)}</p>
+                    <MetricValue prefix="₹" value={formatINR(todayGoldRate || summary.today_gold_rate)} className="text-gold" />
                 </div>
                 <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
                     <p className="metric-label">{t("dashboard.silverRateCard")}</p>
-                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{formatINR(summary.today_silver_rate || 2330)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.today_silver_rate || 2330)} style={{ color: "#636363ff" }} />
                 </div>
                 <div className="metric-card blue-border">
                     <p className="metric-label">{t("dashboard.activeLoans")}</p>
-                    <p className="metric-value">{summary.total_active_loans || 0}</p>
+                    <MetricValue value={summary.total_active_loans || 0} />
                 </div>
                 <div className="metric-card indigo-border">
                     <p className="metric-label">{t("dashboard.totalLoan")}</p>
-                    <p className="metric-value">₹{formatINR(summary.total_loan_amount || 0)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_loan_amount || 0)} />
+                </div>
+                <div className="metric-card gold-border">
+                    <p className="metric-label">{t("dashboard.pledgeGoldValue")}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_pledge_gold_value || 0)} className="text-gold" />
                 </div>
                 <div className="metric-card green-border">
                     <p className="metric-label">{t("dashboard.goldValue")}</p>
-                    <p className="metric-value">₹{formatINR(summary.total_current_gold_value || 0)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_current_gold_value || 0)} />
+                </div>
+                <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
+                    <p className="metric-label">{t("dashboard.pledgeSilverValue")}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_pledge_silver_value || 0)} style={{ color: "#636363ff" }} />
                 </div>
                 <div className="metric-card gray-border" style={{ borderColor: "#9ca3af" }}>
                     <p className="metric-label">{t("dashboard.silverValue")}</p>
-                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{formatINR(summary.total_current_silver_value || 0)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_current_silver_value || 0)} style={{ color: "#636363ff" }} />
                 </div>
             </section>
 
