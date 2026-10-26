@@ -25,8 +25,8 @@ class createUnseacuredLoan(BaseModel):
         if not v or not v.strip():
             raise ValueError("Customer name is required.")
         cleaned = v.strip()
-        if not re.match(r"^[a-zA-Z\s]+$", cleaned):
-            raise ValueError("Customer name must only contain letters and spaces (no numbers or symbols like ` ' . ;).")
+        if not re.match(r"^[a-zA-Z\s.'-]+$", cleaned):
+            raise ValueError("Customer name must contain valid name characters (letters, spaces, dots, hyphens).")
         if len(cleaned) < 2:
             raise ValueError("Customer name must be at least 2 characters long.")
         if len(cleaned) > 80:

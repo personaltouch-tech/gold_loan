@@ -25,13 +25,10 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             setError("Please enter a valid amount greater than 0.");
             return;
         }
-        if (paymentType === "principal" && loan.total_interest !== 0) {
-            setError("Please pay all the interest first.");
-            return;
-        }
-        const maxAllowed = paymentType === "principal" ? (loan.loan_amount || 0) : currentPending;
+        const remainingPrincipal = loan?.calculation_amount ?? loan?.loan_amount ?? 0;
+        const maxAllowed = paymentType === "principal" ? remainingPrincipal : currentPending;
         if (numAmount > maxAllowed + 0.01) {
-            const limitLabel = paymentType === "principal" ? "total principal loan amount" : "remaining pending amount";
+            const limitLabel = paymentType === "principal" ? "remaining principal balance" : "remaining pending amount";
             setError(`Payment amount cannot exceed ${limitLabel} (₹${Math.round(maxAllowed).toLocaleString("en-IN")}).`);
             return;
         }
@@ -105,9 +102,9 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             {/* Metrics Breakdown Grid */}
             <div className="unsecured-metrics-grid">
                 <div className="unsecured-metric-box">
-                    <span className="unsecured-metric-label">Principal Loan Amount</span>
+                    <span className="unsecured-metric-label">Remaining Principal</span>
                     <strong className="unsecured-metric-value" style={{ color: "#ef4444" }}>
-                        ₹{Math.round(loan.loan_amount || 0).toLocaleString("en-IN")}
+                        ₹{Math.round(loan?.calculation_amount ?? loan?.loan_amount ?? 0).toLocaleString("en-IN")}
                     </strong>
                 </div>
 
@@ -141,7 +138,6 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                     <input
                         type="text"
                         inputMode="decimal"
-                        max={paymentType === "interest" ? `${loan.total_interest}` : `${loan.loan_amount}`}
                         placeholder={paymentType === "principal" ? "Enter principal amount to reduce" : "Enter interest amount to pay"}
                         value={amount}
                         onChange={(e) => {

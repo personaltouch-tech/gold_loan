@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
 import { createUnsecuredLoanApi } from "../../service/unsecuredLoanService";
 import {
     sanitizeCustomerName,
@@ -12,7 +13,8 @@ import {
 } from "../../utils/validation";
 
 export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
-    const todayStr = new Date().toISOString().split("T")[0];
+    const { simulationDate } = useAuth();
+    const todayStr = simulationDate || new Date().toISOString().split("T")[0];
 
     const [formData, setFormData] = useState({
         customer_name: "",
