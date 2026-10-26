@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { verifySecurityApi } from "../../service/securityApi";
 import "./SecurityPopup.css";
 
@@ -16,37 +16,10 @@ export default function SecurityPopup({
   const [checkingProtection, setCheckingProtection] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!isOpen || !action) {
-      return;
-    }
-
-    setPassword("");
-    setShowPassword(false);
-    setError("");
-    checkProtection();
-  }, [isOpen, action]);
-
-  const checkProtection = async () => {
+  const checkProtection = useCallback(async () => {
     try {
       setCheckingProtection(true);
       setError("");
-
-      /*
-       * We intentionally send an empty password first.
-       *
-       * Backend behavior:
-       *
-       * Protection OFF:
-       *   -> verified = true
-       *
-       * Protection ON:
-       *   -> password required
-       *   -> backend rejects empty password
-       *
-       * Therefore we can decide whether to show
-       * the popup or directly continue.
-       */
 
       const response = await verifySecurityApi(
         action,
@@ -58,9 +31,7 @@ export default function SecurityPopup({
         onSuccess();
         return;
       }
-
     } catch (err) {
-
       // 401 here means protection is ON so show password popup
       if (err.response?.status === 401) {
         setError("");
@@ -76,12 +47,23 @@ export default function SecurityPopup({
 
       setError(
         err.response?.data?.detail ||
-        "Unable to check security settings."
+          "Failed to verify security configuration."
       );
     } finally {
       setCheckingProtection(false);
     }
-  };
+  }, [action, onSuccess]);
+
+  useEffect(() => {
+    if (!isOpen || !action) {
+      return;
+    }
+
+    setPassword("");
+    setShowPassword(false);
+    setError("");
+    checkProtection();
+  }, [isOpen, action, checkProtection]);
 
   const handleVerify = async () => {
 

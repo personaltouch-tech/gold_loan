@@ -357,3 +357,126 @@
 [data-theme="light"] .form-field-hint {
   color: #64748b !important;
 }
+
+/* Quick-select Preset Dropdown & Mode Toggle */
+.preset-mode-toggle-link {
+  background: none;
+  border: none;
+  color: #d4af37;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: all 0.15s ease;
+}
+
+.preset-mode-toggle-link:hover {
+  color: #fef08a;
+}
+
+[data-theme="light"] .preset-mode-toggle-link {
+  color: #b8860b;
+}
+
+[data-theme="light"] .preset-mode-toggle-link:hover {
+  color: #854d0e;
+}
+
+.custom-input-wrap {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+.custom-input-wrap .form-input {
+  flex: 1;
+}
+
+.btn-input-switch {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--cust-border-subtle);
+  border-radius: 6px;
+  color: var(--cust-text-bright);
+  padding: 0 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.btn-input-switch:hover {
+  background: rgba(212, 175, 55, 0.2);
+  border-color: #d4af37;
+  color: #fef08a;
+}
+
+[data-theme="light"] .btn-input-switch {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+[data-theme="light"] .btn-input-switch:hover {
+  background: #fef9c3;
+  color: #854d0e;
+  border-color: #eab308;
+}
+
+/* Quick-select Preset Chips */
+.preset-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  max-height: 60px;
+  overflow-y: auto;
+}
+
+.preset-pill-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cust-text-bright);
+  border: 1px solid var(--cust-border-subtle);
+  border-radius: 12px;
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.2;
+}
+
+.preset-pill-btn:hover {
+  background: rgba(212, 175, 55, 0.18);
+  border-color: #d4af37;
+  color: #fef08a;
+}
+
+.preset-pill-btn.active {
+  background: #d4af37;
+  color: #0b1411;
+  border-color: #fef08a;
+  box-shadow: 0 1px 4px rgba(212, 175, 55, 0.35);
+}
+
+[data-theme="light"] .preset-pill-btn {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .preset-pill-btn:hover {
+  background: #fef9c3;
+  color: #854d0e;
+  border-color: #eab308;
+}
+
+[data-theme="light"] .preset-pill-btn.active {
+  background: #b8860b;
+  color: #ffffff;
+  border-color: #92400e;
+  box-shadow: 0 2px 6px rgba(184, 134, 11, 0.25);
+}

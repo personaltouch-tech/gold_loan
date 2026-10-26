@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import { getAnalyticsHistoryApi } from "../../service/customerService";
@@ -8,21 +7,15 @@ import InvestmentAnalyticsGraph from "../../components/InvestmentAnalytics/Inves
 import "./Analytics.css";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
-
-
-
-
 export default function Analytics() {
   const { todayGoldRate, simulationDate } = useAuth();
   const [isUnlocked, setIsUnlocked] = useState(false);
-
-  const { t } = useTranslation();
 
   const [data, setData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(0); // 0 = all years
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async (yearVal = selectedYear) => {
+  const fetchData = useCallback(async (yearVal = selectedYear) => {
     try {
       setLoading(true);
       const res = await getAnalyticsHistoryApi(simulationDate, yearVal);
@@ -32,13 +25,13 @@ export default function Analytics() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [simulationDate, selectedYear]);
 
   useEffect(() => {
     if (isUnlocked) {
       fetchData(selectedYear);
     }
-  }, [simulationDate, selectedYear, isUnlocked]);
+  }, [isUnlocked, fetchData, selectedYear]);
 
   const handleYearChange = (year) => {
     setSelectedYear(year);
@@ -84,4 +77,3 @@ export default function Analytics() {
     </div>
   );
 }
-

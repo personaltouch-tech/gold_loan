@@ -709,3 +709,76 @@
     max-width: 100%;
   }
 }
+
+/* Light Theme Overrides for Risk Assessment */
+[data-theme="light"] .risk-header-row {
+  border-bottom-color: rgba(184, 134, 11, 0.2);
+}
+
+[data-theme="light"] .risk-date-tag {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+[data-theme="light"] .risk-stat-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .risk-stat-card:hover {
+  box-shadow: 0 4px 14px rgba(184, 134, 11, 0.12);
+}
+
+[data-theme="light"] .risk-tab {
+  color: #475569;
+}
+
+[data-theme="light"] .risk-tab.active {
+  background: #fef3c7;
+  color: #854d0e;
+  border-color: #f59e0b;
+}
+
+[data-theme="light"] .risk-tab-badge {
+  background: rgba(0, 0, 0, 0.07);
+  color: inherit;
+}
+
+[data-theme="light"] .risk-sort-wrapper {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .risk-select {
+  color: #0f172a;
+}
+
+[data-theme="light"] .risk-search-field {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme="light"] .risk-table-card {
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .risk-data-table th {
+  background: #f8fafc;
+  color: #475569;
+  border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .risk-data-table td {
+  border-bottom-color: #f1f5f9;
+}
+
+[data-theme="light"] .risk-cust-phone {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+[data-theme="light"] .risk-cust-phone:hover {
+  background: #fef3c7;
+  color: #854d0e;
+}

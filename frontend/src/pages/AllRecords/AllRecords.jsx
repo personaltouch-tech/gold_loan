@@ -1,38 +1,138 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { getAllRecordsApi } from "../../service/customerService";
+import { getUnsecuredLoansApi } from "../../service/unsecuredLoanService";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import CustomerHistoryModal from "../Customer/CustomerHistoryModal";
+import CustomerLedgerDetail from "./CustomerLedgerDetail.jsx";
+import {
+  Search,
+  RotateCcw,
+  FileDown,
+  Printer,
+  MoreVertical,
+  X,
+  Users,
+  Coins,
+  Shield,
+  Archive,
+  CreditCard,
+  Filter,
+  Eye,
+  FileSpreadsheet,
+  FileText
+} from "lucide-react";
 import "./AllRecords.css";
 
 const formatINR = (val) => {
-  return Number(val || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
+  const num = Number(val || 0);
+  return "₹" + num.toLocaleString("en-IN", {
+    maximumFractionDigits: 0,
     minimumFractionDigits: 0
   });
 };
 
+const formatDate = (dateStr) => {
+  if (!dateStr) return "—";
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  } catch {
+    return dateStr;
+  }
+};
+
 export default function AllRecords() {
   const navigate = useNavigate();
-  const { simulationDate, todayGoldRate } = useAuth();
+  const { simulationDate } = useAuth();
 
   const [data, setData] = useState(null);
+  const [unsecuredData, setUnsecuredData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedAssetFilter, setSelectedAssetFilter] = useState("all");
-  const [selectedStatusFilter, setSelectedStatusFilter] = useState("all");
-  const [selectedLoanStatusFilter, setSelectedLoanStatusFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("name_asc");
-  const [customerItemFilters, setCustomerItemFilters] = useState({});
-  const [expandedCustomers, setExpandedCustomers] = useState({});
-  const [historyCustomer, setHistoryCustomer] = useState(null);
+  const [fetchError, setFetchError] = useState(null);
 
-  // Pagination State
+  // Filter input states
+  const [searchInput, setSearchInput] = useState("");
+  const [metalFilter, setMetalFilter] = useState("all"); // 'all' | 'gold' | 'silver' | 'unsecured'
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [loanStatusFilter, setLoanStatusFilter] = useState("all");
+
+  // Applied filter states
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [appliedMetal, setAppliedMetal] = useState("all");
+  const [appliedCategory, setAppliedCategory] = useState("all");
+  const [appliedLoanStatus, setAppliedLoanStatus] = useState("all");
+
+  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 10;
+
+  // Detail & Modal state
+  const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState(null);
+  const [historyCustomerModal, setHistoryCustomerModal] = useState(null);
+
+  // Portal 3-Dot Dropdown state
+  const [dropdownState, setDropdownState] = useState(null);
+  const portalDropdownRef = useRef(null);
+
+  const handleToggleDropdown = (e, cust) => {
+    e.stopPropagation();
+    if (dropdownState && dropdownState.id === cust.id) {
+      setDropdownState(null);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const menuEstimatedHeight = 220;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward = spaceBelow < menuEstimatedHeight && rect.top > menuEstimatedHeight;
+
+    setDropdownState({
+      id: cust.id,
+      customer: cust,
+      top: openUpward ? rect.top - 6 : rect.bottom + 6,
+      right: Math.max(12, window.innerWidth - rect.right),
+      openUpward
+    });
+  };
+
+  useEffect(() => {
+    if (!dropdownState) return;
+
+    const handleClickOutside = (e) => {
+      if (portalDropdownRef.current && !portalDropdownRef.current.contains(e.target)) {
+        setDropdownState(null);
+      }
+    };
+
+    const handleDismiss = () => {
+      setDropdownState(null);
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setDropdownState(null);
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("scroll", handleDismiss, true);
+    window.addEventListener("resize", handleDismiss);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("scroll", handleDismiss, true);
+      window.removeEventListener("resize", handleDismiss);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dropdownState]);
 
   const fetchAllRecords = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -40,11 +140,20 @@ export default function AllRecords() {
     } else {
       setLoading(true);
     }
+    setFetchError(null);
     try {
-      const res = await getAllRecordsApi(simulationDate, isRefresh);
+      const [res, unsecRes] = await Promise.all([
+        getAllRecordsApi(simulationDate, isRefresh),
+        getUnsecuredLoansApi(simulationDate, isRefresh).catch((err) => {
+          console.warn("Could not fetch unsecured loans:", err);
+          return [];
+        })
+      ]);
       setData(res);
+      setUnsecuredData(Array.isArray(unsecRes) ? unsecRes : []);
     } catch (err) {
       console.error("Failed to fetch master customer records:", err);
+      setFetchError("Unable to load customer history. Please check database connectivity.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -55,144 +164,247 @@ export default function AllRecords() {
     fetchAllRecords();
   }, [fetchAllRecords]);
 
-  const summary = data?.summary || {};
-  const customers = data?.customers || [];
-
-  // Toggle individual customer accordion
-  const toggleCustomerExpand = (customerId) => {
-    setExpandedCustomers(prev => ({
-      ...prev,
-      [customerId]: prev[customerId] !== undefined ? !prev[customerId] : false
+  // Combine Secured and Unsecured customer loan datasets
+  const allMergedCustomers = useMemo(() => {
+    const list = (data?.customers || []).map((c) => ({
+      ...c,
+      items: [...(c.items || [])],
+      silver_items: [...(c.silver_items || [])],
+      unsecured_items: []
     }));
-  };
 
-  // Expand / Collapse all
-  const handleToggleAll = (expand) => {
-    const nextState = {};
-    customers.forEach(c => {
-      nextState[c.id] = expand;
+    const customerByMobile = new Map();
+    list.forEach((c) => {
+      if (c.mobile) customerByMobile.set(String(c.mobile).trim(), c);
     });
-    setExpandedCustomers(nextState);
-  };
 
-  // Reset all filters
-  const handleResetFilters = () => {
-    setSearchQuery("");
-    setSelectedAssetFilter("all");
-    setSelectedStatusFilter("all");
-    setSelectedLoanStatusFilter("all");
-    setSortBy("name_asc");
+    (unsecuredData || []).forEach((u) => {
+      const uMobile = String(u.mobile || "").trim();
+      const uLoans = (u.loans || []).map((l) => ({
+        id: `u_${l.id}`,
+        rawId: l.id,
+        item_type: "unsecured",
+        item_name: `Unsecured Loan #LN-${l.id}`,
+        actual_loan_amount: Number(l.loan_amount || 0),
+        pledge_date: l.pledge_date,
+        monthly_interest_rate: l.monthly_interest_rate,
+        is_privet: Boolean(l.is_privet),
+        is_active: !l.is_completed,
+        label: l.is_privet ? "old customer" : null,
+        kisht_history: l.kisht_history || [],
+        calculations: {
+          loan_amount: Number(l.loan_amount || 0),
+          recoverable_amount: Number(l.remaining_amount ?? l.total_payable_amount ?? l.loan_amount ?? 0),
+          total_interest: Number(l.total_interest || 0),
+          status: l.is_completed ? "CLOSED" : "OPEN"
+        }
+      }));
+
+      if (uMobile && customerByMobile.has(uMobile)) {
+        const existing = customerByMobile.get(uMobile);
+        existing.unsecured_items = [...(existing.unsecured_items || []), ...uLoans];
+        // Accumulate totals
+        const addLoan = uLoans.reduce((sum, item) => sum + item.calculations.loan_amount, 0);
+        const addRec = uLoans.reduce((sum, item) => sum + item.calculations.recoverable_amount, 0);
+        existing.totals = {
+          ...(existing.totals || {}),
+          total_loan: (existing.totals?.total_loan || 0) + addLoan,
+          total_recoverable: (existing.totals?.total_recoverable || 0) + addRec
+        };
+      } else {
+        const totalLoan = uLoans.reduce((sum, item) => sum + item.calculations.loan_amount, 0);
+        const totalRecoverable = uLoans.reduce((sum, item) => sum + item.calculations.recoverable_amount, 0);
+
+        list.push({
+          id: `U-${u.id}`,
+          name: u.name,
+          mobile: u.mobile,
+          address: u.address,
+          items: [],
+          silver_items: [],
+          unsecured_items: uLoans,
+          totals: {
+            total_loan: totalLoan,
+            total_recoverable: totalRecoverable
+          }
+        });
+      }
+    });
+
+    return list;
+  }, [data, unsecuredData]);
+
+  // Aggregate Metrics across Gold, Silver, and Unsecured records
+  const archiveMetrics = useMemo(() => {
+    let goldCount = 0;
+    let silverCount = 0;
+    let unsecuredCount = 0;
+    let archivedOrDeletedCount = 0;
+
+    allMergedCustomers.forEach((c) => {
+      const gItems = c.items || [];
+      const sItems = c.silver_items || [];
+      const uItems = c.unsecured_items || [];
+
+      goldCount += gItems.length;
+      silverCount += sItems.length;
+      unsecuredCount += uItems.length;
+
+      [...gItems, ...sItems, ...uItems].forEach((item) => {
+        if (item.label === "deleted" || item.label === "old customer" || !item.is_active || item.is_privet) {
+          archivedOrDeletedCount += 1;
+        }
+      });
+    });
+
+    return {
+      totalCustomers: allMergedCustomers.length,
+      goldRecords: goldCount,
+      silverRecords: silverCount,
+      unsecuredRecords: unsecuredCount,
+      archivedRecords: archivedOrDeletedCount
+    };
+  }, [allMergedCustomers]);
+
+  // Apply filters action
+  const handleApplyFilters = () => {
+    setAppliedSearch(searchInput);
+    setAppliedMetal(metalFilter);
+    setAppliedCategory(categoryFilter);
+    setAppliedLoanStatus(loanStatusFilter);
     setCurrentPage(1);
   };
 
-  // Check if any filter is active
-  const hasActiveFilters =
-    searchQuery.trim() !== "" ||
-    selectedAssetFilter !== "all" ||
-    selectedStatusFilter !== "all" ||
-    selectedLoanStatusFilter !== "all" ||
-    sortBy !== "name_asc";
+  // Reset filters action
+  const handleResetFilters = () => {
+    setSearchInput("");
+    setMetalFilter("all");
+    setCategoryFilter("all");
+    setLoanStatusFilter("all");
 
-  // Filter & Sort Logic (Memoized)
+    setAppliedSearch("");
+    setAppliedMetal("all");
+    setAppliedCategory("all");
+    setAppliedLoanStatus("all");
+    setCurrentPage(1);
+  };
+
+  // Filter logic including Unsecured Loans
   const filteredCustomers = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = appliedSearch.trim().toLowerCase();
 
-    const result = customers
-      .map(c => {
-        let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
+    const result = allMergedCustomers
+      .map((c) => {
+        let allItems = [
+          ...(c.items || []),
+          ...(c.silver_items || []),
+          ...(c.unsecured_items || [])
+        ];
 
-        // 1. Metal Type Filter
-        if (selectedAssetFilter === "gold") {
-          allCustomerItems = allCustomerItems.filter(item => item.item_type === "gold" || !item.item_type);
-        } else if (selectedAssetFilter === "silver") {
-          allCustomerItems = allCustomerItems.filter(item => item.item_type === "silver");
+        // 1. Loan Type / Metal Filter (Gold, Silver, Unsecured, All)
+        if (appliedMetal === "gold") {
+          allItems = allItems.filter((i) => i.item_type === "gold" || (!i.item_type && !i.item_type?.includes("silver") && !i.item_type?.includes("unsecured")));
+        } else if (appliedMetal === "silver") {
+          allItems = allItems.filter((i) => i.item_type === "silver");
+        } else if (appliedMetal === "unsecured") {
+          allItems = allItems.filter((i) => i.item_type === "unsecured");
         }
 
-        // 2. Status Label Filter (Public / Old Customer / Deleted)
-        if (selectedStatusFilter === "deleted") {
-          allCustomerItems = allCustomerItems.filter(item => item.label === "deleted");
-        } else if (selectedStatusFilter === "old_customer") {
-          allCustomerItems = allCustomerItems.filter(item => item.label === "old customer");
-        } else if (selectedStatusFilter === "public") {
-          allCustomerItems = allCustomerItems.filter(item => !item.label);
+        // 2. Category Filter
+        if (appliedCategory === "deleted") {
+          allItems = allItems.filter((i) => i.label === "deleted" || !i.is_active);
+        } else if (appliedCategory === "old_customer") {
+          allItems = allItems.filter((i) => i.label === "old customer" || i.is_privet);
+        } else if (appliedCategory === "public") {
+          allItems = allItems.filter((i) => !i.label && !i.is_privet && i.is_active !== false);
         }
 
-        // 3. Loan Status Filter (Open / Closed)
-        if (selectedLoanStatusFilter === "open") {
-          allCustomerItems = allCustomerItems.filter(item => {
-            const calc = item.calculations || {};
+        // 3. Loan Status Filter
+        if (appliedLoanStatus === "open") {
+          allItems = allItems.filter((i) => {
+            const calc = i.calculations || {};
             return calc.status !== "CLOSED" && (calc.loan_amount || 0) > 0;
           });
-        } else if (selectedLoanStatusFilter === "closed") {
-          allCustomerItems = allCustomerItems.filter(item => {
-            const calc = item.calculations || {};
+        } else if (appliedLoanStatus === "closed") {
+          allItems = allItems.filter((i) => {
+            const calc = i.calculations || {};
             return calc.status === "CLOSED" || (calc.loan_amount || 0) === 0;
           });
         }
 
-        if (allCustomerItems.length === 0) return null;
+        if (allItems.length === 0) return null;
 
-        // 4. Search Filter (Customer details or item name/locker)
+        // 4. Search Filter
         if (query) {
           const matchesCustomer =
             (c.name || "").toLowerCase().includes(query) ||
             (c.mobile || "").includes(query) ||
-            (c.address || "").toLowerCase().includes(query);
+            (c.address || "").toLowerCase().includes(query) ||
+            String(c.id || "").includes(query);
 
-          const matchesItem = allCustomerItems.some(item =>
-            (item.item_name || "").toLowerCase().includes(query) ||
-            (item.locker || "").toLowerCase().includes(query)
+          const matchesItem = allItems.some(
+            (i) =>
+              (i.item_name || "").toLowerCase().includes(query) ||
+              (i.locker || "").toLowerCase().includes(query) ||
+              String(i.id || "").includes(query)
           );
 
           if (!matchesCustomer && !matchesItem) return null;
         }
 
+        // Latest Activity Date
+        let latestDate = null;
+        allItems.forEach((i) => {
+          if (i.pledge_date) {
+            const d = new Date(i.pledge_date);
+            if (!latestDate || d > latestDate) latestDate = d;
+          }
+        });
+
+        // Category Tag
+        let primaryCategory = "Public";
+        const hasDeleted = allItems.some((i) => i.label === "deleted" || !i.is_active);
+        const hasPrivate = allItems.some((i) => i.label === "old customer" || i.is_privet);
+        const allClosed = allItems.every((i) => i.calculations?.status === "CLOSED" || i.calculations?.loan_amount === 0);
+
+        if (hasDeleted) primaryCategory = "Deleted";
+        else if (hasPrivate) primaryCategory = "Old / Private";
+        else if (allClosed) primaryCategory = "Settled";
+        else primaryCategory = "Public";
+
+        const goldCount = allItems.filter((i) => (i.item_type || "gold") === "gold").length;
+        const silverCount = allItems.filter((i) => i.item_type === "silver").length;
+        const unsecuredCount = allItems.filter((i) => i.item_type === "unsecured").length;
+
+        // Recalculate totals for display based on filtered items
+        const totalLoanAmt = allItems.reduce((acc, item) => acc + (item.calculations?.loan_amount || 0), 0);
+        const totalRecoverableAmt = allItems.reduce((acc, item) => acc + (item.calculations?.recoverable_amount || 0), 0);
+
         return {
           ...c,
-          displayItems: allCustomerItems
+          displayItems: allItems,
+          displayGoldCount: goldCount,
+          displaySilverCount: silverCount,
+          displayUnsecuredCount: unsecuredCount,
+          filteredTotalLoan: totalLoanAmt,
+          filteredTotalRecoverable: totalRecoverableAmt,
+          latestActivityDate: latestDate,
+          categoryBadge: primaryCategory
         };
       })
       .filter(Boolean);
 
-    // Sorting
-    result.sort((a, b) => {
-      if (sortBy === "name_asc") {
-        return (a.name || "").localeCompare(b.name || "");
-      } else if (sortBy === "name_desc") {
-        return (b.name || "").localeCompare(a.name || "");
-      } else if (sortBy === "loan_desc") {
-        return (b.totals?.total_loan || 0) - (a.totals?.total_loan || 0);
-      } else if (sortBy === "recoverable_desc") {
-        return (b.totals?.total_recoverable || 0) - (a.totals?.total_recoverable || 0);
-      } else if (sortBy === "records_desc") {
-        return (b.displayItems?.length || 0) - (a.displayItems?.length || 0);
-      }
-      return 0;
-    });
-
     return result;
-  }, [customers, selectedAssetFilter, selectedStatusFilter, selectedLoanStatusFilter, searchQuery, sortBy]);
-
-  // Total matching records count across all filtered customers
-  const totalMatchingRecords = useMemo(() => {
-    return filteredCustomers.reduce((acc, c) => acc + (c.displayItems?.length || 0), 0);
-  }, [filteredCustomers]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedAssetFilter, selectedStatusFilter, selectedLoanStatusFilter, sortBy]);
+  }, [allMergedCustomers, appliedMetal, appliedCategory, appliedLoanStatus, appliedSearch]);
 
   // Pagination calculation
-  const effectivePageSize = pageSize === "all" ? filteredCustomers.length || 1 : Number(pageSize);
-  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / effectivePageSize));
-  const startIndex = (currentPage - 1) * effectivePageSize;
+  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
+  const startIndex = (currentPage - 1) * pageSize;
   const paginatedCustomers = useMemo(() => {
-    if (pageSize === "all") return filteredCustomers;
-    return filteredCustomers.slice(startIndex, startIndex + effectivePageSize);
-  }, [filteredCustomers, startIndex, effectivePageSize, pageSize]);
+    return filteredCustomers.slice(startIndex, startIndex + pageSize);
+  }, [filteredCustomers, startIndex, pageSize]);
 
-  // Export to CSV function
+  // Export to CSV
   const handleExportCSV = () => {
     if (filteredCustomers.length === 0) {
       alert("No records to export.");
@@ -200,740 +412,370 @@ export default function AllRecords() {
     }
 
     const headers = [
+      "Customer ID",
       "Customer Name",
       "Mobile",
-      "Address",
-      "Metal",
-      "Item Name",
-      "Gross Wt (g)",
-      "Stone Wt (g)",
-      "Net Wt (g)",
-      "Purity (%)",
-      "Loan Disbursed (₹)",
+      "Loan Type",
+      "Item / Description",
+      "Disbursed Loan (₹)",
       "Pledge Date",
-      "Elapsed Time",
-      "Monthly Interest (₹)",
-      "Total Recoverable (₹)",
-      "Locker",
-      "Status Category",
+      "Recoverable Amount (₹)",
+      "Category",
       "Loan Status"
     ];
 
     const rows = [];
-    filteredCustomers.forEach(cust => {
-      (cust.displayItems || []).forEach(item => {
-        const isGold = (item.item_type || "gold") === "gold";
+    filteredCustomers.forEach((cust) => {
+      (cust.displayItems || []).forEach((item) => {
+        const typeStr = item.item_type === "unsecured" ? "Unsecured" : item.item_type === "silver" ? "Silver" : "Gold";
         const calc = item.calculations || {};
-        const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
         const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
 
-        const durationStr =
-          (calc.completed_months > 0 || (calc.days_elapsed || 0) >= 30)
-            ? `${calc.completed_months ?? Math.floor((calc.days_elapsed || 0) / 30)}m ${calc.remaining_days ?? ((calc.days_elapsed || 0) % 30)}d`
-            : `${calc.days_elapsed || 0}d`;
-
         rows.push([
+          cust.id,
           `"${(cust.name || "").replace(/"/g, '""')}"`,
           `"${cust.mobile || ""}"`,
-          `"${(cust.address || "").replace(/"/g, '""')}"`,
-          isGold ? "Gold" : "Silver",
+          typeStr,
           `"${(item.item_name || "").replace(/"/g, '""')}"`,
-          Number(item.gross_weight || 0).toFixed(3),
-          Number(item.stone_weight || 0).toFixed(3),
-          netW.toFixed(3),
-          `${item.purity_percentage || 0}%`,
           calc.loan_amount ?? item.actual_loan_amount ?? 0,
           item.pledge_date || "",
-          `"${durationStr}"`,
-          calc.monthly_interest ?? 0,
           calc.recoverable_amount ?? 0,
-          `"${item.locker || "Locker A"}"`,
           item.label ? item.label.toUpperCase() : "PUBLIC",
           isClosed ? "CLOSED" : "OPEN"
         ]);
       });
     });
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `master_customer_ledger_${simulationDate || new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `customer_history_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
+  // Export single customer history to CSV
+  const handleExportSingleCustomerCSV = (cust) => {
+    if (!cust) return;
+    const items = cust.displayItems || cust.items || [];
+    const unsecured = cust.unsecured_items || [];
+    if (items.length === 0 && unsecured.length === 0) {
+      alert("No loan items found for this customer.");
+      return;
+    }
+
+    const headers = [
+      "Customer ID",
+      "Customer Name",
+      "Mobile",
+      "Loan Type",
+      "Item / Description",
+      "Disbursed Loan (₹)",
+      "Pledge Date",
+      "Recoverable Amount (₹)",
+      "Category",
+      "Loan Status"
+    ];
+
+    const rows = [];
+    items.forEach((item) => {
+      const typeStr = item.item_type === "unsecured" ? "Unsecured" : item.item_type === "silver" ? "Silver" : "Gold";
+      const calc = item.calculations || {};
+      const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+
+      rows.push([
+        cust.id,
+        `"${(cust.name || "").replace(/"/g, '""')}"`,
+        `"${cust.mobile || ""}"`,
+        typeStr,
+        `"${(item.item_name || "").replace(/"/g, '""')}"`,
+        calc.loan_amount ?? item.actual_loan_amount ?? 0,
+        item.pledge_date || "",
+        calc.recoverable_amount ?? 0,
+        item.label ? item.label.toUpperCase() : "PUBLIC",
+        isClosed ? "CLOSED" : "OPEN"
+      ]);
+    });
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    const safeName = (cust.name || `customer_${cust.id}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+    link.setAttribute("download", `${safeName}_ledger_records.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  // If viewing ledger detail
+  if (selectedCustomerForDetail) {
+    return (
+      <div className="all-records-container">
+        <Navbar />
+        <main className="all-records-content">
+          <CustomerLedgerDetail
+            customer={selectedCustomerForDetail}
+            onBack={() => setSelectedCustomerForDetail(null)}
+          />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <div className="all-records-container">
-      {/* Top Main Navigation Bar */}
       <Navbar />
 
       <main className="all-records-content">
-        {/* Header Banner & Breadcrumbs */}
-        <section className="ledger-header-banner">
-          <div className="ledger-header-left">
-            <div className="ledger-nav-breadcrumbs">
-              <button
-                type="button"
-                className="btn-nav-link"
-                onClick={() => navigate("/dashboard")}
-                title="Return to Main Dashboard"
-              >
-                ← Dashboard
-              </button>
-              <button
-                type="button"
-                className="btn-nav-link"
-                onClick={() => navigate("/secure-folder")}
-                title="Go to Secure Private Folder"
-              >
-                🔒 Secure Folder
-              </button>
-            </div>
+        {/* Printable Header */}
+        <div className="print-only-header">
+          <h2>MAHAKALI JEWELLERS - CUSTOMER HISTORY & LEDGER</h2>
+          <p>Generated: {new Date().toLocaleDateString("en-IN")}</p>
+          <hr />
+        </div>
 
-            <div className="ledger-title-group">
-              <h1 className="ledger-main-title">
-                📜 Master Customer History & Ledger
-                <span className="ledger-title-badge">Complete Archive</span>
-              </h1>
-              <p className="ledger-subtitle">
-                Unified master repository containing all Public, Old Customer (Private), and Deleted gold & silver loan records with historical audit logs.
+        {/* Top Breadcrumb */}
+        <div className="clean-breadcrumb-row no-print">
+          <span className="breadcrumb-muted" onClick={() => navigate("/dashboard")}>Home</span>
+          <span className="breadcrumb-slash">&gt;</span>
+          <span className="breadcrumb-active">Customer History</span>
+        </div>
+
+        {/* Page Header */}
+        <header className="page-header-row no-print">
+          <div className="header-left-title-box">
+
+            <div className="header-text-block">
+              <h1 className="header-main-heading">Customer History & Ledger</h1>
+              <p className="header-sub-heading">
+                Search and review customer records, previous loans, payments and archived items.
               </p>
             </div>
           </div>
 
-          <div className="ledger-header-actions">
+          <div className="header-right-action-buttons">
             <button
               type="button"
-              className="btn-ledger-action"
+              className="btn-header-action"
               onClick={() => fetchAllRecords(true)}
               disabled={refreshing}
-              title="Refresh ledger with latest database records"
             >
-              <span className={refreshing ? "spin-icon" : ""}>🔄</span>
-              <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+              <RotateCcw size={14} className={refreshing ? "spin-icon" : ""} />
+              <span>Refresh</span>
             </button>
 
             <button
               type="button"
-              className="btn-ledger-action btn-export"
+              className="btn-header-action"
               onClick={handleExportCSV}
-              title="Download master records spreadsheet as CSV"
             >
-              📥 Export CSV
+              <FileDown size={14} />
+              <span>Export CSV</span>
             </button>
 
             <button
               type="button"
-              className="btn-ledger-action"
-              onClick={() => window.print()}
-              title="Print master customer ledger"
+              className="btn-header-action"
+              onClick={handlePrint}
             >
-              🖨️ Print
+              <Printer size={14} />
+              <span>Print</span>
             </button>
           </div>
-        </section>
+        </header>
 
-        {/* High-Contrast Summary KPI Cards */}
-        <section className="ledger-metric-grid">
-          <div className="ledger-metric-card gold-border">
-            <p className="ledger-metric-label">
-              <span>🪙</span> Today's Gold Rate (24K)
-            </p>
-            <p className="ledger-metric-value" style={{ color: "var(--text-gold)" }}>
-              ₹{formatINR(todayGoldRate || summary.today_gold_rate || 145000)}
-            </p>
-          </div>
+        {/* 5 Summary Cards (Including Unsecured Loans) */}
+        <section className="summary-cards-container no-print" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
+          {/* Card 1: Total Customers */}
+          <div className="stat-summary-card">
 
-          <div className="ledger-metric-card silver-border">
-            <p className="ledger-metric-label">
-              <span>🥈</span> Today's Silver Rate
-            </p>
-            <p className="ledger-metric-value" style={{ color: "#94a3b8" }}>
-              ₹{formatINR(summary.today_silver_rate || 233000)}
-            </p>
-          </div>
-
-          <div className="ledger-metric-card blue-border">
-            <p className="ledger-metric-label">
-              <span>👥</span> Total Customers
-            </p>
-            <p className="ledger-metric-value" style={{ color: "var(--blue-metric)" }}>
-              {summary.total_customers || customers.length || 0}
-            </p>
-          </div>
-
-          <div className="ledger-metric-card indigo-border">
-            <p className="ledger-metric-label">
-              <span>⚡</span> Total Active Loans
-            </p>
-            <p className="ledger-metric-value" style={{ color: "var(--indigo-metric)" }}>
-              {summary.total_active_loans || 0}
-            </p>
-          </div>
-
-          <div className="ledger-metric-card green-border">
-            <p className="ledger-metric-label">
-              <span>💰</span> Total Loans Disbursed
-            </p>
-            <p className="ledger-metric-value" style={{ color: "#34d399" }}>
-              ₹{formatINR(summary.total_loan_amount || 0)}
-            </p>
-          </div>
-
-          <div className="ledger-metric-card highlight-border">
-            <p className="ledger-metric-label">
-              <span>📈</span> Total Recoverable Amount
-            </p>
-            <p className="ledger-metric-value" style={{ color: "#10b981" }}>
-              ₹{formatINR(summary.total_recoverable_amount || 0)}
-            </p>
-          </div>
-        </section>
-
-        {/* Filter, Search & Sorting Controls */}
-        <section className="ledger-filter-section">
-          {/* Top Search & Sort Row */}
-          <div className="ledger-search-row">
-            <div className="ledger-search-box">
-              <span className="search-icon">🔍</span>
-              <input
-                type="text"
-                placeholder="Search customer name, phone, address, ornament, or locker..."
-                title="Search (Alt + R)"
-                className="ledger-search-input"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="clear-search-btn"
-                  onClick={() => setSearchQuery("")}
-                  title="Clear search input"
-                >
-                  ✕
-                </button>
-              )}
+            <div className="stat-content-wrapper">
+              <span className="stat-card-label">Total Customers</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.totalCustomers}</span>
+              <span className="stat-card-sub">All records</span>
             </div>
-
-            <select
-              className="ledger-sort-select"
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value)}
-              title="Sort customer list"
-            >
-              <option value="name_asc">Sort: Customer Name (A → Z)</option>
-              <option value="name_desc">Sort: Customer Name (Z → A)</option>
-              <option value="loan_desc">Sort: Highest Loan Disbursed</option>
-              <option value="recoverable_desc">Sort: Highest Recoverable</option>
-              <option value="records_desc">Sort: Most Pledged Items</option>
-            </select>
           </div>
 
-          {/* Filter Chips & Action Row */}
-          <div className="ledger-filter-chips-row">
-            <div className="filter-group-container">
-              <span className="filter-group-label">Metal:</span>
-              <button
-                type="button"
-                className={`filter-pill ${selectedAssetFilter === "all" ? "active" : ""}`}
-                onClick={() => setSelectedAssetFilter("all")}
-              >
-                All Metals
-              </button>
-              <button
-                type="button"
-                className={`filter-pill ${selectedAssetFilter === "gold" ? "active" : ""}`}
-                onClick={() => setSelectedAssetFilter("gold")}
-              >
-                🥇 Gold
-              </button>
-              <button
-                type="button"
-                className={`filter-pill ${selectedAssetFilter === "silver" ? "active" : ""}`}
-                onClick={() => setSelectedAssetFilter("silver")}
-              >
-                🥈 Silver
-              </button>
+          {/* Card 2: Gold Records */}
+          <div className="stat-summary-card">
+
+            <div className="stat-content-wrapper">
+              <span className="stat-card-label">Gold Records</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.goldRecords}</span>
+              <span className="stat-card-sub">Gold item records</span>
             </div>
+          </div>
 
-            <div className="filter-group-container">
-              <span className="filter-group-label">Category:</span>
-              <button
-                type="button"
-                className={`filter-pill ${selectedStatusFilter === "all" ? "active" : ""}`}
-                onClick={() => setSelectedStatusFilter("all")}
-              >
-                All Status
-              </button>
-              <button
-                type="button"
-                className={`filter-pill ${selectedStatusFilter === "public" ? "active" : ""}`}
-                onClick={() => setSelectedStatusFilter("public")}
-              >
-                🌐 Public
-              </button>
-              <button
-                type="button"
-                className={`filter-pill ${selectedStatusFilter === "old_customer" ? "active" : ""}`}
-                onClick={() => setSelectedStatusFilter("old_customer")}
-              >
-                🔒 Old Customer
-              </button>
-              <button
-                type="button"
-                className={`filter-pill ${selectedStatusFilter === "deleted" ? "active" : ""}`}
-                onClick={() => setSelectedStatusFilter("deleted")}
-              >
-                🗑️ Deleted
-              </button>
+          {/* Card 3: Silver Records */}
+          <div className="stat-summary-card">
+
+            <div className="stat-content-wrapper">
+              <span className="stat-card-label">Silver Records</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.silverRecords}</span>
+              <span className="stat-card-sub">Silver item records</span>
             </div>
+          </div>
 
-            <div className="filter-group-container">
-              <span className="filter-group-label">Loan State:</span>
-              <button
-                type="button"
-                className={`filter-pill ${selectedLoanStatusFilter === "all" ? "active" : ""}`}
-                onClick={() => setSelectedLoanStatusFilter("all")}
-              >
-                All Loans
-              </button>
-              <button
-                type="button"
-                className={`filter-pill ${selectedLoanStatusFilter === "open" ? "active" : ""}`}
-                onClick={() => setSelectedLoanStatusFilter("open")}
-              >
-                ⚡ Active (Open)
-              </button>
-              <button
-                type="button"
-                className={`filter-pill ${selectedLoanStatusFilter === "closed" ? "active" : ""}`}
-                onClick={() => setSelectedLoanStatusFilter("closed")}
-              >
-                ✓ Settled (Closed)
-              </button>
+          {/* Card 4: Unsecured Loans */}
+          <div className="stat-summary-card">
+
+            <div className="stat-content-wrapper">
+              <span className="stat-card-label">Unsecured Loans</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.unsecuredRecords}</span>
+              <span className="stat-card-sub">Personal / Unsecured</span>
             </div>
+          </div>
 
-            <div className="ledger-bulk-actions">
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="btn-bulk-toggle"
-                  onClick={handleResetFilters}
-                  title="Clear all active filters"
-                >
-                  Reset Filters
-                </button>
-              )}
+          {/* Card 5: Archived Records */}
+          <div className="stat-summary-card">
 
-              <button
-                type="button"
-                className="btn-bulk-toggle"
-                onClick={() => handleToggleAll(true)}
-                title="Expand all customer cards"
-              >
-                Expand All
-              </button>
-
-              <button
-                type="button"
-                className="btn-bulk-toggle"
-                onClick={() => handleToggleAll(false)}
-                title="Collapse all customer cards"
-              >
-                Collapse All
-              </button>
+            <div className="stat-content-wrapper">
+              <span className="stat-card-label">Archived Records</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.archivedRecords}</span>
+              <span className="stat-card-sub">Old / Private / Deleted</span>
             </div>
           </div>
         </section>
 
-        {/* Results Counter Banner */}
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "1.25rem",
-          padding: "0 4px",
-          fontSize: "0.85rem",
-          color: "var(--text-muted)"
-        }}>
-          <div>
-            Showing <strong style={{ color: "var(--text-white)" }}>{filteredCustomers.length}</strong> Customers
-            {" "}(<strong style={{ color: "var(--gold-light)" }}>{totalMatchingRecords}</strong> Records)
-            {hasActiveFilters && " matching current filters"}
-          </div>
-          {pageSize !== "all" && totalPages > 1 && (
-            <div>
-              Page {currentPage} of {totalPages}
-            </div>
-          )}
-        </div>
-
-        {/* Main Content Area */}
-        {loading ? (
-          <div style={{
-            textAlign: "center",
-            padding: "5rem 2rem",
-            background: "var(--emerald-panel)",
-            border: "1px solid var(--emerald-border)",
-            borderRadius: "12px",
-            color: "var(--text-muted)"
-          }}>
-            <div className="spin-icon" style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>⚙️</div>
-            <h3 style={{ margin: "0 0 0.5rem 0", color: "var(--text-white)", fontFamily: "'Playfair Display', serif" }}>
-              Loading Master Customer Ledger...
-            </h3>
-            <p style={{ margin: 0, fontSize: "0.9rem" }}>
-              Fetching public, private, and archived customer loan records...
-            </p>
-          </div>
-        ) : filteredCustomers.length === 0 ? (
-          <div style={{
-            textAlign: "center",
-            padding: "5rem 2rem",
-            background: "var(--emerald-panel)",
-            border: "1px solid var(--emerald-border)",
-            borderRadius: "12px",
-            color: "var(--text-muted)"
-          }}>
-            <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>🔍</div>
-            <h3 style={{ margin: "0 0 0.5rem 0", color: "var(--text-white)", fontFamily: "'Playfair Display', serif" }}>
-              No Matching Customer Records Found
-            </h3>
-            <p style={{ margin: "0 0 1.5rem 0", fontSize: "0.9rem" }}>
-              Try adjusting your search criteria, metal type, or status category filters.
-            </p>
-            {hasActiveFilters && (
+        {/* Search and Filter Box */}
+        <section className="filter-box-card no-print">
+          {/* Top Search Input */}
+          <div className="filter-search-input-wrapper">
+            <Search size={16} className="filter-search-icon" />
+            <input
+              type="text"
+              className="filter-search-field"
+              placeholder="Search customer name, mobile, address, loan ID, or locker..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleApplyFilters();
+              }}
+            />
+            {searchInput && (
               <button
                 type="button"
-                className="btn-customer-history"
-                onClick={handleResetFilters}
+                className="filter-search-clear"
+                onClick={() => setSearchInput("")}
               >
-                Reset All Filters
+                <X size={14} />
               </button>
             )}
           </div>
-        ) : (
-          <div className="ledger-customer-list">
-            {paginatedCustomers.map((cust) => {
-              const isExpanded = expandedCustomers[cust.id] !== undefined ? expandedCustomers[cust.id] : true;
-              const custItemFilter = customerItemFilters[cust.id] || "all";
 
-              // Sub-filter items per customer if user toggles gold/silver inside customer card
-              let displayItems = cust.displayItems || [];
-              if (custItemFilter === "gold") {
-                displayItems = displayItems.filter(item => item.item_type === "gold" || !item.item_type);
-              } else if (custItemFilter === "silver") {
-                displayItems = displayItems.filter(item => item.item_type === "silver");
-              }
-
-              const initialLetter = (cust.name || "C").charAt(0).toUpperCase();
-              const totals = cust.totals || {};
-
-              return (
-                <article
-                  key={`customer-${cust.id}`}
-                  className={`ledger-customer-card ${isExpanded ? "expanded" : "collapsed"}`}
-                >
-                  {/* Card Header Accordion Bar */}
-                  <header
-                    className="ledger-card-header"
-                    onClick={() => toggleCustomerExpand(cust.id)}
-                  >
-                    <div className="ledger-customer-profile">
-                      <div className="customer-avatar-badge">
-                        {initialLetter}
-                      </div>
-
-                      <div className="ledger-customer-info">
-                        <div className="customer-name-row">
-                          <h2 className="ledger-customer-name">
-                            {cust.name}
-                          </h2>
-                          <span className="customer-phone-chip">
-                            📞 {cust.mobile || "N/A"}
-                          </span>
-                        </div>
-                        <p className="customer-address-text">
-                          📍 {cust.address || "No address specified"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="ledger-card-summary-actions" onClick={e => e.stopPropagation()}>
-                      {/* Customer Totals Ribbon */}
-                      <div className="customer-totals-ribbon">
-                        <span className="total-ribbon-item">
-                          Total Loan: <strong className="gold-tone">₹{formatINR(totals.total_loan || 0)}</strong>
-                        </span>
-                        <span className="total-ribbon-item">
-                          Recoverable: <strong className="green-tone">₹{formatINR(totals.total_recoverable || 0)}</strong>
-                        </span>
-                        <span className="total-ribbon-item">
-                          Records: <strong>{cust.displayItems?.length || 0}</strong>
-                        </span>
-                      </div>
-
-                      {/* View History Popup Button */}
-                      <button
-                        type="button"
-                        className="btn-customer-history"
-                        onClick={() => setHistoryCustomer({ id: cust.id, name: cust.name, mobile: cust.mobile })}
-                        title="View complete loan and payment transaction statement in popup"
-                      >
-                        📜 View History
-                      </button>
-
-                      {/* Expand / Collapse Button */}
-                      <button
-                        type="button"
-                        className="btn-expand-arrow"
-                        onClick={() => toggleCustomerExpand(cust.id)}
-                        title={isExpanded ? "Collapse records" : "Expand records"}
-                      >
-                        {isExpanded ? "▲" : "▼"}
-                      </button>
-                    </div>
-                  </header>
-
-                  {/* Card Body - Nested Table */}
-                  {isExpanded && (
-                    <div className="ledger-card-body">
-                      {/* Sub-toolbar inside customer card */}
-                      <div className="ledger-card-toolbar">
-                        <div className="ledger-item-filter-tabs">
-                          <button
-                            type="button"
-                            className={`item-filter-tab ${custItemFilter === "all" ? "active" : ""}`}
-                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "all" }))}
-                          >
-                            All ({cust.displayItems?.length || 0})
-                          </button>
-                          <button
-                            type="button"
-                            className={`item-filter-tab ${custItemFilter === "gold" ? "active" : ""}`}
-                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold" }))}
-                          >
-                            Gold ({cust.displayItems?.filter(i => (i.item_type || "gold") === "gold").length || 0})
-                          </button>
-                          <button
-                            type="button"
-                            className={`item-filter-tab ${custItemFilter === "silver" ? "active" : ""}`}
-                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "silver" }))}
-                          >
-                            Silver ({cust.displayItems?.filter(i => i.item_type === "silver").length || 0})
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Items Table */}
-                      <div className="ledger-table-container">
-                        <table className="ledger-table">
-                          <thead>
-                            <tr>
-                              <th>Metal & Item</th>
-                              <th>Weights (Gross / Stone / Net)</th>
-                              <th>Purity</th>
-                              <th>Disbursed Loan</th>
-                              <th>Pledge Date & Duration</th>
-                              <th>Interest</th>
-                              <th>Recoverable Amount</th>
-                              <th>Today's Valuation</th>
-                              <th>Locker</th>
-                              <th>Category</th>
-                              <th>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {displayItems.map((item, idx) => {
-                              const isGold = (item.item_type || "gold") === "gold";
-                              const isSilver = !isGold;
-                              const calc = item.calculations || {};
-                              const isClosed = calc.status === "CLOSED" || (calc.loan_amount || 0) === 0;
-                              const netWeight = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
-
-                              const pledgeVal = isSilver ? calc.pledge_silver_value : calc.pledge_gold_value;
-                              const currentVal = isSilver ? calc.current_silver_value : calc.current_gold_value;
-                              const buyRate = isSilver
-                                ? (item.buy_silver_rate || (calc.buy_price_per_gram || 0) * 1000)
-                                : (item.buy_gold_rate || (calc.buy_price_per_gram || 0) * 10);
-                              const todayRate = isSilver
-                                ? (summary.today_silver_rate || 233000)
-                                : (todayGoldRate || summary.today_gold_rate || 145000);
-
-                              return (
-                                <tr
-                                  key={`item-${item.item_type || "gold"}-${item.id}-${idx}`}
-                                  className={`ledger-row ${isClosed ? "closed-loan" : ""}`}
-                                >
-                                  {/* Metal & Item Name */}
-                                  <td>
-                                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                      <span className={`badge-metal-tag ${isGold ? "gold" : "silver"}`}>
-                                        {isGold ? "Gold" : "Silver"}
-                                      </span>
-                                      <span style={{ fontWeight: "600" }}>{item.item_name}</span>
-                                      {isClosed ? (
-                                        <span className="badge-loan-state closed">CLOSED</span>
-                                      ) : (
-                                        <span className="badge-loan-state open">OPEN</span>
-                                      )}
-                                    </div>
-                                  </td>
-
-                                  {/* Weights */}
-                                  <td>
-                                    <div className="weight-cell-stack">
-                                      <span className="weight-net-highlight">
-                                        Net: {netWeight.toFixed(3)}g
-                                      </span>
-                                      <span className="weight-detail-sub">
-                                        Gross: {Number(item.gross_weight || 0).toFixed(3)}g
-                                        {Number(item.stone_weight || 0) > 0 && ` | Stone: ${Number(item.stone_weight).toFixed(3)}g`}
-                                      </span>
-                                    </div>
-                                  </td>
-
-                                  {/* Purity */}
-                                  <td>
-                                    <span style={{ color: "var(--gold-light)", fontWeight: "600" }}>
-                                      {item.purity_percentage}%
-                                    </span>
-                                  </td>
-
-                                  {/* Disbursed Loan */}
-                                  <td>
-                                    <strong style={{ color: "var(--text-white)", fontSize: "0.9rem" }}>
-                                      ₹{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}
-                                    </strong>
-                                  </td>
-
-                                  {/* Pledge Date & Duration */}
-                                  <td>
-                                    <div>{item.pledge_date || "N/A"}</div>
-                                    <div style={{ fontSize: "0.72rem", color: isClosed ? "#10b981" : "#60a5fa", fontWeight: "600", marginTop: "2px" }}>
-                                      {isClosed ? "✓ Settled" : (
-                                        (calc.completed_months > 0 || (calc.days_elapsed || 0) >= 30)
-                                          ? `${calc.completed_months ?? Math.floor((calc.days_elapsed || 0) / 30)}m ${calc.remaining_days ?? ((calc.days_elapsed || 0) % 30)}d (${calc.days_elapsed || 0}d)`
-                                          : (calc.days_elapsed || 0) <= 15
-                                            ? `${calc.days_elapsed || 0}d (Min 15d)`
-                                            : `${calc.days_elapsed || 0}d`
-                                      )}
-                                    </div>
-                                  </td>
-
-                                  {/* Interest */}
-                                  <td>
-                                    <div>₹{formatINR(calc.total_interest || 0)}</div>
-                                    <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-                                      (₹{formatINR(calc.monthly_interest || 0)}/mo)
-                                    </div>
-                                  </td>
-
-                                  {/* Recoverable Amount */}
-                                  <td>
-                                    <strong style={{ color: "#10b981", fontSize: "0.92rem" }}>
-                                      ₹{formatINR(calc.recoverable_amount || 0)}
-                                    </strong>
-                                  </td>
-
-                                  {/* Today's Valuation */}
-                                  <td>
-                                    <div style={{ color: isSilver ? "#cbd5e1" : "#eab308", fontWeight: "600" }}>
-                                      ₹{formatINR(currentVal || 0)}
-                                    </div>
-                                    <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
-                                      (@ ₹{formatINR(todayRate)}/{isSilver ? "1kg" : "10g"})
-                                    </div>
-                                  </td>
-
-                                  {/* Locker */}
-                                  <td>
-                                    <span style={{
-                                      background: "var(--emerald-card)",
-                                      border: "1px solid var(--emerald-border)",
-                                      padding: "2px 8px",
-                                      borderRadius: "4px",
-                                      fontSize: "0.75rem",
-                                      fontWeight: "600"
-                                    }}>
-                                      {item.locker || "Locker A"}
-                                    </span>
-                                  </td>
-
-                                  {/* Category Label */}
-                                  <td>
-                                    {item.label === "deleted" ? (
-                                      <span className="status-badge deleted">🗑️ Deleted</span>
-                                    ) : item.label === "old customer" ? (
-                                      <span className="status-badge old-customer">🔒 Old Customer</span>
-                                    ) : (
-                                      <span className="status-badge public">🌐 Public</span>
-                                    )}
-                                  </td>
-
-                                  {/* Row Action */}
-                                  <td>
-                                    <button
-                                      type="button"
-                                      className="btn-customer-history"
-                                      style={{ padding: "3px 8px", fontSize: "0.72rem" }}
-                                      onClick={() => setHistoryCustomer({ id: cust.id, name: cust.name, mobile: cust.mobile })}
-                                      title="Open full customer transaction history"
-                                    >
-                                      📜 History
-                                    </button>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-
-        {/* High-Performance Pagination Bar */}
-        {filteredCustomers.length > 0 && (
-          <footer className="ledger-pagination-bar">
-            <div className="pagination-info">
-              Showing {filteredCustomers.length > 0 ? startIndex + 1 : 0}–{Math.min(startIndex + effectivePageSize, filteredCustomers.length)} of {filteredCustomers.length} customers
+          {/* Bottom Filter Selectors Row */}
+          <div className="filter-selectors-row">
+            {/* Unsecured Loan / Metal Selector */}
+            <div className="filter-select-column">
+              <label className="filter-select-label">Loan Type / Metal</label>
+              <select
+                className="filter-select-dropdown"
+                value={metalFilter}
+                onChange={(e) => setMetalFilter(e.target.value)}
+              >
+                <option value="all">All Loans (Gold, Silver, Unsecured)</option>
+                <option value="gold">Gold Loan</option>
+                <option value="silver">Silver Loan</option>
+                <option value="unsecured">Unsecured Loan</option>
+              </select>
             </div>
 
-            <div className="pagination-controls">
+            <div className="filter-select-column">
+              <label className="filter-select-label">Record Category</label>
+              <select
+                className="filter-select-dropdown"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+              >
+                <option value="all">All Records</option>
+                <option value="public">Public</option>
+                <option value="old_customer">Old / Private</option>
+                <option value="deleted">Deleted</option>
+              </select>
+            </div>
+
+            <div className="filter-select-column">
+              <label className="filter-select-label">Loan Status</label>
+              <select
+                className="filter-select-dropdown"
+                value={loanStatusFilter}
+                onChange={(e) => setLoanStatusFilter(e.target.value)}
+              >
+                <option value="all">All Loans</option>
+                <option value="open">Active (Open)</option>
+                <option value="closed">Settled (Closed)</option>
+              </select>
+            </div>
+
+            <div className="filter-action-buttons-group">
               <button
                 type="button"
-                className="btn-page-nav"
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                title="Previous page"
+                className="btn-apply-filters"
+                onClick={handleApplyFilters}
               >
-                ◀
+                <Filter size={14} />
+                <span>Apply Filters</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn-reset-filters"
+                onClick={handleResetFilters}
+              >
+                <RotateCcw size={14} />
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Results Counter and Top Pagination Bar */}
+        <div className="table-header-meta-row no-print">
+          <div className="table-result-count-label">
+            Showing <strong>{filteredCustomers.length > 0 ? startIndex + 1 : 0}–{Math.min(startIndex + pageSize, filteredCustomers.length)}</strong> of <strong>{filteredCustomers.length}</strong> customers
+            {appliedMetal === "unsecured" && (
+              <span className="badge-unsecured" style={{ marginLeft: "8px", padding: "2px 8px", borderRadius: "4px", fontSize: "11px" }}>
+                Unsecured Loans Only
+              </span>
+            )}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="table-pagination-pills">
+              <button
+                type="button"
+                className="page-pill-arrow"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                &lt;
               </button>
 
               {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter(page => page === 1 || page === totalPages || Math.abs(page - currentPage) <= 2)
-                .map((page, idx, arr) => {
-                  const prevPage = arr[idx - 1];
-                  const showEllipsis = prevPage && page - prevPage > 1;
+                .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+                .map((p, idx, arr) => {
+                  const prev = arr[idx - 1];
+                  const showEllipsis = prev && p - prev > 1;
 
                   return (
-                    <span key={`page-group-${page}`} style={{ display: "inline-flex", alignItems: "center" }}>
-                      {showEllipsis && <span style={{ padding: "0 4px", color: "var(--text-muted)" }}>...</span>}
+                    <span key={`p-${p}`} style={{ display: "inline-flex", alignItems: "center" }}>
+                      {showEllipsis && <span className="page-pill-ellipsis">...</span>}
                       <button
                         type="button"
-                        className={`btn-page-nav ${currentPage === page ? "active" : ""}`}
-                        onClick={() => setCurrentPage(page)}
+                        className={`page-pill-number ${currentPage === p ? "active" : ""}`}
+                        onClick={() => setCurrentPage(p)}
                       >
-                        {page}
+                        {p}
                       </button>
                     </span>
                   );
@@ -941,42 +783,275 @@ export default function AllRecords() {
 
               <button
                 type="button"
-                className="btn-page-nav"
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                className="page-pill-arrow"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                title="Next page"
               >
-                ▶
+                &gt;
               </button>
             </div>
+          )}
+        </div>
 
-            <div className="page-size-selector">
-              <span>Per page:</span>
-              <select
-                className="page-size-select"
-                value={pageSize}
-                onChange={e => {
-                  setPageSize(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="15">15</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
-                <option value="all">All</option>
-              </select>
+        {/* Main Customer History Data Table Card */}
+        <section className="main-table-wrapper-card">
+          {loading && (
+            <div className="table-loading-spinner-box">
+              <div className="financial-spinner" />
+              <span>Loading Customer History & Ledger...</span>
             </div>
-          </footer>
-        )}
+          )}
+
+          {!loading && fetchError && (
+            <div className="table-error-state-box">
+              <p className="font-semibold text-slate-800">{fetchError}</p>
+              <button
+                type="button"
+                className="btn-apply-filters mt-3"
+                onClick={() => fetchAllRecords()}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {!loading && !fetchError && filteredCustomers.length === 0 && (
+            <div className="table-empty-state-box">
+              <h3 className="empty-title">No customer records found.</h3>
+              <p className="empty-subtitle">Try changing your search keywords or filter criteria.</p>
+              <button
+                type="button"
+                className="btn-reset-filters mt-3"
+                onClick={handleResetFilters}
+              >
+                Reset Filters
+              </button>
+            </div>
+          )}
+
+          {!loading && !fetchError && filteredCustomers.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="exact-data-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: "40px" }}>#</th>
+                    <th>Customer</th>
+                    <th>Mobile</th>
+                    <th className="text-center">Gold Records</th>
+                    <th className="text-center">Silver Records</th>
+                    <th className="text-center">Unsecured Loans</th>
+                    <th className="text-right">Total Loan Amount</th>
+                    <th className="text-right">Recoverable Amount</th>
+                    <th className="text-center">Record Category</th>
+                    <th className="text-center">Latest Activity</th>
+                    <th className="text-right no-print">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedCustomers.map((cust, idx) => {
+                    const rowNum = startIndex + idx + 1;
+                    const isDropdownOpen = dropdownState?.id === cust.id;
+                    const custIdFormatted = String(cust.id).startsWith("U-")
+                      ? `UNSEC-${cust.id.replace("U-", "").padStart(3, "0")}`
+                      : `CUST-${String(cust.id).padStart(3, "0")}`;
+
+                    return (
+                      <tr key={`cust-${cust.id}`}>
+                        {/* 1. # */}
+                        <td className="text-muted font-mono">{rowNum}</td>
+
+                        {/* 2. Customer: Name + ID */}
+                        <td>
+                          <div className="cust-name-cell">
+                            <span className="cust-full-name">{cust.name}</span>
+                            <span className="cust-id-code">ID: {custIdFormatted}</span>
+                          </div>
+                        </td>
+
+                        {/* 3. Mobile */}
+                        <td className="font-mono text-slate-600">
+                          {cust.mobile || "—"}
+                        </td>
+
+                        {/* 4. Gold Records */}
+                        <td className="text-center font-mono">
+                          {cust.displayGoldCount}
+                        </td>
+
+                        {/* 5. Silver Records */}
+                        <td className="text-center font-mono">
+                          {cust.displaySilverCount}
+                        </td>
+
+                        {/* 6. Unsecured Loans */}
+                        <td className="text-center font-mono">
+                          {cust.displayUnsecuredCount > 0 ? (
+                            <span className="exact-category-badge badge-unsecured" style={{ padding: "2px 6px" }}>
+                              {cust.displayUnsecuredCount}
+                            </span>
+                          ) : (
+                            <span className="text-muted">0</span>
+                          )}
+                        </td>
+
+                        {/* 7. Total Loan Amount */}
+                        <td className="text-right font-mono font-medium">
+                          {formatINR(cust.filteredTotalLoan ?? cust.totals?.total_loan ?? 0)}
+                        </td>
+
+                        {/* 8. Recoverable Amount */}
+                        <td className="text-right font-mono font-semibold">
+                          {formatINR(cust.filteredTotalRecoverable ?? cust.totals?.total_recoverable ?? 0)}
+                        </td>
+
+                        {/* 9. Record Category Badge */}
+                        <td className="text-center">
+                          <span
+                            className={`exact-category-badge ${cust.categoryBadge === "Public"
+                              ? "badge-public"
+                              : cust.categoryBadge === "Old / Private"
+                                ? "badge-private"
+                                : cust.categoryBadge === "Deleted"
+                                  ? "badge-deleted"
+                                  : cust.categoryBadge === "Settled"
+                                    ? "badge-settled"
+                                    : "badge-active"
+                              }`}
+                          >
+                            {cust.categoryBadge}
+                          </span>
+                        </td>
+
+                        {/* 10. Latest Activity */}
+                        <td className="text-center font-mono text-slate-500 text-sm">
+                          {cust.latestActivityDate ? formatDate(cust.latestActivityDate) : "—"}
+                        </td>
+
+                        {/* 11. Actions */}
+                        <td className="text-right no-print">
+                          <div className="exact-action-group">
+                            <button
+                              type="button"
+                              className="btn-view-ledger-solid"
+                              onClick={() => setSelectedCustomerForDetail(cust)}
+                              title="Open complete customer ledger"
+                            >
+                              View Ledger
+                            </button>
+
+                            {/* 3-Dot More Menu Trigger */}
+                            <button
+                              type="button"
+                              className={`btn-dots-square ${isDropdownOpen ? "active" : ""}`}
+                              onClick={(e) => handleToggleDropdown(e, cust)}
+                              title="Customer actions"
+                              aria-label="Customer actions"
+                            >
+                              <MoreVertical size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </main>
 
       {/* Customer History Popup Modal */}
-      {historyCustomer && (
+      {historyCustomerModal && (
         <CustomerHistoryModal
-          customer={historyCustomer}
-          onClose={() => setHistoryCustomer(null)}
+          customer={historyCustomerModal}
+          onClose={() => setHistoryCustomerModal(null)}
         />
       )}
+
+      {/* Portal-based 3-Dot Dropdown Menu (impervious to table or card overflow clipping) */}
+      {dropdownState &&
+        createPortal(
+          <div
+            ref={portalDropdownRef}
+            className={`dropdown-menu-portal ${dropdownState.openUpward ? "dropdown-upward" : "dropdown-downward"}`}
+            style={{
+              top: dropdownState.openUpward ? undefined : `${dropdownState.top}px`,
+              bottom: dropdownState.openUpward ? `${Math.max(12, window.innerHeight - dropdownState.top)}px` : undefined,
+              right: `${dropdownState.right}px`
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="dropdown-portal-header">
+              <span className="dropdown-portal-cust-name" title={dropdownState.customer.name}>
+                {dropdownState.customer.name || "Customer"}
+              </span>
+              <span className="dropdown-portal-cust-id">
+                ID: #{dropdownState.customer.id} {dropdownState.customer.mobile ? `• ${dropdownState.customer.mobile}` : ""}
+              </span>
+            </div>
+
+            <div className="dropdown-portal-divider" />
+
+            <button
+              type="button"
+              className="dropdown-portal-item"
+              onClick={() => {
+                const cust = dropdownState.customer;
+                setDropdownState(null);
+                setSelectedCustomerForDetail(cust);
+              }}
+            >
+              <Eye size={14} className="dropdown-portal-icon" />
+              <span>View Customer Ledger</span>
+            </button>
+
+            <button
+              type="button"
+              className="dropdown-portal-item"
+              onClick={() => {
+                const cust = dropdownState.customer;
+                setDropdownState(null);
+                setHistoryCustomerModal({
+                  id: cust.id,
+                  name: cust.name,
+                  mobile: cust.mobile
+                });
+              }}
+            >
+              <RotateCcw size={14} className="dropdown-portal-icon" />
+              <span>View Audit History</span>
+            </button>
+
+            <button
+              type="button"
+              className="dropdown-portal-item"
+              onClick={() => {
+                const cust = dropdownState.customer;
+                setDropdownState(null);
+                setSelectedCustomerForDetail(cust);
+                setTimeout(() => window.print(), 350);
+              }}
+            >
+              <Printer size={14} className="dropdown-portal-icon" />
+              <span>Print Statement</span>
+            </button>
+
+            <button
+              type="button"
+              className="dropdown-portal-item"
+              onClick={() => {
+                const cust = dropdownState.customer;
+                setDropdownState(null);
+                handleExportSingleCustomerCSV(cust);
+              }}
+            >
+              <FileSpreadsheet size={14} className="dropdown-portal-icon" />
+              <span>Export Customer (CSV)</span>
+            </button>
+          </div>,
+          document.body
+        )}
 
       <Footer />
     </div>

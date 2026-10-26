@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { addItemToCustomerApi, getLockersApi } from "../../service/customerService";
+import { getGoldItemPresets, getSilverItemPresets, getPurityPresets, getPurityLabel } from "../../service/presetService";
 import SplitNumber from "../../components/Common/SplitNumber";
 import {
     sanitizeItemName,
@@ -23,6 +24,22 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
     const [lockers, setLockers] = useState([]);
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
+    const [goldPresets, setGoldPresets] = useState(getGoldItemPresets());
+    const [silverPresets, setSilverPresets] = useState(getSilverItemPresets());
+    const [purityPresets, setPurityPresets] = useState(getPurityPresets());
+    const [isCustomItemName, setIsCustomItemName] = useState(false);
+    const [isCustomPurity, setIsCustomPurity] = useState(false);
+
+    useEffect(() => {
+        const handlePresetsUpdated = () => {
+            setGoldPresets(getGoldItemPresets());
+            setSilverPresets(getSilverItemPresets());
+            setPurityPresets(getPurityPresets());
+        };
+        window.addEventListener("presetsUpdated", handlePresetsUpdated);
+        return () => window.removeEventListener("presetsUpdated", handlePresetsUpdated);
+    }, []);
+
     const [item, setItem] = useState({
         item_name: "",
         gross_weight: "4.000",
@@ -209,23 +226,69 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 <div className="form-group form-group-full">
                     <div className="form-label-wrapper">
                         <label className="form-label">Item Name</label>
-                        <span className="form-field-hint">String only (letters and spaces)</span>
+                        <button
+                            type="button"
+                            className="preset-mode-toggle-link"
+                            onClick={() => setIsCustomItemName(prev => !prev)}
+                        >
+                            {isCustomItemName ? "📋 Select List ▾" : "✍️ Type Custom"}
+                        </button>
                     </div>
-                    <input
-                        type="text"
-                        required
-                        placeholder="e.g. Ring, Bangle, Necklace"
-                        className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
-                        value={item.item_name}
-                        onChange={e => {
-                            const clean = sanitizeItemName(e.target.value);
-                            setItem(prev => ({ ...prev, item_name: clean }));
-                            if (submitted) {
-                                const err = validateItemName(clean);
-                                setErrors(prev => ({ ...prev, item_name: err }));
-                            }
-                        }}
-                    />
+
+                    {!isCustomItemName ? (
+                        <select
+                            className={`form-input form-select ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                            value={(assetType === "silver" ? silverPresets : goldPresets).includes(item.item_name) ? item.item_name : (item.item_name ? "__custom__" : "")}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === "__custom__") {
+                                    setIsCustomItemName(true);
+                                } else {
+                                    const clean = sanitizeItemName(val);
+                                    setItem(prev => ({ ...prev, item_name: clean }));
+                                    if (submitted) {
+                                        const err = validateItemName(clean);
+                                        setErrors(prev => ({ ...prev, item_name: err }));
+                                    }
+                                }
+                            }}
+                        >
+                            <option value="">-- Select {assetType === "silver" ? "Silver" : "Gold"} Item --</option>
+                            {(assetType === "silver" ? silverPresets : goldPresets).map(preset => (
+                                <option key={preset} value={preset}>
+                                    {preset}
+                                </option>
+                            ))}
+                            <option value="__custom__">✍️ + Other (Type custom item)...</option>
+                        </select>
+                    ) : (
+                        <div className="custom-input-wrap">
+                            <input
+                                type="text"
+                                autoFocus
+                                maxLength={30}
+                                placeholder={assetType === "silver" ? "e.g. Silver Ring, Bracelet..." : "e.g. Ring, Chain..."}
+                                className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                                value={item.item_name}
+                                onChange={e => {
+                                    const clean = sanitizeItemName(e.target.value);
+                                    setItem(prev => ({ ...prev, item_name: clean }));
+                                    if (submitted) {
+                                        const err = validateItemName(clean);
+                                        setErrors(prev => ({ ...prev, item_name: err }));
+                                    }
+                                }}
+                            />
+                            <button
+                                type="button"
+                                className="btn-input-switch"
+                                onClick={() => setIsCustomItemName(false)}
+                                title="Switch back to dropdown list"
+                            >
+                                ▾
+                            </button>
+                        </div>
+                    )}
                     {submitted && errors.item_name && (
                         <span className="form-error-text">⚠️ {errors.item_name}</span>
                     )}
@@ -276,23 +339,79 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         )}
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Purity (%)</label>
-                        <input
-                            type="text"
-                            inputMode="decimal"
-                            required
-                            placeholder="e.g. 75.0"
-                            className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
-                            value={item.purity_percentage}
-                            onChange={e => {
-                                const clean = sanitizeDecimal(e.target.value, 2);
-                                setItem(prev => ({ ...prev, purity_percentage: clean }));
-                                if (submitted) {
-                                    const err = validatePurity(clean);
-                                    setErrors(prev => ({ ...prev, purity_percentage: err }));
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Purity (%)</label>
+                            <button
+                                type="button"
+                                className="preset-mode-toggle-link"
+                                onClick={() => setIsCustomPurity(prev => !prev)}
+                            >
+                                {isCustomPurity ? "📋 Select % ▾" : "✍️ Custom %"}
+                            </button>
+                        </div>
+
+                        {!isCustomPurity ? (
+                            <select
+                                className={`form-input form-select ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
+                                value={
+                                    purityPresets.find(p => parseFloat(p) === parseFloat(item.purity_percentage))
+                                        ? purityPresets.find(p => parseFloat(p) === parseFloat(item.purity_percentage))
+                                        : (item.purity_percentage ? "__custom__" : "")
                                 }
-                            }}
-                        />
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (val === "__custom__") {
+                                        setIsCustomPurity(true);
+                                    } else {
+                                        const clean = sanitizeDecimal(val, 2);
+                                        setItem(prev => ({ ...prev, purity_percentage: clean }));
+                                        if (submitted) {
+                                            const err = validatePurity(clean);
+                                            setErrors(prev => ({ ...prev, purity_percentage: err }));
+                                        }
+                                    }
+                                }}
+                            >
+                                <option value="">-- Select Purity % --</option>
+                                {purityPresets.map(p => {
+                                    const label = getPurityLabel(p);
+                                    return (
+                                        <option key={p} value={p}>
+                                            {p}% {label}
+                                        </option>
+                                    );
+                                })}
+                                <option value="__custom__">✍️ + Custom Purity %...</option>
+                            </select>
+                        ) : (
+                            <div className="custom-input-wrap">
+                                <input
+                                    type="text"
+                                    autoFocus
+                                    inputMode="decimal"
+                                    maxLength={5}
+                                    placeholder="e.g. 75.0"
+                                    className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
+                                    value={item.purity_percentage}
+                                    onChange={e => {
+                                        const clean = sanitizeDecimal(e.target.value, 2);
+                                        setItem(prev => ({ ...prev, purity_percentage: clean }));
+                                        if (submitted) {
+                                            const err = validatePurity(clean);
+                                            setErrors(prev => ({ ...prev, purity_percentage: err }));
+                                        }
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    className="btn-input-switch"
+                                    onClick={() => setIsCustomPurity(false)}
+                                    title="Switch back to dropdown list"
+                                >
+                                    ▾
+                                </button>
+                            </div>
+                        )}
                         {submitted && errors.purity_percentage && (
                             <span className="form-error-text">⚠️ {errors.purity_percentage}</span>
                         )}

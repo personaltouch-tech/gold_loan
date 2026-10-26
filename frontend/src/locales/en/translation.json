@@ -50,7 +50,9 @@
     "activeLoans": "Total Active Loans",
     "totalLoan": "Total Loan Amount",
     "goldValue": "Current Gold Value",
+    "pledgeGoldValue": "Pledge Gold Value",
     "silverValue": "Current Silver Value",
+    "pledgeSilverValue": "Pledge Silver Value",
     "searchPlaceholder": "Search Customer by Name or Mobile Number...",
     "allAssets": "Gold & Silver (All)",
     "goldOnly": "Gold Only",
@@ -264,8 +266,8 @@
         "description": "Require a password before deleting an unsecured loan record."
       },
       "LOAN_SECURITY_VIEW": {
-        "label": "Loan Security View",
-        "description": "Require a password before viewing sensitive collateral valuation metrics."
+        "label": "View Loan Details Lock",
+        "description": "Require a password or PIN before viewing loan details on collateral items."
       },
       "ANALYTICS_VIEW": {
         "label": "Analytics Page Lock",

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import {
     getLoanStackApi,
@@ -8,6 +8,8 @@ import {
 } from "../../service/customerService";
 import { sanitizeDecimal } from "../../utils/validation";
 import SplitNumber from "../../components/Common/SplitNumber";
+import goldSymbolImg from "../../assets/gold_symbol.png";
+import silverSymbolImg from "../../assets/silver_symbol.png";
 import "./ManageLoansModal.css";
 
 export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode }) {
@@ -39,7 +41,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
     // Active sub-tab: 'view' | 'add' | 'pay' | 'edit'
     const [activeTab, setActiveTab] = useState("view");
 
-    const fetchLoanStack = async () => {
+    const fetchLoanStack = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
@@ -75,11 +77,11 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
         } finally {
             setLoading(false);
         }
-    };
+    }, [isDummyMode, item, simulationDate]);
 
     useEffect(() => {
         fetchLoanStack();
-    }, [item, simulationDate]);
+    }, [fetchLoanStack]);
 
     // Make sure dates update if simulationDate changes
     useEffect(() => {
@@ -263,21 +265,40 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
     const isClosed = loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED"));
     const availableAmount = loanStack?.available_amount || 0;
     const totalOutstanding = loanStack?.total_outstanding || 0;
+    const isSilver = item.item_type === "silver";
+    const metalSymbol = isSilver ? silverSymbolImg : goldSymbolImg;
+    const metalLabel = isSilver ? "Silver" : "Gold";
 
     return (
         <div className="manage-loans-container">
             {/* Header */}
             <div className="manage-loans-header">
                 <div className="manage-loans-title-group">
-                    <h2 className="manage-loans-title">
-                        <span>Loan Management: {item.item_name}</span>
-                        <span className={`item-type-badge ${item.item_type === "silver" ? "silver" : "gold"}`}>
-                            {item.item_type === "silver" ? "Silver Item" : "Gold Item"}
-                        </span>
-                    </h2>
-                    <p className="manage-loans-desc">
-                        Pledge Account & Sub-Loan (Kist) Stack Ledger
-                    </p>
+                    <div className="manage-loans-title-row">
+                        <div className={`manage-loans-metal-avatar ${isSilver ? "silver" : "gold"}`} title={`${metalLabel} Loan`}>
+                            <img 
+                                src={metalSymbol} 
+                                alt={`${metalLabel} Symbol`} 
+                                className="manage-loans-metal-img"
+                            />
+                        </div>
+                        <div className="manage-loans-title-text-wrap">
+                            <h2 className="manage-loans-title">
+                                <span>Loan Management: {item.item_name}</span>
+                                <span className={`item-type-badge ${isSilver ? "silver" : "gold"}`}>
+                                    <img 
+                                        src={metalSymbol} 
+                                        alt="" 
+                                        className="item-type-badge-icon" 
+                                    />
+                                    {isSilver ? "Silver Item" : "Gold Item"}
+                                </span>
+                            </h2>
+                            <p className="manage-loans-desc">
+                                Pledge Account & Sub-Loan (Kist) Stack Ledger • {isSilver ? "Silver Collateral Loan" : "Gold Collateral Loan"}
+                            </p>
+                        </div>
+                    </div>
                 </div>
                 <button type="button" className="modal-top-close-btn" onClick={onClose} title="Close">
                     &times;
@@ -402,7 +423,10 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                 <div className="summary-card card-total-highlight">
                                     <div className="summary-card-header">
                                         <span className="summary-card-label highlight-label">Final Amount</span>
-                                        <span className="summary-card-badge badge-gold">Total Due</span>
+                                        <span className={`summary-card-badge ${isSilver ? "badge-silver" : "badge-gold"}`}>
+                                            <img src={metalSymbol} alt="" className="summary-metal-icon" />
+                                            Total Due
+                                        </span>
                                     </div>
                                     <div className="summary-card-value val-highlight">
                                         <SplitNumber prefix="₹" value={Number(loanStack.total_payable || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
@@ -496,6 +520,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                     {activeTab === "add" && loanStack && (
                         <form onSubmit={handleAddKist} className="manage-form-card">
                             <h3 className="form-header-title kist">
+                                <img src={metalSymbol} alt="" className="form-title-metal-icon" />
                                 Borrow Additional Amount (Kist / Child Loan)
                             </h3>
 
@@ -577,6 +602,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                     {activeTab === "pay" && loanStack && (
                         <form onSubmit={handlePayment} className="manage-form-card" noValidate>
                             <h3 className="form-header-title repay">
+                                <img src={metalSymbol} alt="" className="form-title-metal-icon" />
                                 Make Loan Repayment
                             </h3>
 
@@ -648,6 +674,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                     {activeTab === "edit" && editingLoan && (
                         <form onSubmit={handleUpdateLoan} className="manage-form-card" noValidate>
                             <h3 className="form-header-title edit">
+                                <img src={metalSymbol} alt="" className="form-title-metal-icon" />
                                 Edit Loan Account: {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
                             </h3>
 

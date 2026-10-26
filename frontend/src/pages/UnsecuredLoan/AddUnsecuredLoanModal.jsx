@@ -62,7 +62,7 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
     return (
         <div className="add-unsecured-modal">
             <h2 className="unsecured-modal-title">
-                ➕ Add New Loan for {customer.name}
+                Add New Loan for {customer.name}
             </h2>
             <p className="unsecured-modal-subtitle">
                 Issue another loan to <strong>{customer.name}</strong> ({customer.mobile || "N/A"})

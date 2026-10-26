@@ -214,20 +214,30 @@ body {
 /* Minimalist Metric Grid */
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
   margin-bottom: 3.5rem;
   animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+@media (min-width: 1200px) {
+  .metric-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .metric-card {
   background-color: var(--emerald-panel);
   border: 1px solid var(--emerald-border);
   border-radius: 6px;
-  padding: 1.75rem;
+  padding: 1.5rem 1.75rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 [data-theme="dark"] .metric-card {
@@ -247,6 +257,9 @@ body {
   letter-spacing: 2px;
   color: var(--text-muted);
   margin: 0 0 0.75rem 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .metric-value {
@@ -256,6 +269,11 @@ body {
   margin: 0;
   letter-spacing: -0.5px;
   color: var(--text-white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1.2;
 }
 
 .text-gold {
@@ -1059,15 +1077,123 @@ body {
 }
 
 /* Recoverable Amount */
+.recoverable-cell {
+  vertical-align: middle;
+}
+
+.recoverable-amount-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.recoverable-dot {
+  display: inline-block;
+  font-size: 0.65rem;
+  color: #ef4444 !important;
+  line-height: 1;
+}
+
+[data-theme="light"] .recoverable-dot {
+  color: #dc2626 !important;
+}
+
+.recoverable-amount-val {
+  color: #ef4444 !important;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.2px;
+}
+
+[data-theme="light"] .recoverable-amount-val {
+  color: #dc2626 !important;
+}
+
+.recoverable-amount-wrap.settled .recoverable-amount-val {
+  color: #10b981 !important;
+  font-weight: 600;
+}
+
+[data-theme="light"] .recoverable-amount-wrap.settled .recoverable-amount-val {
+  color: #059669 !important;
+}
+
+.recoverable-amount-wrap.settled .recoverable-dot {
+  color: #10b981 !important;
+}
+
+[data-theme="light"] .recoverable-amount-wrap.settled .recoverable-dot {
+  color: #059669 !important;
+}
+
 .recoverable-val-text {
   font-weight: 800;
-  color: var(--text-white);
+  color: #ef4444 !important;
   font-size: 0.90rem;
   letter-spacing: 0.2px;
 }
 
 [data-theme="light"] .recoverable-val-text {
-  color: #0f172a !important;
+  color: #dc2626 !important;
+}
+
+/* Pledge Value - Distinct Emerald Teal Color */
+.pledge-value-cell {
+  vertical-align: middle;
+}
+
+.pledge-amount-val {
+  color: #0d9488 !important; /* Deep Teal / Emerald */
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.2px;
+}
+
+[data-theme="dark"] .pledge-amount-val {
+  color: #2dd4bf !important; /* Luminous Teal */
+}
+
+/* Today's Value - Rich Gold / Silver Color */
+.today-value-cell {
+  vertical-align: middle;
+}
+
+.today-amount-val {
+  color: #f59e0b !important;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.2px;
+}
+
+[data-theme="light"] .today-amount-val {
+  color: #b45309 !important;
+}
+
+.today-amount-val.silver {
+  color: #cbd5e1 !important;
+}
+
+[data-theme="light"] .today-amount-val.silver {
+  color: #475569 !important;
+}
+
+/* Recoverable Red Highlights in Card Totals */
+.summary-metric-value.highlight-red {
+  color: #ef4444 !important;
+  font-size: 0.95rem;
+}
+
+[data-theme="light"] .summary-metric-value.highlight-red {
+  color: #dc2626 !important;
+}
+
+.recoverable-text-red {
+  color: #ef4444 !important;
+  font-weight: 700;
+}
+
+[data-theme="light"] .recoverable-text-red {
+  color: #dc2626 !important;
 }
 
 /* Locker */

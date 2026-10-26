@@ -105,7 +105,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
     return (
         <div className="add-unsecured-modal">
             <h2 className="unsecured-modal-title">
-                ➕ Add Unsecured Loan / Customer
+                Add Unsecured Loan / Customer
             </h2>
             <p className="unsecured-modal-subtitle">
                 Fill in customer information and loan parameters below.

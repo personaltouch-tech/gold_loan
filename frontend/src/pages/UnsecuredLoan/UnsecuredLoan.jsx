@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
@@ -90,7 +90,7 @@ export default function UnsecuredLoan() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  const fetchUnsecuredLoans = async (forceRefresh = false, silent = false) => {
+  const fetchUnsecuredLoans = useCallback(async (forceRefresh = false, silent = false) => {
     try {
       const key = `unsecured_${simulationDate || "default"}`;
       const cached = dataCache.get(key);
@@ -109,13 +109,13 @@ export default function UnsecuredLoan() {
         setLoading(false);
       }
     }
-  };
+  }, [simulationDate]);
 
   useEffect(() => {
     if (isUnlocked) {
       fetchUnsecuredLoans();
     }
-  }, [simulationDate, isUnlocked]);
+  }, [isUnlocked, fetchUnsecuredLoans]);
 
   const toggleCustomerExpand = (customerId) => {
     setExpandedCustomers(prev => ({

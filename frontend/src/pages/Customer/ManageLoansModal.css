@@ -82,6 +82,66 @@
   gap: 4px;
 }
 
+.manage-loans-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.manage-loans-metal-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease;
+}
+
+.manage-loans-metal-avatar:hover {
+  transform: scale(1.08) rotate(4deg);
+}
+
+.manage-loans-metal-avatar.gold {
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(13, 23, 21, 0.95) 75%);
+  border: 1.5px solid rgba(212, 175, 55, 0.6);
+  box-shadow: 0 4px 18px rgba(212, 175, 55, 0.35), inset 0 0 10px rgba(245, 158, 11, 0.2);
+}
+
+.manage-loans-metal-avatar.silver {
+  background: radial-gradient(circle, rgba(203, 213, 225, 0.25) 0%, rgba(15, 23, 42, 0.95) 75%);
+  border: 1.5px solid rgba(203, 213, 225, 0.5);
+  box-shadow: 0 4px 18px rgba(148, 163, 184, 0.35), inset 0 0 10px rgba(203, 213, 225, 0.2);
+}
+
+[data-theme="light"] .manage-loans-metal-avatar.gold {
+  background: radial-gradient(circle, #fef3c7 0%, #fffbeb 80%);
+  border-color: #f59e0b;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+}
+
+[data-theme="light"] .manage-loans-metal-avatar.silver {
+  background: radial-gradient(circle, #f1f5f9 0%, #ffffff 80%);
+  border-color: #94a3b8;
+  box-shadow: 0 4px 14px rgba(148, 163, 184, 0.25);
+}
+
+.manage-loans-metal-img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.manage-loans-title-text-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
 .manage-loans-title {
   font-size: 1.3rem;
   font-weight: 700;
@@ -110,10 +170,53 @@
 .item-type-badge {
   font-size: 0.68rem;
   font-weight: 700;
-  padding: 2.5px 8px;
-  border-radius: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.item-type-badge-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.form-title-metal-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.summary-metal-icon {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 4px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.badge-silver {
+  background: rgba(203, 213, 225, 0.15) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(203, 213, 225, 0.3) !important;
+}
+
+[data-theme="light"] .badge-silver {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
 }
 
 .item-type-badge.gold {

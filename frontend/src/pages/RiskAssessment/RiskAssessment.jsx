@@ -42,7 +42,7 @@ export default function RiskAssessment() {
   const [error, setError] = useState(null);
   const [copiedMobileId, setCopiedMobileId] = useState(null);
 
-  const fetchSnapshotData = async (isManualRefresh = false) => {
+  const fetchSnapshotData = useCallback(async (isManualRefresh = false) => {
     try {
       if (isManualRefresh) setRefreshing(true);
       else setLoading(true);
@@ -60,13 +60,13 @@ export default function RiskAssessment() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [simulationDate]);
 
   useEffect(() => {
     if (isUnlocked) {
       fetchSnapshotData();
     }
-  }, [simulationDate, isUnlocked]);
+  }, [isUnlocked, fetchSnapshotData]);
 
   const handleCopyPhone = (id, phone, e) => {
     e.stopPropagation();

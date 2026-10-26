@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getDashboardDataApi, getLockersApi } from "../../service/customerService";
 import AddCustomer from "../addcustomer/AddCustomer";
@@ -12,7 +12,6 @@ import CreateLockerModal from "../../components/Locker/CreateLockerModal";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import "./Dashboard.css";
-import { useLocation } from "react-router-dom";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
 const EyeIcon = () => (
@@ -36,10 +35,34 @@ const formatINR = (val) => {
     });
 };
 
+const MetricValue = ({ value, prefix = "", className = "", style = {} }) => {
+    const fullText = prefix ? `${prefix}${value}` : String(value ?? "");
+    const len = fullText.length;
+    let autoFontSize = "2.1rem";
+    if (len >= 16) {
+        autoFontSize = "1.2rem";
+    } else if (len >= 14) {
+        autoFontSize = "1.35rem";
+    } else if (len >= 11) {
+        autoFontSize = "1.6rem";
+    } else if (len >= 9) {
+        autoFontSize = "1.85rem";
+    }
+
+    return (
+        <p
+            className={`metric-value ${className}`}
+            style={{ fontSize: autoFontSize, ...style }}
+            title={fullText}
+        >
+            {fullText}
+        </p>
+    );
+};
+
 export default function Dashboard() {
-    const { user, todayGoldRate, simulationDate, logout } = useAuth();
+    const { todayGoldRate, simulationDate } = useAuth();
     const { t } = useTranslation();
-    const navigate = useNavigate();
 
     const [data, setData] = useState(null);
     const [lockers, setLockers] = useState([]);
@@ -65,8 +88,6 @@ export default function Dashboard() {
 
     // 2-Step Verification Modal States
     const [securityTarget, setSecurityTarget] = useState(null);
-    const [showSettingsAccess, setShowSettingsAccess] =
-        useState(false);
     const location = useLocation();
 
     // Auto-fill and auto-open verification from external navigation (e.g., /calculator)
@@ -91,7 +112,7 @@ export default function Dashboard() {
     }, [location.state]);
 
 
-    const fetchDashboardData = async (forceRefresh = false) => {
+    const fetchDashboardData = useCallback(async (forceRefresh = false) => {
         try {
             const res = await getDashboardDataApi(simulationDate, forceRefresh);
             setData(res);
@@ -100,11 +121,11 @@ export default function Dashboard() {
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
         }
-    };
+    }, [simulationDate]);
 
     useEffect(() => {
         fetchDashboardData();
-    }, [simulationDate]);
+    }, [fetchDashboardData]);
 
     const handleSecuritySuccess = async () => {
         if (!securityTarget) return;
@@ -184,7 +205,7 @@ export default function Dashboard() {
         total_recoverable_amount: 0
     };
 
-    const customers = data?.customers || [];
+    const customers = useMemo(() => data?.customers || [], [data?.customers]);
 
     // Filter Logic (Memoized for high performance with large datasets)
     const filteredCustomers = useMemo(() => {
@@ -251,27 +272,35 @@ export default function Dashboard() {
             <section className="metric-grid">
                 <div className="metric-card gold-border">
                     <p className="metric-label">{t("dashboard.goldRateCard")}</p>
-                    <p className="metric-value text-gold">₹{formatINR(todayGoldRate || summary.today_gold_rate)}</p>
+                    <MetricValue prefix="₹" value={formatINR(todayGoldRate || summary.today_gold_rate)} className="text-gold" />
                 </div>
                 <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
                     <p className="metric-label">{t("dashboard.silverRateCard")}</p>
-                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{formatINR(summary.today_silver_rate || 2330)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.today_silver_rate || 2330)} style={{ color: "#636363ff" }} />
                 </div>
                 <div className="metric-card blue-border">
                     <p className="metric-label">{t("dashboard.activeLoans")}</p>
-                    <p className="metric-value">{summary.total_active_loans || 0}</p>
+                    <MetricValue value={summary.total_active_loans || 0} />
                 </div>
                 <div className="metric-card indigo-border">
                     <p className="metric-label">{t("dashboard.totalLoan")}</p>
-                    <p className="metric-value">₹{formatINR(summary.total_loan_amount || 0)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_loan_amount || 0)} />
+                </div>
+                <div className="metric-card gold-border">
+                    <p className="metric-label">{t("dashboard.pledgeGoldValue")}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_pledge_gold_value || 0)} className="text-gold" />
                 </div>
                 <div className="metric-card green-border">
                     <p className="metric-label">{t("dashboard.goldValue")}</p>
-                    <p className="metric-value">₹{formatINR(summary.total_current_gold_value || 0)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_current_gold_value || 0)} />
+                </div>
+                <div className="metric-card silver-border" style={{ borderColor: "#9ca3af" }}>
+                    <p className="metric-label">{t("dashboard.pledgeSilverValue")}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_pledge_silver_value || 0)} style={{ color: "#636363ff" }} />
                 </div>
                 <div className="metric-card gray-border" style={{ borderColor: "#9ca3af" }}>
                     <p className="metric-label">{t("dashboard.silverValue")}</p>
-                    <p className="metric-value" style={{ color: "#636363ff" }}>₹{formatINR(summary.total_current_silver_value || 0)}</p>
+                    <MetricValue prefix="₹" value={formatINR(summary.total_current_silver_value || 0)} style={{ color: "#636363ff" }} />
                 </div>
             </section>
 
@@ -359,7 +388,7 @@ export default function Dashboard() {
                                                 {t("dashboard.totalLoanLabel")}: <strong>₹{cust.totals.total_loan.toLocaleString("en-IN")}</strong>
                                             </span>
                                             <span className="collapsed-total-item">
-                                                {t("dashboard.recoverableLabel")}: <strong>₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
+                                                {t("dashboard.recoverableLabel")}: <strong className="recoverable-text-red"><span className="recoverable-dot">●</span> ₹{cust.totals.total_recoverable.toLocaleString("en-IN")}</strong>
                                             </span>
                                         </div>
                                     )}
@@ -459,8 +488,8 @@ export default function Dashboard() {
                                                                 {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(3)}g)`}
                                                                 {` (${item.purity_percentage}%)`}
                                                             </td>
-                                                            <td className="gold-value-cell">
-                                                                ₹{formatINR(pledgeValue)}
+                                                            <td className="gold-value-cell pledge-value-cell">
+                                                                <span className="pledge-amount-val">₹{formatINR(pledgeValue)}</span>
                                                                 <br />
                                                                 <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
                                                                     (@ ₹{formatINR(buyRate)}/{isSilver ? "1kg" : "10g"})
@@ -491,9 +520,21 @@ export default function Dashboard() {
                                                                     (₹{formatINR(item.calculations?.monthly_interest || 0)}/mo)
                                                                 </span>
                                                             </td>
-                                                            <td className="recoverable-cell">₹{formatINR(item.calculations.recoverable_amount)}</td>
-                                                            <td className="gold-value-cell" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
-                                                                ₹{formatINR(currentValue)}
+                                                            <td className="recoverable-cell">
+                                                                {isClosed ? (
+                                                                    <span className="recoverable-amount-wrap settled">
+                                                                        <span className="recoverable-dot">✓</span>
+                                                                        <span className="recoverable-amount-val">₹0.00</span>
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="recoverable-amount-wrap">
+                                                                        <span className="recoverable-dot">●</span>
+                                                                        <span className="recoverable-amount-val">₹{formatINR(item.calculations.recoverable_amount)}</span>
+                                                                    </span>
+                                                                )}
+                                                            </td>
+                                                            <td className="gold-value-cell today-value-cell">
+                                                                <span className={`today-amount-val ${isSilver ? "silver" : "gold"}`}>₹{formatINR(currentValue)}</span>
                                                                 <br />
                                                                 <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
                                                                     (@ ₹{formatINR(todayRate)}/{isSilver ? "1kg" : "10g"})
@@ -571,7 +612,7 @@ export default function Dashboard() {
                                         </div>
                                         <div className="summary-metric-group">
                                             <span className="summary-metric-label">FINAL TOTAL RECOVERABLE:</span>
-                                            <strong className="summary-metric-value highlight-green">₹{formatINR(cust.totals.total_recoverable)}</strong>
+                                            <strong className="summary-metric-value highlight-red"><span className="recoverable-dot">●</span> ₹{formatINR(cust.totals.total_recoverable)}</strong>
                                         </div>
                                     </div>
                                 </>
