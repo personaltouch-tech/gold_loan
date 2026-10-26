@@ -11,7 +11,7 @@ import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 import {
   getUnsecuredLoansApi,
   deleteUnsecuredLoanApi,
-  // deleteUnsecuredCustomerApi
+  deleteUnsecuredCustomerApi
 } from "../../service/unsecuredLoanService";
 import { dataCache } from "../../service/dataCache";
 import "../Dashboard/Dashboard.css";
@@ -133,10 +133,12 @@ export default function UnsecuredLoan() {
 
     customers.forEach(cust => {
       (cust.loans || []).forEach(loan => {
-        activeLoans += 1;
-        loanAmt += (loan.loan_amount || 0);
-        interest += (loan.total_interest || 0);
-        payable += (loan.total_payable_amount || 0);
+        if (!loan.is_completed) {
+          activeLoans += 1;
+          loanAmt += (loan.calculation_amount ?? loan.loan_amount ?? 0);
+          interest += (loan.total_interest || 0);
+          payable += (loan.remaining_amount ?? loan.total_payable_amount ?? 0);
+        }
       });
     });
 
@@ -346,15 +348,30 @@ export default function UnsecuredLoan() {
                     </button>
 
                     {isExpanded && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCustomerForNewLoan(cust)}
-                        className="btn-unsec-add-loan"
-                        title="Add a new loan for this customer"
-                      >
-                        <PlusIcon />
-                        <span>Add Loan</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCustomerForNewLoan(cust)}
+                          className="btn-unsec-add-loan"
+                          title="Add a new loan for this customer"
+                        >
+                          <PlusIcon />
+                          <span>Add Loan</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSecurityTarget({
+                            action: "DELETE_UNSECURED_CUSTOMER",
+                            customer: cust
+                          })}
+                          className="btn-action btn-delete"
+                          style={{ marginLeft: "8px" }}
+                          title="Delete this customer"
+                        >
+                          <TrashIcon />
+                          <span>Delete Customer</span>
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -409,7 +426,7 @@ export default function UnsecuredLoan() {
                                       <span className="unsec-duration-pill">
                                         {(loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
                                           ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
-                                          : (loan.days_elapsed || 0) <= 15
+                                          : (!loan.kisht_history || loan.kisht_history.length === 0) && !isCompleted && (loan.days_elapsed || 0) <= 15
                                             ? `${loan.days_elapsed || 0}d (Min 15d)`
                                             : `${loan.days_elapsed || 0}d`}
                                       </span>
@@ -491,7 +508,7 @@ export default function UnsecuredLoan() {
                                   </tr>
                                   {loan.kisht_history && loan.kisht_history.length > 0 && (
                                     <tr className="kisht-history-subrow">
-                                      <td colSpan="9">
+                                      <td colSpan="11">
                                         <div className="kisht-history-panel">
                                           <div className="kisht-history-header">
                                             <span className="kisht-history-title">
@@ -676,7 +693,7 @@ export default function UnsecuredLoan() {
             <EditUnsecuredLoanModal
               loan={selectedLoanForEdit}
               onClose={() => setSelectedLoanForEdit(null)}
-              onSuccess={(payload) => {
+              onSuccess={(payload, res) => {
                 if (payload) {
                   // Instant in-memory optimistic update (0ms delay)
                   setCustomers(prev => prev.map(cust => {
@@ -687,6 +704,7 @@ export default function UnsecuredLoan() {
                         if (l.id !== payload.loan_id) return l;
                         return {
                           ...l,
+                          ...(res || {}),
                           loan_amount: payload.loan_amount,
                           monthly_interest_rate: payload.monthly_interest_rate,
                           pledge_date: payload.pledge_date,

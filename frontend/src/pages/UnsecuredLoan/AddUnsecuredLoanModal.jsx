@@ -47,9 +47,9 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
                 today_date: formData.today_date,
             };
 
-            await addUnsecuredLoanToCustomerApi(payload);
+            const res = await addUnsecuredLoanToCustomerApi(payload);
             setLoading(false);
-            if (onSuccess) onSuccess();
+            if (onSuccess) onSuccess(res, payload);
         } catch (err) {
             setLoading(false);
             console.error("Failed to add unsecured loan to customer:", err);

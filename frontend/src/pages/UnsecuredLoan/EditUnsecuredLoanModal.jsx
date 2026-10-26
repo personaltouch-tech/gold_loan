@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
 import { updateUnsecuredLoanApi } from "../../service/unsecuredLoanService";
 import { sanitizeDecimal, validateInterestRate } from "../../utils/validation";
 
 export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSuccess }) {
-    const todayStr = new Date().toISOString().split("T")[0];
+    const { simulationDate } = useAuth();
+    const todayStr = simulationDate || new Date().toISOString().split("T")[0];
 
     const [formData, setFormData] = useState({
         customer_id: customerId || loan.customer_id,
