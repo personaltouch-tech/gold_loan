@@ -31,7 +31,7 @@ def calculate_silver_loan(
     # buy_silver_rate is provided per 1kg (1000g), so 1g price = buy_silver_rate / 1000.0
     buy_price_per_gram = buy_silver_rate / 1000.0
     net_weight = round(max(0.0, gross_weight - stone_weight), 3)
-    pure_silver_weight = round(net_weight * (purity_percentage / 100.0), 3)
+    pure_silver_weight = net_weight * (purity_percentage / 100.0)
     pledge_silver_value = round(pure_silver_weight * buy_price_per_gram, 2)
 
     # Today's Price Per Gram & Today's silver Value (current market value)
@@ -70,7 +70,7 @@ def calculate_silver_loan(
         "price_per_gram": today_price_per_gram,
         "buy_price_per_gram": buy_price_per_gram,
         "net_weight": net_weight,
-        "pure_silver_weight": pure_silver_weight,
+        "pure_silver_weight": round(pure_silver_weight, 4),
         "pledge_silver_value": pledge_silver_value,
         "current_silver_value": current_silver_value,
         "security_amount": security_amount,

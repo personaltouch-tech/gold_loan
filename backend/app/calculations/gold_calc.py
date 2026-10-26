@@ -30,7 +30,7 @@ def calculate_gold_loan(
     # Price Per Gram & Pure Gold Value (at purchase/pledge time)
     buy_price_per_gram = buy_gold_rate / 10.0
     net_weight = round(max(0.0, gross_weight - stone_weight), 3)
-    pure_gold_weight = round(net_weight * (purity_percentage / 100.0), 3)
+    pure_gold_weight = net_weight * (purity_percentage / 100.0)
     pledge_gold_value = round(pure_gold_weight * buy_price_per_gram, 2)
 
     # Today's Price Per Gram & Today's Gold Value (current market value)
@@ -69,7 +69,7 @@ def calculate_gold_loan(
         "price_per_gram": today_price_per_gram,
         "buy_price_per_gram": buy_price_per_gram,
         "net_weight": net_weight,
-        "pure_gold_weight": pure_gold_weight,
+        "pure_gold_weight": round(pure_gold_weight, 4),
         "pledge_gold_value": pledge_gold_value,
         "current_gold_value": current_gold_value,
         "security_amount": security_amount,
