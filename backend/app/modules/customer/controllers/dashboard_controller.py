@@ -36,7 +36,9 @@ def _prefetch_loans_by_items(db: Session, customers, is_privet_filter=None, acti
     for i in range(0, len(gold_ids), CHUNK_SIZE):
         chunk = gold_ids[i:i + CHUNK_SIZE]
         if chunk:
-            loans = db.query(models.LoanAccount).filter(
+            loans = db.query(models.LoanAccount).options(
+                selectinload(models.LoanAccount.payments)
+            ).filter(
                 models.LoanAccount.item_type == "gold",
                 models.LoanAccount.item_id.in_(chunk)
             ).all()
@@ -47,7 +49,9 @@ def _prefetch_loans_by_items(db: Session, customers, is_privet_filter=None, acti
     for i in range(0, len(silver_ids), CHUNK_SIZE):
         chunk = silver_ids[i:i + CHUNK_SIZE]
         if chunk:
-            loans = db.query(models.LoanAccount).filter(
+            loans = db.query(models.LoanAccount).options(
+                selectinload(models.LoanAccount.payments)
+            ).filter(
                 models.LoanAccount.item_type == "silver",
                 models.LoanAccount.item_id.in_(chunk)
             ).all()
@@ -118,12 +122,15 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 monthly_interest_rate=g.monthly_interest_rate,
                 pledge_date=g.pledge_date,
                 actual_loan_amount=g.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(g, "pledge_value", None)
             )
             calc = override_item_calculations_with_loan_stack(
                 db, g.id, "gold", calc, today_date,
                 preloaded_loans=loans_by_item.get((g.id, "gold"), [])
             )
+            if getattr(g, "pledge_value", None) is not None and g.pledge_value > 0:
+                calc["pledge_gold_value"] = g.pledge_value
 
             if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
@@ -152,6 +159,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "actual_loan_amount": g.actual_loan_amount,
                 "locker": g.locker.name if g.locker else None,
                 "buy_gold_rate": g.buy_gold_rate,
+                "pledge_value": getattr(g, "pledge_value", None) or calc["pledge_gold_value"],
                 "is_privet": getattr(g, "is_privet", False),
                 "calculations": calc
             })
@@ -172,12 +180,16 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 monthly_interest_rate=s.monthly_interest_rate,
                 pledge_date=s.pledge_date,
                 actual_loan_amount=s.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(s, "pledge_value", None)
             )
             calc = override_item_calculations_with_loan_stack(
                 db, s.id, "silver", calc, today_date,
                 preloaded_loans=loans_by_item.get((s.id, "silver"), [])
             )
+            if getattr(s, "pledge_value", None) is not None and s.pledge_value > 0:
+                calc["pledge_silver_value"] = s.pledge_value
+
 
             if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
@@ -208,6 +220,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "actual_loan_amount": s.actual_loan_amount,
                 "locker": s.locker.name if s.locker else None,
                 "buy_silver_rate": buy_rate,
+                "pledge_value": getattr(s, "pledge_value", None) or calc["pledge_silver_value"],
                 "is_privet": getattr(s, "is_privet", False),
                 "calculations": calc
             })
@@ -304,9 +317,14 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
                 monthly_interest_rate=g.monthly_interest_rate,
                 pledge_date=g.pledge_date,
                 actual_loan_amount=g.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(g, "pledge_value", None)
             )
             calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
+            if getattr(g, "pledge_value", None) is not None and g.pledge_value > 0:
+                calc["pledge_gold_value"] = g.pledge_value
+            if getattr(g, "pledge_value", None) is not None and g.pledge_value > 0:
+                calc["pledge_gold_value"] = g.pledge_value
 
             if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
@@ -337,6 +355,7 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
                 "actual_loan_amount": g.actual_loan_amount,
                 "locker": g.locker.name if g.locker else None,
                 "buy_gold_rate": g.buy_gold_rate,
+                "pledge_value": getattr(g, "pledge_value", None) or calc["pledge_gold_value"],
                 "is_privet": getattr(g, "is_privet", False),
                 "calculations": calc
             })
@@ -357,9 +376,14 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
                 monthly_interest_rate=s.monthly_interest_rate,
                 pledge_date=s.pledge_date,
                 actual_loan_amount=s.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(s, "pledge_value", None)
             )
             calc = override_item_calculations_with_loan_stack(db, s.id, "silver", calc, today_date)
+            if getattr(s, "pledge_value", None) is not None and s.pledge_value > 0:
+                calc["pledge_silver_value"] = s.pledge_value
+
+
 
             if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
                 total_active_loans += 1
@@ -389,6 +413,7 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
                 "actual_loan_amount": s.actual_loan_amount,
                 "locker": s.locker.name if s.locker else None,
                 "buy_silver_rate": buy_rate,
+                "pledge_value": getattr(s, "pledge_value", None) or calc["pledge_silver_value"],
                 "is_privet": getattr(s, "is_privet", False),
                 "calculations": calc
             })
@@ -485,7 +510,8 @@ def fetch_all_records(db: Session, today_date: date = None):
                 monthly_interest_rate=g.monthly_interest_rate,
                 pledge_date=g.pledge_date,
                 actual_loan_amount=g.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(g, "pledge_value", None)
             )
             calc = override_item_calculations_with_loan_stack(db, g.id, "gold", calc, today_date)
 
@@ -518,6 +544,7 @@ def fetch_all_records(db: Session, today_date: date = None):
                 "actual_loan_amount": g.actual_loan_amount,
                 "locker": g.locker.name if g.locker else None,
                 "buy_gold_rate": g.buy_gold_rate,
+                "pledge_value": getattr(g, "pledge_value", None) or calc["pledge_gold_value"],
                 "is_privet": getattr(g, "is_privet", False),
                 "is_active": g.is_active,
                 "label": label,
@@ -543,9 +570,12 @@ def fetch_all_records(db: Session, today_date: date = None):
                 monthly_interest_rate=s.monthly_interest_rate,
                 pledge_date=s.pledge_date,
                 actual_loan_amount=s.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(s, "pledge_value", None)
             )
             calc = override_item_calculations_with_loan_stack(db, s.id, "silver", calc, today_date)
+            if getattr(s, "pledge_value", None) is not None and s.pledge_value > 0:
+                calc["pledge_silver_value"] = s.pledge_value
 
             if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0 and s.is_active:
                 total_active_loans += 1
@@ -575,6 +605,7 @@ def fetch_all_records(db: Session, today_date: date = None):
                 "actual_loan_amount": s.actual_loan_amount,
                 "locker": s.locker.name if s.locker else None,
                 "buy_silver_rate": buy_rate,
+                "pledge_value": getattr(s, "pledge_value", None) or calc["pledge_silver_value"],
                 "is_privet": getattr(s, "is_privet", False),
                 "is_active": s.is_active,
                 "label": label,

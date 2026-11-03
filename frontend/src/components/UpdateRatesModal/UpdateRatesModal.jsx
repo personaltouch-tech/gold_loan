@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { dataCache } from "../../service/dataCache";
 import { useAuth } from "../../context/AuthContext";
 import { updateRatesApi } from "../../service/api";
 import "./UpdateRatesModal.css";
 
 export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
+  const navigate = useNavigate();
   const { todayGoldRate, todaySilverRate, simulationDate, updateAuthRates } = useAuth();
 
   const [dateVal, setDateVal] = useState("");
@@ -57,6 +60,9 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
 
       const response = await updateRatesApi(payload);
 
+      // Invalidate all caches so that all dashboard calculations refresh
+      dataCache.invalidate();
+
       // Update Auth Context & sessionStorage
       if (typeof updateAuthRates === "function") {
         updateAuthRates({
@@ -71,6 +77,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
       }
 
       onClose();
+      navigate("/dashboard", { state: { forceRefresh: true } });
     } catch (err) {
       console.error("Failed to update rates & date:", err);
       setError(

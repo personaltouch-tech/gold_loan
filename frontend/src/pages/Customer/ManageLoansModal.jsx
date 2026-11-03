@@ -8,6 +8,7 @@ import {
 } from "../../service/customerService";
 import { sanitizeDecimal } from "../../utils/validation";
 import SplitNumber from "../../components/Common/SplitNumber";
+import { formatLoanDuration } from "../../utils/duration";
 import goldSymbolImg from "../../assets/gold_symbol.png";
 import silverSymbolImg from "../../assets/silver_symbol.png";
 import "./ManageLoansModal.css";
@@ -68,7 +69,8 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                 };
                 setLoanStack(mockLoanStack);
             } else {
-                const data = await getLoanStackApi(item.item_type || "gold", item.id, simulationDate);
+                const targetDate = (activeTab === "pay" && payDate) ? payDate : simulationDate;
+                const data = await getLoanStackApi(item.item_type || "gold", item.id, targetDate);
                 setLoanStack(data);
             }
         } catch (err) {
@@ -77,7 +79,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
         } finally {
             setLoading(false);
         }
-    }, [isDummyMode, item, simulationDate]);
+    }, [isDummyMode, item, simulationDate, activeTab, payDate]);
 
     useEffect(() => {
         fetchLoanStack();
@@ -472,11 +474,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                                     <td className="cell-muted">{loan.start_date}</td>
                                                     <td className="cell-muted-sm">
                                                         {loan.status === "OPEN"
-                                                            ? ((loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
-                                                                ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
-                                                                : (loan.days_elapsed || 0) <= 15
-                                                                    ? `${loan.days_elapsed || 0}d (Min 15d)`
-                                                                    : `${loan.days_elapsed || 0}d`)
+                                                            ? formatLoanDuration(loan)
                                                             : "-"}
                                                     </td>
                                                     <td className="cell-num">

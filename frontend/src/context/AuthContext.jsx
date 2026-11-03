@@ -1,3 +1,4 @@
+import { dataCache } from "../service/dataCache";
 import { createContext, useContext, useState, useEffect } from "react";
 
 const AuthContext = createContext();
@@ -59,6 +60,7 @@ export const AuthProvider = ({ children }) => {
       setSimulationDate(rates.simulation_date);
       sessionStorage.setItem("simulation_date", rates.simulation_date);
     }
+    dataCache.invalidate();
   };
 
   return (

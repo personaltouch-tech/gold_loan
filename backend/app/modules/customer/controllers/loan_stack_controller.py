@@ -72,11 +72,14 @@ def override_item_calculations_with_loan_stack(
     total_recoverable = 0.0
     total_monthly_interest = 0.0
     
-    parent_elapsed_months = 1.0
-    parent_days_elapsed = 0
-    parent_effective_days = 15
-    parent_completed_months = 0
-    parent_remaining_days = 0
+    parent_elapsed_months = None
+    parent_days_elapsed = None
+    parent_effective_days = None
+    parent_completed_years = None
+    parent_completed_months = None
+    parent_remaining_days = None
+    parent_is_initial_period = True
+    found_parent_loan = False
 
     for loan in loans:
         if loan.status == "OPEN":
@@ -86,11 +89,14 @@ def override_item_calculations_with_loan_stack(
             outstanding = float(loan.outstanding_principal or 0)
             total_outstanding += outstanding
             
+            has_payments = (loan.outstanding_principal < loan.principal_amount) or (len(loan.payments) > 0 if loan.payments is not None else False)
+            is_initial_period = not has_payments
             interest_data = calculate_loan_interest(
                 outstanding_principal=outstanding,
                 interest_rate=loan.interest_rate,
                 start_date=loan.start_date,
-                today_date=today_date
+                today_date=today_date,
+                is_initial_period=is_initial_period
             )
             
             loan_interest = interest_data["total_interest"]
@@ -101,11 +107,15 @@ def override_item_calculations_with_loan_stack(
             total_monthly_interest += interest_data["monthly_interest"]
             
             if loan.loan_type == "PARENT":
+                found_parent_loan = True
                 parent_elapsed_months = interest_data["elapsed_months"]
                 parent_days_elapsed = interest_data["days_elapsed"]
                 parent_effective_days = interest_data.get("effective_days", max(15, parent_days_elapsed))
-                parent_completed_months = interest_data.get("completed_months", parent_days_elapsed // 30)
-                parent_remaining_days = interest_data.get("remaining_days", parent_days_elapsed % 30)
+                parent_completed_years = interest_data.get("completed_years", parent_days_elapsed // 365)
+                days_after = parent_days_elapsed % 365
+                parent_completed_months = interest_data.get("completed_months", days_after // 30)
+                parent_remaining_days = interest_data.get("remaining_days", days_after % 30)
+                parent_is_initial_period = is_initial_period
 
     current_asset_value = calc.get("current_gold_value") if item_type == "gold" else calc.get("current_silver_value")
     if current_asset_value is None:
@@ -125,11 +135,17 @@ def override_item_calculations_with_loan_stack(
     calc["recoverable_amount"] = round(total_recoverable, 2)
     calc["difference"] = difference
     calc["status"] = "OPEN" if total_outstanding > 0 else "CLOSED"
-    calc["elapsed_months"] = parent_elapsed_months
-    calc["days_elapsed"] = parent_days_elapsed
-    calc["effective_days"] = parent_effective_days
-    calc["completed_months"] = parent_completed_months
-    calc["remaining_days"] = parent_remaining_days
+    # Only overwrite duration fields if a PARENT loan was found.
+    # Without this guard, defaults of 0 would corrupt the gold_calc duration values
+    # (e.g. a 365-day loan would show "12m 5d" instead of "1y").
+    if found_parent_loan:
+        calc["elapsed_months"] = parent_elapsed_months
+        calc["days_elapsed"] = parent_days_elapsed
+        calc["effective_days"] = parent_effective_days
+        calc["completed_years"] = parent_completed_years
+        calc["completed_months"] = parent_completed_months
+        calc["remaining_days"] = parent_remaining_days
+        calc["is_initial_period"] = parent_is_initial_period
         
     return calc
 
@@ -208,7 +224,8 @@ def add_child_loan(
             monthly_interest_rate=item.monthly_interest_rate,
             pledge_date=item.pledge_date,
             actual_loan_amount=item.actual_loan_amount,
-            today_date=loan_date
+            today_date=loan_date,
+            pledge_value=getattr(item, "pledge_value", None)
         )
     else:
         today_silver_rate = (
@@ -230,7 +247,8 @@ def add_child_loan(
             monthly_interest_rate=item.monthly_interest_rate,
             pledge_date=item.pledge_date,
             actual_loan_amount=item.actual_loan_amount,
-            today_date=loan_date
+            today_date=loan_date,
+            pledge_value=getattr(item, "pledge_value", None)
         )
 
     max_eligible_loan = float(calc.get("max_loan_amount", 0))
@@ -371,11 +389,14 @@ def get_loan_stack(
         outstanding = float(loan.outstanding_principal or 0)
         principal = float(loan.principal_amount or 0)
 
+        has_payments = (loan.outstanding_principal < loan.principal_amount) or (len(loan.payments) > 0 if loan.payments is not None else False)
+        is_initial_period = not has_payments
         interest_data = calculate_loan_interest(
             outstanding_principal=outstanding if loan.status == "OPEN" else 0.0,
             interest_rate=loan.interest_rate,
             start_date=loan.start_date,
-            today_date=today_date
+            today_date=today_date,
+            is_initial_period=is_initial_period
         )
 
         loan_interest = interest_data["total_interest"] if loan.status == "OPEN" else 0.0
@@ -402,13 +423,15 @@ def get_loan_stack(
 
             "days_elapsed": interest_data["days_elapsed"] if loan.status == "OPEN" else 0,
             "effective_days": interest_data.get("effective_days", 15) if loan.status == "OPEN" else 0,
+            "completed_years": interest_data.get("completed_years", 0) if loan.status == "OPEN" else 0,
             "completed_months": interest_data.get("completed_months", 0) if loan.status == "OPEN" else 0,
             "remaining_days": interest_data.get("remaining_days", 0) if loan.status == "OPEN" else 0,
             "elapsed_months": interest_data["elapsed_months"] if loan.status == "OPEN" else 0,
             "daily_interest": interest_data.get("daily_interest", 0.0) if loan.status == "OPEN" else 0.0,
             "monthly_interest": interest_data["monthly_interest"] if loan.status == "OPEN" else 0.0,
             "total_interest": loan_interest,
-            "recoverable_amount": loan_payable
+            "recoverable_amount": loan_payable,
+            "is_initial_period": is_initial_period
         })
 
     # Fetch rates to get max_eligible_loan and available_amount
@@ -433,7 +456,8 @@ def get_loan_stack(
             monthly_interest_rate=item.monthly_interest_rate,
             pledge_date=item.pledge_date,
             actual_loan_amount=item.actual_loan_amount,
-            today_date=today_date
+            today_date=today_date,
+            pledge_value=getattr(item, "pledge_value", None)
         )
     else:
         today_silver_rate = (
@@ -451,7 +475,8 @@ def get_loan_stack(
             monthly_interest_rate=item.monthly_interest_rate,
             pledge_date=item.pledge_date,
             actual_loan_amount=item.actual_loan_amount,
-            today_date=today_date
+            today_date=today_date,
+            pledge_value=getattr(item, "pledge_value", None)
         )
 
     max_eligible_loan = float(calc.get("max_loan_amount", 0))
@@ -528,11 +553,14 @@ def make_loan_payment(
     total_interest = 0.0
 
     for loan in open_loans:
+        has_payments = (loan.outstanding_principal < loan.principal_amount) or (len(loan.payments) > 0 if loan.payments is not None else False)
+        is_initial_period = not has_payments
         interest_data = calculate_loan_interest(
             outstanding_principal=loan.outstanding_principal,
             interest_rate=loan.interest_rate,
             start_date=loan.start_date,
-            today_date=payment_date
+            today_date=payment_date,
+            is_initial_period=is_initial_period
         )
 
         loan_interest = interest_data["total_interest"]
@@ -752,8 +780,13 @@ def get_customer_history(db: Session, customer_id: int):
             "item_id": item.id,
             "item_type": "gold",
             "item_name": item.item_name,
+            "gross_weight": item.gross_weight,
+            "stone_weight": item.stone_weight,
+            "net_weight": round(max(0.0, (item.gross_weight or 0.0) - (item.stone_weight or 0.0)), 3),
+            "purity_percentage": item.purity_percentage,
             "pledge_date": str(item.pledge_date) if item.pledge_date else None,
             "actual_loan_amount": item.actual_loan_amount,
+            "pledge_value": getattr(item, "pledge_value", None),
             "locker_id": item.locker_id,
             "is_active": item.is_active,
             "loans": loan_records
@@ -801,17 +834,98 @@ def get_customer_history(db: Session, customer_id: int):
             "item_id": item.id,
             "item_type": "silver",
             "item_name": item.item_name,
+            "gross_weight": item.gross_weight,
+            "stone_weight": item.stone_weight,
+            "net_weight": round(max(0.0, (item.gross_weight or 0.0) - (item.stone_weight or 0.0)), 3),
+            "purity_percentage": item.purity_percentage,
             "pledge_date": str(item.pledge_date) if item.pledge_date else None,
             "actual_loan_amount": item.actual_loan_amount,
+            "pledge_value": getattr(item, "pledge_value", None),
             "locker_id": item.locker_id,
             "is_active": item.is_active,
             "loans": loan_records
         })
+
+    # --- Build Payment Transactions (Payment-wise history) ---
+    item_map = {}
+    for g in gold_items:
+        item_map[(g.id, 'gold')] = {'name': g.item_name, 'type': 'gold'}
+    for s in silver_items:
+        item_map[(s.id, 'silver')] = {'name': s.item_name, 'type': 'silver'}
+
+    item_ids_gold = [g.id for g in gold_items]
+    item_ids_silver = [s.id for s in silver_items]
+
+    all_customer_loans = []
+    if item_ids_gold:
+        all_customer_loans.extend(db.query(models.LoanAccount).filter(
+            models.LoanAccount.item_id.in_(item_ids_gold),
+            models.LoanAccount.item_type == 'gold'
+        ).all())
+    if item_ids_silver:
+        all_customer_loans.extend(db.query(models.LoanAccount).filter(
+            models.LoanAccount.item_id.in_(item_ids_silver),
+            models.LoanAccount.item_type == 'silver'
+        ).all())
+
+    loan_ids = [l.id for l in all_customer_loans]
+    loan_to_item = {l.id: item_map.get((l.item_id, l.item_type), {'name': 'Item', 'type': l.item_type}) for l in all_customer_loans}
+    loan_to_obj = {l.id: l for l in all_customer_loans}
+
+    transactions_data = []
+    if loan_ids:
+        allocations = db.query(models.LoanPaymentAllocation).filter(
+            models.LoanPaymentAllocation.loan_id.in_(loan_ids)
+        ).all()
+
+        if allocations:
+            from collections import defaultdict
+            txn_alloc_map = defaultdict(list)
+            for a in allocations:
+                txn_alloc_map[a.transaction_id].append(a)
+
+            transactions = db.query(models.LoanPaymentTransaction).filter(
+                models.LoanPaymentTransaction.id.in_(list(txn_alloc_map.keys()))
+            ).order_by(models.LoanPaymentTransaction.payment_date.asc(), models.LoanPaymentTransaction.id.asc()).all()
+
+            for t in transactions:
+                t_allocs = txn_alloc_map.get(t.id, [])
+                tot_interest = round(sum(a.interest_paid for a in t_allocs), 2)
+                tot_principal = round(sum(a.principal_paid for a in t_allocs), 2)
+                tot_amount = round(tot_interest + tot_principal, 2)
+
+                items_involved = list(dict.fromkeys(loan_to_item[a.loan_id]['name'] for a in t_allocs if a.loan_id in loan_to_item))
+                item_types_involved = list(dict.fromkeys(loan_to_item[a.loan_id]['type'] for a in t_allocs if a.loan_id in loan_to_item))
+
+                breakdown = [
+                    {
+                        'loan_id': a.loan_id,
+                        'loan_type': loan_to_obj[a.loan_id].loan_type if a.loan_id in loan_to_obj else 'LOAN',
+                        'item_name': loan_to_item.get(a.loan_id, {}).get('name', 'Asset'),
+                        'item_type': loan_to_item.get(a.loan_id, {}).get('type', 'gold'),
+                        'interest_paid': round(a.interest_paid, 2),
+                        'principal_paid': round(a.principal_paid, 2),
+                        'amount': round(a.interest_paid + a.principal_paid, 2)
+                    }
+                    for a in t_allocs
+                ]
+
+                transactions_data.append({
+                    'id': t.id,
+                    'payment_date': str(t.payment_date),
+                    'amount': tot_amount,
+                    'interest_paid': tot_interest,
+                    'principal_paid': tot_principal,
+                    'item_name': ', '.join(items_involved) if items_involved else 'Pledged Asset',
+                    'item_type': item_types_involved[0] if len(item_types_involved) == 1 else 'mixed',
+                    'breakdown': breakdown
+                })
 
     return {
         "customer_id": customer.id,
         "customer_name": customer.name,
         "mobile": customer.mobile,
         "address": customer.address,
-        "items": result_items
+        "items": result_items,
+        "transactions": transactions_data
     }

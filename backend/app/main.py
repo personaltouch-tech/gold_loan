@@ -36,6 +36,49 @@ def auto_sync_columns():
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_loan_accounts_lookup ON loan_accounts (item_id, item_type, status);'))
             except Exception:
                 pass
+
+            # Auto-backfill pledge_value for existing records if null or 0.0
+            try:
+                if engine.dialect.name == "postgresql":
+                    conn.execute(text("""
+                        UPDATE gold_items 
+                        SET pledge_value = ROUND(
+                            CAST((GREATEST(0.0, gross_weight - COALESCE(stone_weight, 0.0)) * (purity_percentage / 100.0) * (buy_gold_rate / 10.0)) AS numeric), 
+                            2
+                        )
+                        WHERE pledge_value IS NULL OR pledge_value = 0.0;
+                    """))
+                    conn.execute(text("""
+                        UPDATE silver_items 
+                        SET pledge_value = ROUND(
+                            CAST((GREATEST(0.0, gross_weight - COALESCE(stone_weight, 0.0)) * (purity_percentage / 100.0) * (buy_silver_rate / 1000.0)) AS numeric), 
+                            2
+                        )
+                        WHERE pledge_value IS NULL OR pledge_value = 0.0;
+                    """))
+
+                elif engine.dialect.name == "sqlite":
+                    conn.execute(text("""
+                        UPDATE gold_items 
+                        SET pledge_value = ROUND(
+                            (CASE WHEN (gross_weight - IFNULL(stone_weight, 0.0)) > 0 THEN (gross_weight - IFNULL(stone_weight, 0.0)) ELSE 0.0 END) 
+                            * (purity_percentage / 100.0) * (buy_gold_rate / 10.0), 
+                            2
+                        )
+                        WHERE pledge_value IS NULL OR pledge_value = 0.0;
+                    """))
+                    conn.execute(text("""
+                        UPDATE silver_items 
+                        SET pledge_value = ROUND(
+                            (CASE WHEN (gross_weight - IFNULL(stone_weight, 0.0)) > 0 THEN (gross_weight - IFNULL(stone_weight, 0.0)) ELSE 0.0 END) 
+                            * (purity_percentage / 100.0) * (buy_silver_rate / 1000.0), 
+                            2
+                        )
+                        WHERE pledge_value IS NULL OR pledge_value = 0.0;
+                    """))
+
+            except Exception as ex:
+                print("Pledge value auto-backfill notice:", ex)
             conn.commit()
     except Exception as e:
         print(e)
