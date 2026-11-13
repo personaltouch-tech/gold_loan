@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
@@ -79,6 +79,7 @@ def override_item_calculations_with_loan_stack(
     parent_completed_months = None
     parent_remaining_days = None
     parent_is_initial_period = True
+    parent_prepaid_days = 0
     found_parent_loan = False
 
     for loan in loans:
@@ -116,6 +117,7 @@ def override_item_calculations_with_loan_stack(
                 parent_completed_months = interest_data.get("completed_months", days_after // 30)
                 parent_remaining_days = interest_data.get("remaining_days", days_after % 30)
                 parent_is_initial_period = is_initial_period
+                parent_prepaid_days = max(0, (loan.start_date - today_date).days) if (loan.start_date and today_date and loan.start_date > today_date) else 0
 
     current_asset_value = calc.get("current_gold_value") if item_type == "gold" else calc.get("current_silver_value")
     if current_asset_value is None:
@@ -146,6 +148,7 @@ def override_item_calculations_with_loan_stack(
         calc["completed_months"] = parent_completed_months
         calc["remaining_days"] = parent_remaining_days
         calc["is_initial_period"] = parent_is_initial_period
+        calc["prepaid_days_remaining"] = parent_prepaid_days
         
     return calc
 
@@ -431,7 +434,8 @@ def get_loan_stack(
             "monthly_interest": interest_data["monthly_interest"] if loan.status == "OPEN" else 0.0,
             "total_interest": loan_interest,
             "recoverable_amount": loan_payable,
-            "is_initial_period": is_initial_period
+            "is_initial_period": is_initial_period,
+            "prepaid_days_remaining": max(0, (loan.start_date - today_date).days) if (loan.start_date and today_date and loan.start_date > today_date) else 0
         })
 
     # Fetch rates to get max_eligible_loan and available_amount
@@ -593,7 +597,9 @@ def make_loan_payment(
             loan_payments_summary[loan.id] = {
                 "loan": loan,
                 "interest_paid": interest_paid,
-                "principal_paid": 0.0
+                "principal_paid": 0.0,
+                "is_initial_period": is_initial_period,
+                "days_elapsed": interest_data["days_elapsed"]
             }
             remaining_payment = round(remaining_payment - interest_paid, 2)
 
@@ -675,8 +681,15 @@ def make_loan_payment(
             )
             db.add(legacy_payment)
 
-            # Shift start_date to payment_date to restart interest calculation
-            loan.start_date = payment_date
+            # If the customer paid the 15-day minimum interest early (days_elapsed < 15 on initial period),
+            # the interest already covers the loan for the full 15 days (until original start_date + 15 days).
+            # Therefore, new interest starts accumulating ONLY after those 15 days expire.
+            days_elapsed = summary.get("days_elapsed", 0)
+            was_initial = summary.get("is_initial_period", False)
+            if was_initial and days_elapsed < 15:
+                loan.start_date = loan.start_date + timedelta(days=15)
+            else:
+                loan.start_date = payment_date
 
     db.commit()
 

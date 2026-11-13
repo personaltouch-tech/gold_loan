@@ -18,6 +18,10 @@
 export function formatLoanDuration(data, isMin15 = true) {
     if (!data) return "0d";
 
+    if (typeof data === "object" && data.prepaid_days_remaining > 0) {
+        return `0d (${data.prepaid_days_remaining}d left for new interest)`;
+    }
+
     const daysElapsed = typeof data === "number" ? data : (data.days_elapsed || 0);
 
     if (daysElapsed >= 365) {
