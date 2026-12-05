@@ -59,6 +59,20 @@ def get_locker(db: Session = Depends(get_db)):
     return controller.get_locker(db=db)
 
 
+@router.get("/lockers/inventory", status_code=status.HTTP_200_OK)
+@router.get("/lockers/inventory/", status_code=status.HTTP_200_OK)
+def get_locker_inventory(
+    today_date: Optional[date] = None,
+    include_private: bool = False,
+    db: Session = Depends(get_db)
+):
+    return controller.get_locker_inventory(
+        db=db,
+        today_date=today_date,
+        include_private=include_private
+    )
+
+
 @router.get("/get_locker_id/{locker_name}", status_code=status.HTTP_200_OK)
 def get_locker_id(locker_name: str, db: Session = Depends(get_db)):
     return controller.get_locker_id(db=db, locker_name=locker_name)

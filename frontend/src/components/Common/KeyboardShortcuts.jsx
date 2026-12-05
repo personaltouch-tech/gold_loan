@@ -219,6 +219,11 @@ export default function KeyboardShortcuts() {
                         navigate("/unsecured-loan");
                         return;
                     }
+                    if (e.key === "6" || e.code === "Digit6" || e.code === "Numpad6") {
+                        e.preventDefault();
+                        navigate("/lockers");
+                        return;
+                    }
                 }
             }
         };

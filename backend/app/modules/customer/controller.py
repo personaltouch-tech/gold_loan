@@ -48,6 +48,19 @@ def delete_locker(db: Session, locker_id: int):
     return locker_controller.delete_locker(db=db, locker_id=locker_id)
 
 
+def get_locker_inventory(
+    db: Session,
+    today_date: Optional[date] = None,
+    include_private: bool = False
+):
+    """Get all lockers and the gold/silver items available inside each"""
+    return locker_controller.get_locker_inventory(
+        db=db,
+        today_date=today_date,
+        include_private=include_private
+    )
+
+
 # ============================================================================
 # 2. CUSTOMER & ITEM MANAGEMENT
 # Child Controller: controllers/customer_item_controller.py

@@ -45,7 +45,8 @@ export default function Navbar({
         { label: t("navbar.analytics", "Investment Analytics"), path: "/analytics", shortcut: "2" },
         { label: t("navbar.riskAssessment", "Risk Assessment"), path: "/risk-assessment", badge: riskyCount, shortcut: "3" },
         { label: t("navbar.settings"), path: "/settings", shortcut: "4" },
-        { label: t("navbar.unsecuredLoan"), path: "/unsecured-loan", shortcut: "5" }
+        { label: t("navbar.unsecuredLoan"), path: "/unsecured-loan", shortcut: "5" },
+        { label: t("navbar.lockers", "Lockers"), path: "/lockers", shortcut: "6" }
     ];
 
     const linksToRender = navLinks || defaultNavLinks;

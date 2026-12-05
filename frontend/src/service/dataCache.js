@@ -60,6 +60,7 @@ export const invalidateCustomerCache = () => {
   dataCache.invalidate("privet");
   dataCache.invalidate("all_records");
   dataCache.invalidate("analytics");
+  dataCache.invalidate("lockers_inventory");
 };
 
 export const invalidateLockerCache = () => {

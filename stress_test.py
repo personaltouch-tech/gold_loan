@@ -33,7 +33,6 @@ if hasattr(sys.stdout, "reconfigure"):
 # =====================================================================
 
 DEFAULT_RAILWAY_URL = "https://gold-loan-risk-management-production.up.railway.app"
-#DEFAULT_RAILWAY_URL = "http://localhost:8000"
 DEFAULT_LOCAL_URL = "http://localhost:8000"
 FRONTEND_URL = "https://gold-loan-risk-management.vercel.app"
 

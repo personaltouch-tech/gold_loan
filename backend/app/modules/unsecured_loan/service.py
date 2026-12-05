@@ -326,7 +326,6 @@ def add_kishat_logic(loan_id : int , payload : add_kishat , db : Session):
     if new_pending_amount <= 0.01 and loan.calculation_amount <= 0.01:
         loan.is_completed = True
         new_pending_amount = 0.0
-    
     loan.remaining_amount = new_pending_amount
     db.commit()
     db.refresh(loan)

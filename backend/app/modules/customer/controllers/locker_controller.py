@@ -1,4 +1,7 @@
-from sqlalchemy.orm import Session
+from collections import defaultdict
+from datetime import date
+from typing import Optional
+from sqlalchemy.orm import Session, joinedload
 from fastapi import HTTPException, status
 from app.modules.customer import schema, models
 
@@ -81,7 +84,222 @@ def delete_locker(db: Session, locker_id: int):
     locker = db.query(models.locker).filter(models.locker.id == locker_id).first()
     if not locker:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Locker not found")
+
+    has_active_gold = db.query(models.GoldItem.id).filter(
+        models.GoldItem.locker_id == locker_id,
+        models.GoldItem.is_active == True,
+    ).first()
+    has_active_silver = db.query(models.SilverItem.id).filter(
+        models.SilverItem.locker_id == locker_id,
+        models.SilverItem.is_active == True,
+    ).first()
+    if has_active_gold or has_active_silver:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete locker with active gold or silver items. Please move items first."
+        )
+
     locker.is_activate = False
     db.commit()
     db.refresh(locker)
     return {"message": "Locker deleted successfully"}
+
+
+def _prefetch_item_loan_status(db: Session, gold_ids: list[int], silver_ids: list[int]):
+    """Bulk-load LoanAccount rows keyed by (item_id, item_type) to avoid N+1 queries."""
+    loans_by_item = defaultdict(list)
+    chunk_size = 1000
+
+    for item_type, ids in (("gold", gold_ids), ("silver", silver_ids)):
+        for i in range(0, len(ids), chunk_size):
+            chunk = ids[i:i + chunk_size]
+            if not chunk:
+                continue
+            rows = db.query(models.LoanAccount).filter(
+                models.LoanAccount.item_type == item_type,
+                models.LoanAccount.item_id.in_(chunk)
+            ).all()
+            for row in rows:
+                loans_by_item[(row.item_id, row.item_type)].append(row)
+
+    return loans_by_item
+
+
+def _build_inventory_item(item, item_type: str, loans: list, locker_name: str):
+    gross = float(item.gross_weight or 0.0)
+    stone = float(item.stone_weight or 0.0)
+    net = max(0.0, gross - stone)
+    purity = float(item.purity_percentage or 0.0)
+    pure = round(net * (purity / 100.0), 3)
+
+    if loans:
+        open_loans = [ln for ln in loans if ln.status == "OPEN"]
+        outstanding = round(sum(float(ln.outstanding_principal or 0.0) for ln in open_loans), 2)
+        loan_status = "OPEN" if (open_loans and outstanding > 0) else "CLOSED"
+    else:
+        outstanding = round(float(item.actual_loan_amount or 0.0), 2)
+        loan_status = "OPEN" if outstanding > 0 else "CLOSED"
+
+    cust = item.customer
+    return {
+        "id": item.id,
+        "item_type": item_type,
+        "item_name": item.item_name,
+        "locker_id": item.locker_id,
+        "locker_name": locker_name,
+        "customer_id": item.customer_id,
+        "customer_name": cust.name if cust else "Unknown",
+        "customer_mobile": cust.mobile if cust else "",
+        "gross_weight": round(gross, 3),
+        "stone_weight": round(stone, 3),
+        "net_weight": round(net, 3),
+        "purity_percentage": round(purity, 2),
+        "pure_weight": pure,
+        "actual_loan_amount": round(float(item.actual_loan_amount or 0.0), 2),
+        "outstanding_principal": outstanding,
+        "pledge_date": item.pledge_date.strftime("%Y-%m-%d") if item.pledge_date else None,
+        "months": item.months,
+        "loan_status": loan_status,
+        "is_privet": bool(getattr(item, "is_privet", False)),
+    }
+
+
+def get_locker_inventory(
+    db: Session,
+    today_date: Optional[date] = None,
+    include_private: bool = False
+):
+    """Return all active lockers and a detailed breakdown of gold & silver items stored in each."""
+    lockers = (
+        db.query(models.locker)
+        .filter(models.locker.is_activate == True)
+        .order_by(models.locker.id.asc())
+        .all()
+    )
+
+    gold_query = db.query(models.GoldItem).options(
+        joinedload(models.GoldItem.customer),
+        joinedload(models.GoldItem.locker)
+    ).filter(models.GoldItem.is_active == True)
+
+    silver_query = db.query(models.SilverItem).options(
+        joinedload(models.SilverItem.customer),
+        joinedload(models.SilverItem.locker)
+    ).filter(models.SilverItem.is_active == True)
+
+    if not include_private:
+        gold_query = gold_query.filter(models.GoldItem.is_privet == False)
+        silver_query = silver_query.filter(models.SilverItem.is_privet == False)
+
+    gold_items = gold_query.all()
+    silver_items = silver_query.all()
+
+    loans_by_item = _prefetch_item_loan_status(
+        db,
+        [g.id for g in gold_items],
+        [s.id for s in silver_items]
+    )
+
+    locker_map = {}
+    for lck in lockers:
+        locker_map[lck.id] = {
+            "id": lck.id,
+            "name": lck.name,
+            "status": lck.status,
+            "is_activate": lck.is_activate,
+            "gold_count": 0,
+            "silver_count": 0,
+            "total_items": 0,
+            "closed_items_count": 0,
+            "gold_gross_weight": 0.0,
+            "gold_net_weight": 0.0,
+            "gold_pure_weight": 0.0,
+            "silver_gross_weight": 0.0,
+            "silver_net_weight": 0.0,
+            "silver_pure_weight": 0.0,
+            "total_loan_amount": 0.0,
+            "items": [],
+        }
+
+    unassigned_bucket = {
+        "id": None,
+        "name": "Unassigned",
+        "status": "active",
+        "is_activate": True,
+        "gold_count": 0,
+        "silver_count": 0,
+        "total_items": 0,
+        "closed_items_count": 0,
+        "gold_gross_weight": 0.0,
+        "gold_net_weight": 0.0,
+        "gold_pure_weight": 0.0,
+        "silver_gross_weight": 0.0,
+        "silver_net_weight": 0.0,
+        "silver_pure_weight": 0.0,
+        "total_loan_amount": 0.0,
+        "items": [],
+    }
+
+    def add_item_to_bucket(item, item_type: str):
+        bucket = locker_map.get(item.locker_id, unassigned_bucket)
+        item_dict = _build_inventory_item(
+            item,
+            item_type,
+            loans_by_item.get((item.id, item_type), []),
+            bucket["name"]
+        )
+        bucket["items"].append(item_dict)
+
+        if item_dict["loan_status"] == "OPEN":
+            bucket["total_items"] += 1
+            bucket["total_loan_amount"] = round(bucket["total_loan_amount"] + item_dict["outstanding_principal"], 2)
+            if item_type == "gold":
+                bucket["gold_count"] += 1
+                bucket["gold_gross_weight"] = round(bucket["gold_gross_weight"] + item_dict["gross_weight"], 3)
+                bucket["gold_net_weight"] = round(bucket["gold_net_weight"] + item_dict["net_weight"], 3)
+                bucket["gold_pure_weight"] = round(bucket["gold_pure_weight"] + item_dict["pure_weight"], 3)
+            else:
+                bucket["silver_count"] += 1
+                bucket["silver_gross_weight"] = round(bucket["silver_gross_weight"] + item_dict["gross_weight"], 3)
+                bucket["silver_net_weight"] = round(bucket["silver_net_weight"] + item_dict["net_weight"], 3)
+                bucket["silver_pure_weight"] = round(bucket["silver_pure_weight"] + item_dict["pure_weight"], 3)
+        else:
+            bucket["closed_items_count"] += 1
+
+    for g in gold_items:
+        add_item_to_bucket(g, "gold")
+    for s in silver_items:
+        add_item_to_bucket(s, "silver")
+
+    locker_list = list(locker_map.values())
+    if unassigned_bucket["items"]:
+        locker_list.append(unassigned_bucket)
+
+    # Sort items inside each locker: OPEN first, then gold before silver, newest first
+    for lck in locker_list:
+        lck["items"].sort(
+            key=lambda x: (
+                0 if x["loan_status"] == "OPEN" else 1,
+                0 if x["item_type"] == "gold" else 1,
+                -(x["id"] or 0)
+            )
+        )
+
+    real_lockers = [l for l in locker_list if l["id"] is not None]
+    occupied_lockers = sum(1 for l in real_lockers if l["total_items"] > 0)
+
+    return {
+        "summary": {
+            "total_lockers": len(real_lockers),
+            "occupied_lockers": occupied_lockers,
+            "empty_lockers": max(0, len(real_lockers) - occupied_lockers),
+            "total_items": sum(l["total_items"] for l in locker_list),
+            "total_closed_items": sum(l["closed_items_count"] for l in locker_list),
+            "total_gold_items": sum(l["gold_count"] for l in locker_list),
+            "total_silver_items": sum(l["silver_count"] for l in locker_list),
+            "total_gold_net_weight_g": round(sum(l["gold_net_weight"] for l in locker_list), 3),
+            "total_silver_net_weight_g": round(sum(l["silver_net_weight"] for l in locker_list), 3),
+            "total_outstanding_loan": round(sum(l["total_loan_amount"] for l in locker_list), 2),
+        },
+        "lockers": locker_list,
+    }

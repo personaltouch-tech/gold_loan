@@ -61,6 +61,31 @@ export const createLockerApi = async (lockerData) => {
     return response.data;
 };
 
+export const updateLockerApi = async (lockerId, lockerData) => {
+    const response = await API.put(`/customers/update_locker/${lockerId}`, lockerData);
+    invalidateLockerCache();
+    return response.data;
+};
+
+export const deleteLockerApi = async (lockerId) => {
+    const response = await API.delete(`/customers/delete_locker/${lockerId}`);
+    invalidateLockerCache();
+    return response.data;
+};
+
+export const getLockerInventoryApi = async (todayDate, forceRefresh = false, includePrivate = false) => {
+    const key = `lockers_inventory_${todayDate || "default"}_${includePrivate ? "priv" : "pub"}`;
+    return dataCache.getOrFetch(key, async () => {
+        const params = new URLSearchParams();
+        if (todayDate) params.append("today_date", todayDate);
+        if (includePrivate) params.append("include_private", "true");
+        const qs = params.toString();
+        const url = qs ? `/customers/lockers/inventory?${qs}` : "/customers/lockers/inventory";
+        const response = await API.get(url);
+        return response.data;
+    }, forceRefresh);
+};
+
 export const getPrivetDashboardDataApi = async (todayDate, forceRefresh = false) => {
     const key = `privet_${todayDate || "default"}`;
     return dataCache.getOrFetch(key, async () => {

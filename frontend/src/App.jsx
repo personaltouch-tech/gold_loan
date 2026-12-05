@@ -11,6 +11,7 @@ const SecureFolder = lazy(() => import("./pages/SecureFolder/SecureFolder.jsx"))
 const AllRecords = lazy(() => import("./pages/AllRecords/AllRecords.jsx"));
 const GoldCalculator = lazy(() => import("./pages/GoldCalculator/GoldCalculator.jsx"));
 const UnsecuredLoan = lazy(() => import("./pages/UnsecuredLoan/UnsecuredLoan.jsx"));
+const Lockers = lazy(() => import("./pages/Lockers/Lockers.jsx"));
 const RiskAssessment = lazy(() => import("./pages/RiskAssessment/RiskAssessment.jsx"));
 const Analytics = lazy(() => import("./pages/Analytics/Analytics.jsx"));
 
@@ -65,6 +66,7 @@ export default function App() {
                                 <Route path="/all-records" element={<AllRecords />} />
                                 <Route path="/unsecured-loan" element={<UnsecuredLoan />} />
                                 <Route path="/unsecured" element={<Navigate to="/unsecured-loan" replace />} />
+                                <Route path="/lockers" element={<Lockers />} />
                                 <Route element={<SettingsAccessRoute />}>
                                     <Route path="/settings" element={<Settings />} />
                                 </Route>

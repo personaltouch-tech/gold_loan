@@ -1,0 +1,468 @@
+/* =========================================================
+   LOCKER VAULT & INVENTORY - Obsidian & Gold / Light Theme
+   ========================================================= */
+
+.lockers-page-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.lockers-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+  margin-bottom: 1.75rem;
+  flex-wrap: wrap;
+}
+
+.lockers-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.lockers-title-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(197, 160, 40, 0.05));
+  border: 1px solid var(--emerald-border-active);
+  color: var(--text-gold);
+  flex-shrink: 0;
+}
+
+.lockers-page-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-white);
+  letter-spacing: -0.3px;
+}
+
+.lockers-page-subtitle {
+  margin: 0.25rem 0 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.lockers-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.lockers-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--emerald-border-active);
+  background: var(--emerald-panel);
+  color: var(--text-white);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lockers-btn-secondary:hover:not(:disabled) {
+  border-color: var(--gold-primary);
+  color: var(--text-gold);
+  transform: translateY(-1px);
+}
+
+.lockers-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lockers-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 1.15rem;
+  border-radius: 6px;
+  border: none;
+  background: linear-gradient(135deg, #d4af37, #b8860b);
+  color: #0b110f;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lockers-btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+/* Sub-caption inside metric cards */
+.locker-metric-sub {
+  margin: 0.35rem 0 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Controls & Filters */
+.lockers-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.lockers-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
+.lockers-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.lockers-search-input {
+  width: 100%;
+  padding-left: 2.5rem !important;
+  box-sizing: border-box;
+}
+
+.lockers-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.lockers-pill-tabs {
+  display: inline-flex;
+  background: var(--emerald-panel);
+  border: 1px solid var(--emerald-border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.lockers-pill-btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lockers-pill-btn:hover {
+  color: var(--text-white);
+}
+
+.lockers-pill-btn.active {
+  background: rgba(212, 175, 55, 0.16);
+  color: var(--text-gold);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+/* Locker Cards List */
+.lockers-grid-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  flex: 1;
+}
+
+.locker-vault-card {
+  background: var(--emerald-panel);
+  border: 1px solid var(--emerald-border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.locker-vault-card:hover {
+  border-color: var(--emerald-border-active);
+}
+
+.locker-vault-card.is-expanded {
+  border-color: var(--emerald-border-active);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+
+.locker-vault-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.35rem;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+
+.locker-vault-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 210px;
+}
+
+.locker-vault-badge-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--emerald-card);
+  border: 1px solid var(--emerald-border);
+  color: var(--text-gold);
+  flex-shrink: 0;
+}
+
+.locker-vault-card.is-empty .locker-vault-badge-icon {
+  color: var(--text-muted);
+}
+
+.locker-vault-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.locker-vault-name {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-white);
+}
+
+.locker-status-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.locker-status-pill.occupied {
+  background: var(--safe-bg);
+  color: var(--safe);
+  border: 1px solid rgba(46, 139, 87, 0.35);
+}
+
+.locker-status-pill.empty {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.locker-vault-meta {
+  margin: 0.22rem 0 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.locker-metal-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.locker-metal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--emerald-card);
+  border: 1px solid var(--emerald-border);
+}
+
+.locker-metal-chip.gold {
+  border-color: rgba(212, 175, 55, 0.35);
+  color: var(--text-gold);
+}
+
+.locker-metal-chip.silver {
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #cbd5e1;
+}
+
+[data-theme="light"] .locker-metal-chip.silver {
+  color: #475569;
+}
+
+.locker-metal-chip.loan {
+  border-color: rgba(58, 134, 200, 0.35);
+  color: var(--blue-metric);
+}
+
+.locker-metal-chip.muted {
+  opacity: 0.55;
+}
+
+.locker-header-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.locker-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 75, 49, 0.35);
+  background: rgba(200, 75, 49, 0.1);
+  color: #ef4444;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.locker-delete-btn:hover {
+  background: rgba(200, 75, 49, 0.22);
+}
+
+.locker-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--emerald-border-active);
+  background: var(--emerald-card);
+  color: var(--text-white);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.locker-expand-btn:hover {
+  border-color: var(--gold-primary);
+  color: var(--text-gold);
+}
+
+/* Expanded Table Section */
+.locker-items-body {
+  border-top: 1px solid var(--emerald-border);
+  background: rgba(0, 0, 0, 0.12);
+  padding: 1rem 1.35rem 1.25rem 1.35rem;
+}
+
+[data-theme="light"] .locker-items-body {
+  background: rgba(241, 245, 249, 0.65);
+}
+
+.locker-empty-box {
+  text-align: center;
+  padding: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  border: 1px dashed var(--emerald-border);
+  border-radius: 8px;
+}
+
+.locker-asset-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.locker-asset-tag.gold {
+  background: rgba(212, 175, 55, 0.16);
+  color: var(--text-gold);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+}
+
+.locker-asset-tag.silver {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+}
+
+[data-theme="light"] .locker-asset-tag.silver {
+  color: #334155;
+}
+
+.locker-loan-status {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.locker-loan-status.open {
+  background: var(--safe-bg);
+  color: var(--safe);
+  border: 1px solid rgba(46, 139, 87, 0.35);
+}
+
+.locker-loan-status.closed {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.lockers-loading-state,
+.lockers-empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  background: var(--emerald-panel);
+  border: 1px solid var(--emerald-border);
+  border-radius: 10px;
+  color: var(--text-muted);
+}
+
+.lockers-error-banner {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger);
+  color: #f87171;
+  padding: 0.85rem 1.1rem;
+  border-radius: 8px;
+  margin-bottom: 1.25rem;
+  font-size: 0.88rem;
+}
+
+.spin-icon {
+  animation: spin 0.9s linear infinite;
+}
+
+@media (max-width: 768px) {
+  .locker-vault-header {
+    padding: 1rem;
+  }
+
+  .locker-items-body {
+    padding: 0.85rem;
+  }
+}
