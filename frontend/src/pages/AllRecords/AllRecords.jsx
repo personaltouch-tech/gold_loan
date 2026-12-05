@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { getAllRecordsApi } from "../../service/customerService";
-import { getUnsecuredLoansApi } from "../../service/unsecuredLoanService";
+import { getAllRecordsPaginatedApi } from "../../service/customerService";
+import { dataCache } from "../../service/dataCache";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import CustomerHistoryModal from "../Customer/CustomerHistoryModal";
@@ -15,15 +15,9 @@ import {
   Printer,
   MoreVertical,
   X,
-  Users,
-  Coins,
-  Shield,
-  Archive,
-  CreditCard,
   Filter,
   Eye,
-  FileSpreadsheet,
-  FileText
+  FileSpreadsheet
 } from "lucide-react";
 import "./AllRecords.css";
 
@@ -53,12 +47,6 @@ export default function AllRecords() {
   const navigate = useNavigate();
   const { simulationDate } = useAuth();
 
-  const [data, setData] = useState(null);
-  const [unsecuredData, setUnsecuredData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [fetchError, setFetchError] = useState(null);
-
   // Filter input states
   const [searchInput, setSearchInput] = useState("");
   const [metalFilter, setMetalFilter] = useState("all"); // 'all' | 'gold' | 'silver' | 'unsecured'
@@ -71,9 +59,47 @@ export default function AllRecords() {
   const [appliedCategory, setAppliedCategory] = useState("all");
   const [appliedLoanStatus, setAppliedLoanStatus] = useState("all");
 
-  // Pagination state
+  // Pagination & Lazy-Loading states (matching Secured & Unsecured defaults)
+  const [viewMode, setViewMode] = useState("paged"); // "paged" | "lazy"
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(25);
+
+  const initialCacheKey = `all_records_page_${simulationDate || "default"}_1_25__all_all_all`;
+  const initialCached = (() => {
+    try {
+      return dataCache.get(initialCacheKey);
+    } catch {
+      return null;
+    }
+  })();
+
+  const [customers, setCustomers] = useState(() => initialCached?.customers || []);
+  const [summary, setSummary] = useState(
+    () =>
+      initialCached?.summary || {
+        total_customers: 0,
+        gold_records: 0,
+        silver_records: 0,
+        unsecured_records: 0,
+        archived_records: 0
+      }
+  );
+  const [pagination, setPagination] = useState(
+    () =>
+      initialCached?.pagination || {
+        page: 1,
+        page_size: 25,
+        total_items: 0,
+        total_pages: 1,
+        has_more: false
+      }
+  );
+
+  const [loading, setLoading] = useState(() => !initialCached);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   // Detail & Modal state
   const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState(null);
@@ -82,6 +108,8 @@ export default function AllRecords() {
   // Portal 3-Dot Dropdown state
   const [dropdownState, setDropdownState] = useState(null);
   const portalDropdownRef = useRef(null);
+  const loadMoreSentinelRef = useRef(null);
+  const activeAbortRef = useRef(null);
 
   const handleToggleDropdown = (e, cust) => {
     e.stopPropagation();
@@ -134,137 +162,129 @@ export default function AllRecords() {
     };
   }, [dropdownState]);
 
-  const fetchAllRecords = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-    setFetchError(null);
-    try {
-      const [res, unsecRes] = await Promise.all([
-        getAllRecordsApi(simulationDate, isRefresh),
-        getUnsecuredLoansApi(simulationDate, isRefresh).catch((err) => {
-          console.warn("Could not fetch unsecured loans:", err);
-          return [];
-        })
-      ]);
-      setData(res);
-      setUnsecuredData(Array.isArray(unsecRes) ? unsecRes : []);
-    } catch (err) {
-      console.error("Failed to fetch master customer records:", err);
-      setFetchError("Unable to load customer history. Please check database connectivity.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [simulationDate]);
-
-  useEffect(() => {
-    fetchAllRecords();
-  }, [fetchAllRecords]);
-
-  // Combine Secured and Unsecured customer loan datasets
-  const allMergedCustomers = useMemo(() => {
-    const list = (data?.customers || []).map((c) => ({
-      ...c,
-      items: [...(c.items || [])],
-      silver_items: [...(c.silver_items || [])],
-      unsecured_items: []
-    }));
-
-    const customerByMobile = new Map();
-    list.forEach((c) => {
-      if (c.mobile) customerByMobile.set(String(c.mobile).trim(), c);
-    });
-
-    (unsecuredData || []).forEach((u) => {
-      const uMobile = String(u.mobile || "").trim();
-      const uLoans = (u.loans || []).map((l) => ({
-        id: `u_${l.id}`,
-        rawId: l.id,
-        item_type: "unsecured",
-        item_name: `Unsecured Loan #LN-${l.id}`,
-        actual_loan_amount: Number(l.loan_amount || 0),
-        pledge_date: l.pledge_date,
-        monthly_interest_rate: l.monthly_interest_rate,
-        is_privet: Boolean(l.is_privet),
-        is_active: !l.is_completed,
-        label: l.is_privet ? "old customer" : null,
-        kisht_history: l.kisht_history || [],
-        calculations: {
-          loan_amount: Number(l.loan_amount || 0),
-          recoverable_amount: Number(l.remaining_amount ?? l.total_payable_amount ?? l.loan_amount ?? 0),
-          total_interest: Number(l.total_interest || 0),
-          status: l.is_completed ? "CLOSED" : "OPEN"
-        }
-      }));
-
-      if (uMobile && customerByMobile.has(uMobile)) {
-        const existing = customerByMobile.get(uMobile);
-        existing.unsecured_items = [...(existing.unsecured_items || []), ...uLoans];
-        // Accumulate totals
-        const addLoan = uLoans.reduce((sum, item) => sum + item.calculations.loan_amount, 0);
-        const addRec = uLoans.reduce((sum, item) => sum + item.calculations.recoverable_amount, 0);
-        existing.totals = {
-          ...(existing.totals || {}),
-          total_loan: (existing.totals?.total_loan || 0) + addLoan,
-          total_recoverable: (existing.totals?.total_recoverable || 0) + addRec
-        };
-      } else {
-        const totalLoan = uLoans.reduce((sum, item) => sum + item.calculations.loan_amount, 0);
-        const totalRecoverable = uLoans.reduce((sum, item) => sum + item.calculations.recoverable_amount, 0);
-
-        list.push({
-          id: `U-${u.id}`,
-          name: u.name,
-          mobile: u.mobile,
-          address: u.address,
-          items: [],
-          silver_items: [],
-          unsecured_items: uLoans,
-          totals: {
-            total_loan: totalLoan,
-            total_recoverable: totalRecoverable
-          }
-        });
+  const fetchRecordsPage = useCallback(
+    async ({ pageToLoad = 1, append = false, forceRefresh = false } = {}) => {
+      if (activeAbortRef.current) {
+        activeAbortRef.current.abort();
       }
-    });
+      const controller = new AbortController();
+      activeAbortRef.current = controller;
 
-    return list;
-  }, [data, unsecuredData]);
+      const cacheKey = `all_records_page_${simulationDate || "default"}_${pageToLoad}_${pageSize}_${appliedSearch}_${appliedMetal}_${appliedCategory}_${appliedLoanStatus}`;
+      const cached = !forceRefresh ? dataCache.get(cacheKey) : null;
 
-  // Aggregate Metrics across Gold, Silver, and Unsecured records
-  const archiveMetrics = useMemo(() => {
-    let goldCount = 0;
-    let silverCount = 0;
-    let unsecuredCount = 0;
-    let archivedOrDeletedCount = 0;
+      if (cached && !append) {
+        setCustomers(cached.customers || []);
+        setSummary(cached.summary || {});
+        setPagination(cached.pagination || { page: pageToLoad, page_size: pageSize, total_items: 0, total_pages: 1, has_more: false });
+        setLoading(false);
+        return;
+      }
 
-    allMergedCustomers.forEach((c) => {
-      const gItems = c.items || [];
-      const sItems = c.silver_items || [];
-      const uItems = c.unsecured_items || [];
+      if (forceRefresh && !append) {
+        setRefreshing(true);
+      } else if (append) {
+        setLoadingMore(true);
+      } else if (!cached) {
+        setLoading(true);
+      }
 
-      goldCount += gItems.length;
-      silverCount += sItems.length;
-      unsecuredCount += uItems.length;
+      setFetchError(null);
 
-      [...gItems, ...sItems, ...uItems].forEach((item) => {
-        if (item.label === "deleted" || item.label === "old customer" || !item.is_active || item.is_privet) {
-          archivedOrDeletedCount += 1;
+      try {
+        const res = await getAllRecordsPaginatedApi({
+          todayDate: simulationDate,
+          page: pageToLoad,
+          pageSize,
+          search: appliedSearch,
+          metal: appliedMetal,
+          category: appliedCategory,
+          loanStatus: appliedLoanStatus,
+          forceRefresh,
+          signal: controller.signal
+        });
+
+        if (controller.signal.aborted) return;
+
+        const nextRows = res?.customers || [];
+        if (append) {
+          setCustomers((prev) => {
+            const seen = new Set(prev.map((p) => String(p.id)));
+            const merged = [...prev];
+            nextRows.forEach((row) => {
+              if (!seen.has(String(row.id))) {
+                merged.push(row);
+              }
+            });
+            return merged;
+          });
+        } else {
+          setCustomers(nextRows);
         }
-      });
+
+        if (res?.summary) setSummary(res.summary);
+        if (res?.pagination) setPagination(res.pagination);
+      } catch (err) {
+        if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+          return;
+        }
+        console.error("Failed to fetch master customer records:", err);
+        setFetchError("Unable to load customer history. Please check database connectivity.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setLoadingMore(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [simulationDate, pageSize, appliedSearch, appliedMetal, appliedCategory, appliedLoanStatus]
+  );
+
+  // Load current page whenever filters, pageSize, or page change
+  useEffect(() => {
+    const shouldAppend = viewMode === "lazy" && currentPage > 1;
+    fetchRecordsPage({
+      pageToLoad: currentPage,
+      append: shouldAppend,
+      forceRefresh: false
     });
 
-    return {
-      totalCustomers: allMergedCustomers.length,
-      goldRecords: goldCount,
-      silverRecords: silverCount,
-      unsecuredRecords: unsecuredCount,
-      archivedRecords: archivedOrDeletedCount
+    return () => {
+      if (activeAbortRef.current) {
+        activeAbortRef.current.abort();
+      }
     };
-  }, [allMergedCustomers]);
+  }, [currentPage, viewMode, fetchRecordsPage]);
+
+  // IntersectionObserver for automatic infinite lazy-loading in "lazy" viewMode
+  useEffect(() => {
+    if (viewMode !== "lazy") return;
+    if (!pagination?.has_more || loading || loadingMore || fetchError) return;
+
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !loadingMore && pagination?.has_more) {
+          setCurrentPage((p) => p + 1);
+        }
+      },
+      { rootMargin: "220px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [viewMode, pagination?.has_more, loading, loadingMore, fetchError]);
+
+  const archiveMetrics = useMemo(() => ({
+    totalCustomers: summary.total_customers || 0,
+    goldRecords: summary.gold_records || 0,
+    silverRecords: summary.silver_records || 0,
+    unsecuredRecords: summary.unsecured_records || 0,
+    archivedRecords: summary.archived_records || 0
+  }), [summary]);
 
   // Apply filters action
   const handleApplyFilters = () => {
@@ -289,180 +309,125 @@ export default function AllRecords() {
     setCurrentPage(1);
   };
 
-  // Filter logic including Unsecured Loans
-  const filteredCustomers = useMemo(() => {
-    const query = appliedSearch.trim().toLowerCase();
+  const handlePageSizeChange = (e) => {
+    const nextSize = Number(e.target.value);
+    setPageSize(nextSize);
+    setCurrentPage(1);
+  };
 
-    const result = allMergedCustomers
-      .map((c) => {
-        let allItems = [
-          ...(c.items || []),
-          ...(c.silver_items || []),
-          ...(c.unsecured_items || [])
-        ];
+  const handleViewModeChange = (mode) => {
+    if (mode === viewMode) return;
+    setViewMode(mode);
+    setCurrentPage(1);
+  };
 
-        // 1. Loan Type / Metal Filter (Gold, Silver, Unsecured, All)
-        if (appliedMetal === "gold") {
-          allItems = allItems.filter((i) => i.item_type === "gold" || (!i.item_type && !i.item_type?.includes("silver") && !i.item_type?.includes("unsecured")));
-        } else if (appliedMetal === "silver") {
-          allItems = allItems.filter((i) => i.item_type === "silver");
-        } else if (appliedMetal === "unsecured") {
-          allItems = allItems.filter((i) => i.item_type === "unsecured");
-        }
+  const totalMatched = pagination?.total_items ?? customers.length;
+  const totalPages = Math.max(1, pagination?.total_pages ?? 1);
+  const startIndex = viewMode === "lazy" ? 0 : (currentPage - 1) * pageSize;
+  const showingEnd =
+    viewMode === "lazy"
+      ? customers.length
+      : Math.min(startIndex + customers.length, totalMatched);
 
-        // 2. Category Filter
-        if (appliedCategory === "deleted") {
-          allItems = allItems.filter((i) => i.label === "deleted" || !i.is_active);
-        } else if (appliedCategory === "old_customer") {
-          allItems = allItems.filter((i) => i.label === "old customer" || i.is_privet);
-        } else if (appliedCategory === "public") {
-          allItems = allItems.filter((i) => !i.label && !i.is_privet && i.is_active !== false);
-        }
-
-        // 3. Loan Status Filter
-        if (appliedLoanStatus === "open") {
-          allItems = allItems.filter((i) => {
-            const calc = i.calculations || {};
-            return calc.status !== "CLOSED" && (calc.loan_amount || 0) > 0;
-          });
-        } else if (appliedLoanStatus === "closed") {
-          allItems = allItems.filter((i) => {
-            const calc = i.calculations || {};
-            return calc.status === "CLOSED" || (calc.loan_amount || 0) === 0;
-          });
-        }
-
-        if (allItems.length === 0) return null;
-
-        // 4. Search Filter
-        if (query) {
-          const matchesCustomer =
-            (c.name || "").toLowerCase().includes(query) ||
-            (c.mobile || "").includes(query) ||
-            (c.address || "").toLowerCase().includes(query) ||
-            String(c.id || "").includes(query);
-
-          const matchesItem = allItems.some(
-            (i) =>
-              (i.item_name || "").toLowerCase().includes(query) ||
-              (i.locker || "").toLowerCase().includes(query) ||
-              String(i.id || "").includes(query)
-          );
-
-          if (!matchesCustomer && !matchesItem) return null;
-        }
-
-        // Latest Activity Date
-        let latestDate = null;
-        allItems.forEach((i) => {
-          if (i.pledge_date) {
-            const d = new Date(i.pledge_date);
-            if (!latestDate || d > latestDate) latestDate = d;
-          }
-        });
-
-        // Category Tag
-        let primaryCategory = "Public";
-        const hasDeleted = allItems.some((i) => i.label === "deleted" || !i.is_active);
-        const hasPrivate = allItems.some((i) => i.label === "old customer" || i.is_privet);
-        const allClosed = allItems.every((i) => i.calculations?.status === "CLOSED" || i.calculations?.loan_amount === 0);
-
-        if (hasDeleted) primaryCategory = "Deleted";
-        else if (hasPrivate) primaryCategory = "Old / Private";
-        else if (allClosed) primaryCategory = "Settled";
-        else primaryCategory = "Public";
-
-        const goldCount = allItems.filter((i) => (i.item_type || "gold") === "gold").length;
-        const silverCount = allItems.filter((i) => i.item_type === "silver").length;
-        const unsecuredCount = allItems.filter((i) => i.item_type === "unsecured").length;
-
-        // Recalculate totals for display based on filtered items
-        const totalLoanAmt = allItems.reduce((acc, item) => acc + (item.calculations?.loan_amount || 0), 0);
-        const totalRecoverableAmt = allItems.reduce((acc, item) => acc + (item.calculations?.recoverable_amount || 0), 0);
-
-        return {
-          ...c,
-          displayItems: allItems,
-          displayGoldCount: goldCount,
-          displaySilverCount: silverCount,
-          displayUnsecuredCount: unsecuredCount,
-          filteredTotalLoan: totalLoanAmt,
-          filteredTotalRecoverable: totalRecoverableAmt,
-          latestActivityDate: latestDate,
-          categoryBadge: primaryCategory
-        };
-      })
-      .filter(Boolean);
-
-    return result;
-  }, [allMergedCustomers, appliedMetal, appliedCategory, appliedLoanStatus, appliedSearch]);
-
-  // Pagination calculation
-  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
-  const startIndex = (currentPage - 1) * pageSize;
-  const paginatedCustomers = useMemo(() => {
-    return filteredCustomers.slice(startIndex, startIndex + pageSize);
-  }, [filteredCustomers, startIndex, pageSize]);
-
-  // Export to CSV
-  const handleExportCSV = () => {
-    if (filteredCustomers.length === 0) {
+  // Export all filtered rows to CSV in safe chunks (never overwhelms memory)
+  const handleExportCSV = async () => {
+    if (totalMatched === 0) {
       alert("No records to export.");
       return;
     }
 
-    const headers = [
-      "Customer ID",
-      "Customer Name",
-      "Mobile",
-      "Loan Type",
-      "Item / Description",
-      "Disbursed Loan (₹)",
-      "Pledge Date",
-      "Recoverable Amount (₹)",
-      "Category",
-      "Loan Status"
-    ];
+    setExporting(true);
+    try {
+      const headers = [
+        "Customer ID",
+        "Customer Name",
+        "Mobile",
+        "Loan Type",
+        "Item / Description",
+        "Disbursed Loan (₹)",
+        "Pledge Date",
+        "Recoverable Amount (₹)",
+        "Category",
+        "Loan Status"
+      ];
 
-    const rows = [];
-    filteredCustomers.forEach((cust) => {
-      (cust.displayItems || []).forEach((item) => {
-        const typeStr = item.item_type === "unsecured" ? "Unsecured" : item.item_type === "silver" ? "Silver" : "Gold";
-        const calc = item.calculations || {};
-        const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+      const rows = [];
+      let exportPage = 1;
+      let hasMore = true;
 
-        rows.push([
-          cust.id,
-          `"${(cust.name || "").replace(/"/g, '""')}"`,
-          `"${cust.mobile || ""}"`,
-          typeStr,
-          `"${(item.item_name || "").replace(/"/g, '""')}"`,
-          calc.loan_amount ?? item.actual_loan_amount ?? 0,
-          item.pledge_date || "",
-          calc.recoverable_amount ?? 0,
-          item.label ? item.label.toUpperCase() : "PUBLIC",
-          isClosed ? "CLOSED" : "OPEN"
-        ]);
-      });
-    });
+      while (hasMore) {
+        const res = await getAllRecordsPaginatedApi({
+          todayDate: simulationDate,
+          page: exportPage,
+          pageSize: 250,
+          search: appliedSearch,
+          metal: appliedMetal,
+          category: appliedCategory,
+          loanStatus: appliedLoanStatus
+        });
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `customer_history_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+        (res?.customers || []).forEach((cust) => {
+          (cust.displayItems || []).forEach((item) => {
+            const typeStr =
+              item.item_type === "unsecured"
+                ? "Unsecured"
+                : item.item_type === "silver"
+                  ? "Silver"
+                  : "Gold";
+            const calc = item.calculations || {};
+            const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+
+            rows.push([
+              cust.id,
+              `"${(cust.name || "").replace(/"/g, '""')}"`,
+              `"${cust.mobile || ""}"`,
+              typeStr,
+              `"${(item.item_name || "").replace(/"/g, '""')}"`,
+              calc.loan_amount ?? item.actual_loan_amount ?? 0,
+              item.pledge_date || "",
+              calc.recoverable_amount ?? 0,
+              item.label ? item.label.toUpperCase() : "PUBLIC",
+              isClosed ? "CLOSED" : "OPEN"
+            ]);
+          });
+        });
+
+        hasMore = Boolean(res?.pagination?.has_more);
+        exportPage += 1;
+      }
+
+      if (rows.length === 0) {
+        alert("No records to export.");
+        return;
+      }
+
+      const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `customer_history_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Failed to export CSV:", err);
+      alert("Failed to export CSV. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   // Export single customer history to CSV
   const handleExportSingleCustomerCSV = (cust) => {
     if (!cust) return;
-    const items = cust.displayItems || cust.items || [];
-    const unsecured = cust.unsecured_items || [];
-    if (items.length === 0 && unsecured.length === 0) {
+    const items = cust.displayItems || [
+      ...(cust.items || []),
+      ...(cust.silver_items || []),
+      ...(cust.unsecured_items || [])
+    ];
+    if (items.length === 0) {
       alert("No loan items found for this customer.");
       return;
     }
@@ -480,13 +445,12 @@ export default function AllRecords() {
       "Loan Status"
     ];
 
-    const rows = [];
-    items.forEach((item) => {
+    const rows = items.map((item) => {
       const typeStr = item.item_type === "unsecured" ? "Unsecured" : item.item_type === "silver" ? "Silver" : "Gold";
       const calc = item.calculations || {};
       const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
 
-      rows.push([
+      return [
         cust.id,
         `"${(cust.name || "").replace(/"/g, '""')}"`,
         `"${cust.mobile || ""}"`,
@@ -497,7 +461,7 @@ export default function AllRecords() {
         calc.recoverable_amount ?? 0,
         item.label ? item.label.toUpperCase() : "PUBLIC",
         isClosed ? "CLOSED" : "OPEN"
-      ]);
+      ];
     });
 
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -510,11 +474,74 @@ export default function AllRecords() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handlePrint = () => {
     window.print();
   };
+
+  const renderPaginationPills = () => (
+    <div className="table-pagination-pills">
+      <button
+        type="button"
+        className="page-pill-arrow"
+        onClick={() => setCurrentPage(1)}
+        disabled={currentPage === 1}
+        title="First page"
+      >
+        «
+      </button>
+      <button
+        type="button"
+        className="page-pill-arrow"
+        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+        disabled={currentPage === 1}
+        title="Previous page"
+      >
+        &lt;
+      </button>
+
+      {Array.from({ length: totalPages }, (_, i) => i + 1)
+        .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+        .map((p, idx, arr) => {
+          const prev = arr[idx - 1];
+          const showEllipsis = prev && p - prev > 1;
+
+          return (
+            <span key={`p-${p}`} style={{ display: "inline-flex", alignItems: "center" }}>
+              {showEllipsis && <span className="page-pill-ellipsis">...</span>}
+              <button
+                type="button"
+                className={`page-pill-number ${currentPage === p ? "active" : ""}`}
+                onClick={() => setCurrentPage(p)}
+              >
+                {p}
+              </button>
+            </span>
+          );
+        })}
+
+      <button
+        type="button"
+        className="page-pill-arrow"
+        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+        disabled={currentPage >= totalPages}
+        title="Next page"
+      >
+        &gt;
+      </button>
+      <button
+        type="button"
+        className="page-pill-arrow"
+        onClick={() => setCurrentPage(totalPages)}
+        disabled={currentPage >= totalPages}
+        title="Last page"
+      >
+        »
+      </button>
+    </div>
+  );
 
   // If viewing ledger detail
   if (selectedCustomerForDetail) {
@@ -554,7 +581,6 @@ export default function AllRecords() {
         {/* Page Header */}
         <header className="page-header-row no-print">
           <div className="header-left-title-box">
-
             <div className="header-text-block">
               <h1 className="header-main-heading">Customer History & Ledger</h1>
               <p className="header-sub-heading">
@@ -567,20 +593,24 @@ export default function AllRecords() {
             <button
               type="button"
               className="btn-header-action"
-              onClick={() => fetchAllRecords(true)}
+              onClick={() => {
+                setCurrentPage(1);
+                fetchRecordsPage({ pageToLoad: 1, append: false, forceRefresh: true });
+              }}
               disabled={refreshing}
             >
               <RotateCcw size={14} className={refreshing ? "spin-icon" : ""} />
-              <span>Refresh</span>
+              <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
             </button>
 
             <button
               type="button"
               className="btn-header-action"
               onClick={handleExportCSV}
+              disabled={exporting || loading}
             >
               <FileDown size={14} />
-              <span>Export CSV</span>
+              <span>{exporting ? "Exporting..." : "Export CSV"}</span>
             </button>
 
             <button
@@ -596,52 +626,42 @@ export default function AllRecords() {
 
         {/* 5 Summary Cards (Including Unsecured Loans) */}
         <section className="summary-cards-container no-print" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
-          {/* Card 1: Total Customers */}
           <div className="stat-summary-card">
-
             <div className="stat-content-wrapper">
               <span className="stat-card-label">Total Customers</span>
-              <span className="stat-card-number">{loading ? "—" : archiveMetrics.totalCustomers}</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.totalCustomers.toLocaleString("en-IN")}</span>
               <span className="stat-card-sub">All records</span>
             </div>
           </div>
 
-          {/* Card 2: Gold Records */}
           <div className="stat-summary-card">
-
             <div className="stat-content-wrapper">
               <span className="stat-card-label">Gold Records</span>
-              <span className="stat-card-number">{loading ? "—" : archiveMetrics.goldRecords}</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.goldRecords.toLocaleString("en-IN")}</span>
               <span className="stat-card-sub">Gold item records</span>
             </div>
           </div>
 
-          {/* Card 3: Silver Records */}
           <div className="stat-summary-card">
-
             <div className="stat-content-wrapper">
               <span className="stat-card-label">Silver Records</span>
-              <span className="stat-card-number">{loading ? "—" : archiveMetrics.silverRecords}</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.silverRecords.toLocaleString("en-IN")}</span>
               <span className="stat-card-sub">Silver item records</span>
             </div>
           </div>
 
-          {/* Card 4: Unsecured Loans */}
           <div className="stat-summary-card">
-
             <div className="stat-content-wrapper">
               <span className="stat-card-label">Unsecured Loans</span>
-              <span className="stat-card-number">{loading ? "—" : archiveMetrics.unsecuredRecords}</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.unsecuredRecords.toLocaleString("en-IN")}</span>
               <span className="stat-card-sub">Personal / Unsecured</span>
             </div>
           </div>
 
-          {/* Card 5: Archived Records */}
           <div className="stat-summary-card">
-
             <div className="stat-content-wrapper">
               <span className="stat-card-label">Archived Records</span>
-              <span className="stat-card-number">{loading ? "—" : archiveMetrics.archivedRecords}</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.archivedRecords.toLocaleString("en-IN")}</span>
               <span className="stat-card-sub">Old / Private / Deleted</span>
             </div>
           </div>
@@ -649,13 +669,13 @@ export default function AllRecords() {
 
         {/* Search and Filter Box */}
         <section className="filter-box-card no-print">
-          {/* Top Search Input */}
           <div className="filter-search-input-wrapper">
             <Search size={16} className="filter-search-icon" />
             <input
               type="text"
-              className="filter-search-field"
+              className="filter-search-field ledger-search-input"
               placeholder="Search customer name, mobile, address, loan ID, or locker..."
+              title="Search (Alt + R)"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => {
@@ -673,9 +693,7 @@ export default function AllRecords() {
             )}
           </div>
 
-          {/* Bottom Filter Selectors Row */}
           <div className="filter-selectors-row">
-            {/* Unsecured Loan / Metal Selector */}
             <div className="filter-select-column">
               <label className="filter-select-label">Loan Type / Metal</label>
               <select
@@ -739,10 +757,14 @@ export default function AllRecords() {
           </div>
         </section>
 
-        {/* Results Counter and Top Pagination Bar */}
+        {/* Results Counter, Mode Toggle, Per-Page & Top Pagination Bar */}
         <div className="table-header-meta-row no-print">
           <div className="table-result-count-label">
-            Showing <strong>{filteredCustomers.length > 0 ? startIndex + 1 : 0}–{Math.min(startIndex + pageSize, filteredCustomers.length)}</strong> of <strong>{filteredCustomers.length}</strong> customers
+            Showing{" "}
+            <strong>
+              {totalMatched > 0 ? startIndex + 1 : 0}–{showingEnd}
+            </strong>{" "}
+            of <strong>{totalMatched.toLocaleString("en-IN")}</strong> customers
             {appliedMetal === "unsecured" && (
               <span className="badge-unsecured" style={{ marginLeft: "8px", padding: "2px 8px", borderRadius: "4px", fontSize: "11px" }}>
                 Unsecured Loans Only
@@ -750,47 +772,40 @@ export default function AllRecords() {
             )}
           </div>
 
-          {totalPages > 1 && (
-            <div className="table-pagination-pills">
+          <div className="history-meta-right">
+            <div className="history-view-toggle" title="Switch between Paged view and Infinite Lazy Scroll">
               <button
                 type="button"
-                className="page-pill-arrow"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
+                className={`history-view-btn ${viewMode === "paged" ? "active" : ""}`}
+                onClick={() => handleViewModeChange("paged")}
               >
-                &lt;
+                Paged
               </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
-                .map((p, idx, arr) => {
-                  const prev = arr[idx - 1];
-                  const showEllipsis = prev && p - prev > 1;
-
-                  return (
-                    <span key={`p-${p}`} style={{ display: "inline-flex", alignItems: "center" }}>
-                      {showEllipsis && <span className="page-pill-ellipsis">...</span>}
-                      <button
-                        type="button"
-                        className={`page-pill-number ${currentPage === p ? "active" : ""}`}
-                        onClick={() => setCurrentPage(p)}
-                      >
-                        {p}
-                      </button>
-                    </span>
-                  );
-                })}
-
               <button
                 type="button"
-                className="page-pill-arrow"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
+                className={`history-view-btn ${viewMode === "lazy" ? "active" : ""}`}
+                onClick={() => handleViewModeChange("lazy")}
               >
-                &gt;
+                Lazy Scroll
               </button>
             </div>
-          )}
+
+            <div className="history-pagesize-wrap">
+              <span>Per page:</span>
+              <select
+                className="history-pagesize-select"
+                value={pageSize}
+                onChange={handlePageSizeChange}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+
+            {viewMode === "paged" && totalPages > 1 && renderPaginationPills()}
+          </div>
         </div>
 
         {/* Main Customer History Data Table Card */}
@@ -799,6 +814,11 @@ export default function AllRecords() {
             <div className="table-loading-spinner-box">
               <div className="financial-spinner" />
               <span>Loading Customer History & Ledger...</span>
+              <div className="history-skeleton-list" style={{ width: "100%" }}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <div key={n} className="history-skeleton-row" />
+                ))}
+              </div>
             </div>
           )}
 
@@ -808,14 +828,14 @@ export default function AllRecords() {
               <button
                 type="button"
                 className="btn-apply-filters mt-3"
-                onClick={() => fetchAllRecords()}
+                onClick={() => fetchRecordsPage({ pageToLoad: currentPage, append: false, forceRefresh: true })}
               >
                 Retry
               </button>
             </div>
           )}
 
-          {!loading && !fetchError && filteredCustomers.length === 0 && (
+          {!loading && !fetchError && customers.length === 0 && (
             <div className="table-empty-state-box">
               <h3 className="empty-title">No customer records found.</h3>
               <p className="empty-subtitle">Try changing your search keywords or filter criteria.</p>
@@ -829,134 +849,153 @@ export default function AllRecords() {
             </div>
           )}
 
-          {!loading && !fetchError && filteredCustomers.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="exact-data-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "40px" }}>#</th>
-                    <th>Customer</th>
-                    <th>Mobile</th>
-                    <th className="text-center">Gold Records</th>
-                    <th className="text-center">Silver Records</th>
-                    <th className="text-center">Unsecured Loans</th>
-                    <th className="text-right">Total Loan Amount</th>
-                    <th className="text-right">Recoverable Amount</th>
-                    <th className="text-center">Record Category</th>
-                    <th className="text-center">Latest Activity</th>
-                    <th className="text-right no-print">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedCustomers.map((cust, idx) => {
-                    const rowNum = startIndex + idx + 1;
-                    const isDropdownOpen = dropdownState?.id === cust.id;
-                    const custIdFormatted = String(cust.id).startsWith("U-")
-                      ? `UNSEC-${cust.id.replace("U-", "").padStart(3, "0")}`
-                      : `CUST-${String(cust.id).padStart(3, "0")}`;
+          {!loading && !fetchError && customers.length > 0 && (
+            <>
+              <div className="overflow-x-auto">
+                <table className="exact-data-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: "40px" }}>#</th>
+                      <th>Customer</th>
+                      <th>Mobile</th>
+                      <th className="text-center">Gold Records</th>
+                      <th className="text-center">Silver Records</th>
+                      <th className="text-center">Unsecured Loans</th>
+                      <th className="text-right">Total Loan Amount</th>
+                      <th className="text-right">Recoverable Amount</th>
+                      <th className="text-center">Record Category</th>
+                      <th className="text-center">Latest Activity</th>
+                      <th className="text-right no-print">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customers.map((cust, idx) => {
+                      const rowNum = startIndex + idx + 1;
+                      const isDropdownOpen = dropdownState?.id === cust.id;
+                      const custIdFormatted = String(cust.id).startsWith("U-")
+                        ? `UNSEC-${String(cust.id).replace("U-", "").padStart(3, "0")}`
+                        : `CUST-${String(cust.id).padStart(3, "0")}`;
 
-                    return (
-                      <tr key={`cust-${cust.id}`}>
-                        {/* 1. # */}
-                        <td className="text-muted font-mono">{rowNum}</td>
+                      return (
+                        <tr key={`cust-${cust.id}`}>
+                          <td className="text-muted font-mono">{rowNum}</td>
 
-                        {/* 2. Customer: Name + ID */}
-                        <td>
-                          <div className="cust-name-cell">
-                            <span className="cust-full-name">{cust.name}</span>
-                            <span className="cust-id-code">ID: {custIdFormatted}</span>
-                          </div>
-                        </td>
+                          <td>
+                            <div className="cust-name-cell">
+                              <span className="cust-full-name">{cust.name}</span>
+                              <span className="cust-id-code">ID: {custIdFormatted}</span>
+                            </div>
+                          </td>
 
-                        {/* 3. Mobile */}
-                        <td className="font-mono text-slate-600">
-                          {cust.mobile || "—"}
-                        </td>
+                          <td className="font-mono text-slate-600">
+                            {cust.mobile || "—"}
+                          </td>
 
-                        {/* 4. Gold Records */}
-                        <td className="text-center font-mono">
-                          {cust.displayGoldCount}
-                        </td>
+                          <td className="text-center font-mono">
+                            {cust.displayGoldCount}
+                          </td>
 
-                        {/* 5. Silver Records */}
-                        <td className="text-center font-mono">
-                          {cust.displaySilverCount}
-                        </td>
+                          <td className="text-center font-mono">
+                            {cust.displaySilverCount}
+                          </td>
 
-                        {/* 6. Unsecured Loans */}
-                        <td className="text-center font-mono">
-                          {cust.displayUnsecuredCount > 0 ? (
-                            <span className="exact-category-badge badge-unsecured" style={{ padding: "2px 6px" }}>
-                              {cust.displayUnsecuredCount}
+                          <td className="text-center font-mono">
+                            {cust.displayUnsecuredCount > 0 ? (
+                              <span className="exact-category-badge badge-unsecured" style={{ padding: "2px 6px" }}>
+                                {cust.displayUnsecuredCount}
+                              </span>
+                            ) : (
+                              <span className="text-muted">0</span>
+                            )}
+                          </td>
+
+                          <td className="text-right font-mono font-medium">
+                            {formatINR(cust.filteredTotalLoan ?? cust.totals?.total_loan ?? 0)}
+                          </td>
+
+                          <td className="text-right font-mono font-semibold">
+                            {formatINR(cust.filteredTotalRecoverable ?? cust.totals?.total_recoverable ?? 0)}
+                          </td>
+
+                          <td className="text-center">
+                            <span
+                              className={`exact-category-badge ${cust.categoryBadge === "Public"
+                                ? "badge-public"
+                                : cust.categoryBadge === "Old / Private"
+                                  ? "badge-private"
+                                  : cust.categoryBadge === "Deleted"
+                                    ? "badge-deleted"
+                                    : cust.categoryBadge === "Settled"
+                                      ? "badge-settled"
+                                      : "badge-active"
+                                }`}
+                            >
+                              {cust.categoryBadge}
                             </span>
-                          ) : (
-                            <span className="text-muted">0</span>
-                          )}
-                        </td>
+                          </td>
 
-                        {/* 7. Total Loan Amount */}
-                        <td className="text-right font-mono font-medium">
-                          {formatINR(cust.filteredTotalLoan ?? cust.totals?.total_loan ?? 0)}
-                        </td>
+                          <td className="text-center font-mono text-slate-500 text-sm">
+                            {cust.latestActivityDate ? formatDate(cust.latestActivityDate) : "—"}
+                          </td>
 
-                        {/* 8. Recoverable Amount */}
-                        <td className="text-right font-mono font-semibold">
-                          {formatINR(cust.filteredTotalRecoverable ?? cust.totals?.total_recoverable ?? 0)}
-                        </td>
+                          <td className="text-right no-print">
+                            <div className="exact-action-group">
+                              <button
+                                type="button"
+                                className="btn-view-ledger-solid"
+                                onClick={() => setSelectedCustomerForDetail(cust)}
+                                title="Open complete customer ledger"
+                              >
+                                View Ledger
+                              </button>
 
-                        {/* 9. Record Category Badge */}
-                        <td className="text-center">
-                          <span
-                            className={`exact-category-badge ${cust.categoryBadge === "Public"
-                              ? "badge-public"
-                              : cust.categoryBadge === "Old / Private"
-                                ? "badge-private"
-                                : cust.categoryBadge === "Deleted"
-                                  ? "badge-deleted"
-                                  : cust.categoryBadge === "Settled"
-                                    ? "badge-settled"
-                                    : "badge-active"
-                              }`}
-                          >
-                            {cust.categoryBadge}
-                          </span>
-                        </td>
+                              <button
+                                type="button"
+                                className={`btn-dots-square ${isDropdownOpen ? "active" : ""}`}
+                                onClick={(e) => handleToggleDropdown(e, cust)}
+                                title="Customer actions"
+                                aria-label="Customer actions"
+                              >
+                                <MoreVertical size={16} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
-                        {/* 10. Latest Activity */}
-                        <td className="text-center font-mono text-slate-500 text-sm">
-                          {cust.latestActivityDate ? formatDate(cust.latestActivityDate) : "—"}
-                        </td>
+              {/* Bottom Pagination / Lazy Scroll Footer */}
+              {viewMode === "paged" && totalMatched > 0 && (
+                <div className="history-bottom-pagination no-print">
+                  <div className="table-result-count-label">
+                    Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> &bull;{" "}
+                    <strong>{totalMatched.toLocaleString("en-IN")}</strong> total customers
+                  </div>
+                  {renderPaginationPills()}
+                </div>
+              )}
 
-                        {/* 11. Actions */}
-                        <td className="text-right no-print">
-                          <div className="exact-action-group">
-                            <button
-                              type="button"
-                              className="btn-view-ledger-solid"
-                              onClick={() => setSelectedCustomerForDetail(cust)}
-                              title="Open complete customer ledger"
-                            >
-                              View Ledger
-                            </button>
-
-                            {/* 3-Dot More Menu Trigger */}
-                            <button
-                              type="button"
-                              className={`btn-dots-square ${isDropdownOpen ? "active" : ""}`}
-                              onClick={(e) => handleToggleDropdown(e, cust)}
-                              title="Customer actions"
-                              aria-label="Customer actions"
-                            >
-                              <MoreVertical size={16} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+              {viewMode === "lazy" && (
+                <div ref={loadMoreSentinelRef} className="history-lazy-footer no-print">
+                  {loadingMore ? (
+                    <span>Loading next {pageSize} records...</span>
+                  ) : pagination?.has_more ? (
+                    <button
+                      type="button"
+                      className="history-load-more-btn"
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                    >
+                      Load More ({customers.length.toLocaleString("en-IN")} / {totalMatched.toLocaleString("en-IN")})
+                    </button>
+                  ) : (
+                    <span>All {totalMatched.toLocaleString("en-IN")} matching records loaded.</span>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </section>
       </main>
@@ -969,7 +1008,7 @@ export default function AllRecords() {
         />
       )}
 
-      {/* Portal-based 3-Dot Dropdown Menu (impervious to table or card overflow clipping) */}
+      {/* Portal-based 3-Dot Dropdown Menu */}
       {dropdownState &&
         createPortal(
           <div
@@ -1015,7 +1054,8 @@ export default function AllRecords() {
                 setHistoryCustomerModal({
                   id: cust.id,
                   name: cust.name,
-                  mobile: cust.mobile
+                  mobile: cust.mobile,
+                  unsecured_items: cust.unsecured_items || []
                 });
               }}
             >

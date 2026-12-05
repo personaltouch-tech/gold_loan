@@ -70,6 +70,7 @@ export const invalidateLockerCache = () => {
 
 export const invalidateUnsecuredCache = () => {
   dataCache.invalidate("unsecured");
+  dataCache.invalidate("all_records");
 };
 
 export const clearEntireCache = () => {

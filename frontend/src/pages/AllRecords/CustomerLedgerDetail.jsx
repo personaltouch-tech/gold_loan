@@ -37,6 +37,15 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
   useEffect(() => {
     let isMounted = true;
     const loadHistory = async () => {
+      if (String(customer?.id || "").startsWith("U-")) {
+        if (isMounted) {
+          setHistoryData({ items: [], transactions: [] });
+          setError(null);
+          setLoading(false);
+        }
+        return;
+      }
+
       setLoading(true);
       setError(null);
       try {
@@ -98,6 +107,18 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
       });
     }
 
+    unsecuredItems.forEach((uItem) => {
+      (uItem.kisht_history || []).forEach((k) => {
+        const amt = Number(k.amount || 0);
+        paymentsSum += amt;
+        if (k.payment_type === "principal") {
+          principalPaidSum += amt;
+        } else {
+          interestPaidSum += amt;
+        }
+      });
+    });
+
     return {
       totalGold,
       totalSilver,
@@ -107,7 +128,7 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
       principalPaidSum,
       interestPaidSum
     };
-  }, [goldItems, silverItems, customer, historyData]);
+  }, [goldItems, silverItems, unsecuredItems, customer, historyData]);
 
   const handlePrint = () => {
     window.print();
@@ -134,6 +155,8 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
 
     const rows = allItems.map((item) => {
       const isGold = (item.item_type || "gold") === "gold";
+      const isUnsec = item.item_type === "unsecured";
+      const typeLabel = isUnsec ? "Unsecured" : isGold ? "Gold" : "Silver";
       const calc = item.calculations || {};
       const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
       const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
@@ -142,7 +165,7 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
         customer.id,
         `"${(customer.name || "").replace(/"/g, '""')}"`,
         `"${customer.mobile || ""}"`,
-        isGold ? "Gold" : "Silver",
+        typeLabel,
         `"${(item.item_name || "").replace(/"/g, '""')}"`,
         Number(item.gross_weight || 0).toFixed(3),
         Number(item.stone_weight || 0).toFixed(3),
@@ -151,7 +174,7 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
         calc.loan_amount ?? item.actual_loan_amount ?? 0,
         item.pledge_date || "",
         calc.recoverable_amount ?? 0,
-        `"${item.locker || "Locker A"}"`,
+        `"${isUnsec ? "N/A" : (item.locker || "Locker A")}"`,
         item.label ? item.label.toUpperCase() : "PUBLIC",
         isClosed ? "CLOSED" : "OPEN"
       ];
@@ -166,6 +189,7 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (

@@ -745,126 +745,18 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
 
 def get_customer_history(db: Session, customer_id: int):
     """Return full loan account and payment history for a customer across all gold/silver items."""
+    from collections import defaultdict
+
     customer = db.query(models.Customer).filter(models.Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
 
-    result_items = []
-
-    # --- Gold items ---
     gold_items = db.query(models.GoldItem).filter(
         models.GoldItem.customer_id == customer_id
     ).all()
-
-    for item in gold_items:
-        loans = db.query(models.LoanAccount).filter(
-            models.LoanAccount.item_id == item.id,
-            models.LoanAccount.item_type == "gold"
-        ).order_by(models.LoanAccount.sequence_no).all()
-
-        loan_records = []
-        for loan in loans:
-            payments = db.query(models.LoanPayment).filter(
-                models.LoanPayment.loan_id == loan.id
-            ).order_by(models.LoanPayment.payment_date).all()
-
-            loan_records.append({
-                "loan_id": loan.id,
-                "loan_type": loan.loan_type,
-                "sequence_no": loan.sequence_no,
-                "principal_amount": loan.principal_amount,
-                "outstanding_principal": loan.outstanding_principal,
-                "interest_rate": loan.interest_rate,
-                "start_date": str(loan.start_date),
-                "status": loan.status,
-                "payments": [
-                    {
-                        "id": p.id,
-                        "payment_date": str(p.payment_date),
-                        "amount": p.amount,
-                        "interest_paid": p.interest_paid,
-                        "principal_paid": p.principal_paid,
-                    }
-                    for p in payments
-                ]
-            })
-
-        result_items.append({
-            "item_id": item.id,
-            "item_type": "gold",
-            "item_name": item.item_name,
-            "gross_weight": item.gross_weight,
-            "stone_weight": item.stone_weight,
-            "net_weight": round(max(0.0, (item.gross_weight or 0.0) - (item.stone_weight or 0.0)), 3),
-            "purity_percentage": item.purity_percentage,
-            "pledge_date": str(item.pledge_date) if item.pledge_date else None,
-            "actual_loan_amount": item.actual_loan_amount,
-            "pledge_value": getattr(item, "pledge_value", None),
-            "locker_id": item.locker_id,
-            "is_active": item.is_active,
-            "loans": loan_records
-        })
-
-    # --- Silver items ---
     silver_items = db.query(models.SilverItem).filter(
         models.SilverItem.customer_id == customer_id
     ).all()
-
-    for item in silver_items:
-        loans = db.query(models.LoanAccount).filter(
-            models.LoanAccount.item_id == item.id,
-            models.LoanAccount.item_type == "silver"
-        ).order_by(models.LoanAccount.sequence_no).all()
-
-        loan_records = []
-        for loan in loans:
-            payments = db.query(models.LoanPayment).filter(
-                models.LoanPayment.loan_id == loan.id
-            ).order_by(models.LoanPayment.payment_date).all()
-
-            loan_records.append({
-                "loan_id": loan.id,
-                "loan_type": loan.loan_type,
-                "sequence_no": loan.sequence_no,
-                "principal_amount": loan.principal_amount,
-                "outstanding_principal": loan.outstanding_principal,
-                "interest_rate": loan.interest_rate,
-                "start_date": str(loan.start_date),
-                "status": loan.status,
-                "payments": [
-                    {
-                        "id": p.id,
-                        "payment_date": str(p.payment_date),
-                        "amount": p.amount,
-                        "interest_paid": p.interest_paid,
-                        "principal_paid": p.principal_paid,
-                    }
-                    for p in payments
-                ]
-            })
-
-        result_items.append({
-            "item_id": item.id,
-            "item_type": "silver",
-            "item_name": item.item_name,
-            "gross_weight": item.gross_weight,
-            "stone_weight": item.stone_weight,
-            "net_weight": round(max(0.0, (item.gross_weight or 0.0) - (item.stone_weight or 0.0)), 3),
-            "purity_percentage": item.purity_percentage,
-            "pledge_date": str(item.pledge_date) if item.pledge_date else None,
-            "actual_loan_amount": item.actual_loan_amount,
-            "pledge_value": getattr(item, "pledge_value", None),
-            "locker_id": item.locker_id,
-            "is_active": item.is_active,
-            "loans": loan_records
-        })
-
-    # --- Build Payment Transactions (Payment-wise history) ---
-    item_map = {}
-    for g in gold_items:
-        item_map[(g.id, 'gold')] = {'name': g.item_name, 'type': 'gold'}
-    for s in silver_items:
-        item_map[(s.id, 'silver')] = {'name': s.item_name, 'type': 'silver'}
 
     item_ids_gold = [g.id for g in gold_items]
     item_ids_silver = [s.id for s in silver_items]
@@ -874,14 +766,79 @@ def get_customer_history(db: Session, customer_id: int):
         all_customer_loans.extend(db.query(models.LoanAccount).filter(
             models.LoanAccount.item_id.in_(item_ids_gold),
             models.LoanAccount.item_type == 'gold'
-        ).all())
+        ).order_by(models.LoanAccount.sequence_no).all())
     if item_ids_silver:
         all_customer_loans.extend(db.query(models.LoanAccount).filter(
             models.LoanAccount.item_id.in_(item_ids_silver),
             models.LoanAccount.item_type == 'silver'
-        ).all())
+        ).order_by(models.LoanAccount.sequence_no).all())
+
+    loans_by_item = defaultdict(list)
+    for ln in all_customer_loans:
+        loans_by_item[(ln.item_id, ln.item_type)].append(ln)
 
     loan_ids = [l.id for l in all_customer_loans]
+    payments_by_loan = defaultdict(list)
+    if loan_ids:
+        all_payments = db.query(models.LoanPayment).filter(
+            models.LoanPayment.loan_id.in_(loan_ids)
+        ).order_by(models.LoanPayment.payment_date.asc(), models.LoanPayment.id.asc()).all()
+        for p in all_payments:
+            payments_by_loan[p.loan_id].append(p)
+
+    def _serialize_item(item, item_type: str):
+        loans = loans_by_item.get((item.id, item_type), [])
+        loan_records = []
+        for loan in loans:
+            payments = payments_by_loan.get(loan.id, [])
+            loan_records.append({
+                "loan_id": loan.id,
+                "loan_type": loan.loan_type,
+                "sequence_no": loan.sequence_no,
+                "principal_amount": loan.principal_amount,
+                "outstanding_principal": loan.outstanding_principal,
+                "interest_rate": loan.interest_rate,
+                "start_date": str(loan.start_date),
+                "status": loan.status,
+                "payments": [
+                    {
+                        "id": p.id,
+                        "payment_date": str(p.payment_date),
+                        "amount": p.amount,
+                        "interest_paid": p.interest_paid,
+                        "principal_paid": p.principal_paid,
+                    }
+                    for p in payments
+                ]
+            })
+        return {
+            "item_id": item.id,
+            "item_type": item_type,
+            "item_name": item.item_name,
+            "gross_weight": item.gross_weight,
+            "stone_weight": item.stone_weight,
+            "net_weight": round(max(0.0, (item.gross_weight or 0.0) - (item.stone_weight or 0.0)), 3),
+            "purity_percentage": item.purity_percentage,
+            "pledge_date": str(item.pledge_date) if item.pledge_date else None,
+            "actual_loan_amount": item.actual_loan_amount,
+            "pledge_value": getattr(item, "pledge_value", None),
+            "locker_id": item.locker_id,
+            "is_active": item.is_active,
+            "loans": loan_records
+        }
+
+    result_items = (
+        [_serialize_item(g, "gold") for g in gold_items] +
+        [_serialize_item(s, "silver") for s in silver_items]
+    )
+
+    # --- Build Payment Transactions (Payment-wise history) ---
+    item_map = {}
+    for g in gold_items:
+        item_map[(g.id, 'gold')] = {'name': g.item_name, 'type': 'gold'}
+    for s in silver_items:
+        item_map[(s.id, 'silver')] = {'name': s.item_name, 'type': 'silver'}
+
     loan_to_item = {l.id: item_map.get((l.item_id, l.item_type), {'name': 'Item', 'type': l.item_type}) for l in all_customer_loans}
     loan_to_obj = {l.id: l for l in all_customer_loans}
 

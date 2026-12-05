@@ -11,6 +11,45 @@ export default function CustomerHistoryModal({ customer, onClose }) {
         const fetchHistory = async () => {
             setLoading(true);
             setError(null);
+            if (String(customer?.id || "").startsWith("U-")) {
+                const unsecItems = (customer?.unsecured_items || []).map((u) => {
+                    const calc = u.calculations || {};
+                    const isClosed = calc.status === "CLOSED";
+                    const kishts = u.kisht_history || [];
+                    return {
+                        item_id: u.id,
+                        item_type: "unsecured",
+                        item_name: u.item_name || `Unsecured Loan #LN-${u.rawId || u.id}`,
+                        actual_loan_amount: Number(u.actual_loan_amount || calc.loan_amount || 0),
+                        loans: [
+                            {
+                                loan_id: u.rawId || u.id,
+                                loan_type: "UNSECURED",
+                                principal_amount: Number(u.actual_loan_amount || calc.loan_amount || 0),
+                                outstanding_principal: isClosed ? 0 : Number(calc.recoverable_amount ?? calc.loan_amount ?? 0),
+                                payments: kishts.map((k, idx) => ({
+                                    id: k.id || idx + 1,
+                                    payment_date: k.date,
+                                    amount: Number(k.amount || 0),
+                                    interest_paid: k.payment_type === "principal" ? 0 : Number(k.amount || 0),
+                                    principal_paid: k.payment_type === "principal" ? Number(k.amount || 0) : 0,
+                                })),
+                            },
+                        ],
+                    };
+                });
+                setHistory({
+                    customer_id: customer.id,
+                    customer_name: customer.name,
+                    mobile: customer.mobile,
+                    address: customer.address,
+                    items: unsecItems,
+                    transactions: [],
+                });
+                setLoading(false);
+                return;
+            }
+
             try {
                 const data = await getCustomerHistoryApi(customer.id);
                 setHistory(data);
@@ -22,7 +61,7 @@ export default function CustomerHistoryModal({ customer, onClose }) {
             }
         };
         fetchHistory();
-    }, [customer.id]);
+    }, [customer]);
 
     const fmt = (val) =>
         Number(val || 0).toLocaleString("en-IN", {

@@ -104,6 +104,32 @@ export const getAllRecordsApi = async (todayDate, forceRefresh = false) => {
     }, forceRefresh);
 };
 
+export const getAllRecordsPaginatedApi = async ({
+    todayDate,
+    page = 1,
+    pageSize = 25,
+    search = "",
+    metal = "all",
+    category = "all",
+    loanStatus = "all",
+    forceRefresh = false,
+    signal
+} = {}) => {
+    const key = `all_records_page_${todayDate || "default"}_${page}_${pageSize}_${search}_${metal}_${category}_${loanStatus}`;
+    return dataCache.getOrFetch(key, async () => {
+        const params = new URLSearchParams();
+        if (todayDate) params.append("today_date", todayDate);
+        params.append("page", String(page));
+        params.append("page_size", String(pageSize));
+        if (search) params.append("search", search);
+        if (metal && metal !== "all") params.append("metal", metal);
+        if (category && category !== "all") params.append("category", category);
+        if (loanStatus && loanStatus !== "all") params.append("loan_status", loanStatus);
+        const response = await API.get(`/customers/all_record/paginated?${params.toString()}`, { signal });
+        return response.data;
+    }, forceRefresh);
+};
+
 export const verifySilverPriceApi = async (silverPrice) => {
     const response = await API.post("/customers/verify_silver_price", { silver_price: parseFloat(silverPrice) });
     return response.data;

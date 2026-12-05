@@ -720,6 +720,123 @@
   font-size: 12px;
 }
 
+.history-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.history-view-toggle {
+  display: inline-flex;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.history-view-btn {
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--pill-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.history-view-btn.active {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+}
+
+.history-pagesize-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.history-pagesize-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-bottom-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--table-row-border);
+  flex-wrap: wrap;
+}
+
+.history-lazy-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-top: 1px solid var(--table-row-border);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.history-load-more-btn {
+  padding: 7px 18px;
+  border-radius: 7px;
+  border: 1px solid var(--pill-border);
+  background: var(--btn-action-bg);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.history-load-more-btn:hover:not(:disabled) {
+  background: var(--btn-action-hover-bg);
+  border-color: var(--pill-active-bg);
+}
+
+.history-load-more-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.history-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+}
+
+.history-skeleton-row {
+  height: 46px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.08) 25%, rgba(148, 163, 184, 0.16) 50%, rgba(148, 163, 184, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: historyShimmer 1.3s infinite linear;
+}
+
+@keyframes historyShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* ---------------------------------------------------------
    Main Customer History Table
    --------------------------------------------------------- */

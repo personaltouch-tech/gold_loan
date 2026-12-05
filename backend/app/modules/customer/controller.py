@@ -182,6 +182,29 @@ def fetch_all_records(db: Session, today_date: Optional[date] = None):
     return dashboard_controller.fetch_all_records(db=db, today_date=today_date)
 
 
+def fetch_all_records_paginated(
+    db: Session,
+    today_date: Optional[date] = None,
+    page: int = 1,
+    page_size: int = 25,
+    search: str = "",
+    metal: str = "all",
+    category: str = "all",
+    loan_status: str = "all",
+):
+    """Paginated, filtered historical customer records across secured and unsecured loans"""
+    return dashboard_controller.fetch_all_records_paginated(
+        db=db,
+        today_date=today_date,
+        page=page,
+        page_size=page_size,
+        search=search,
+        metal=metal,
+        category=category,
+        loan_status=loan_status,
+    )
+
+
 # ============================================================================
 # 5. VALUATION, RISK & INVESTMENT ANALYTICS
 # Child Controller: controllers/analytics_controller.py

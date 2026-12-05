@@ -33,6 +33,30 @@ def get_all_records(today_date: Optional[date] = None, db: Session = Depends(get
     return controller.fetch_all_records(db=db, today_date=today_date)
 
 
+@router.get("/all_record/paginated", status_code=status.HTTP_200_OK)
+@router.get("/all_record/paginated/", status_code=status.HTTP_200_OK)
+def get_all_records_paginated(
+    today_date: Optional[date] = None,
+    page: int = 1,
+    page_size: int = 25,
+    search: str = "",
+    metal: str = "all",
+    category: str = "all",
+    loan_status: str = "all",
+    db: Session = Depends(get_db),
+):
+    return controller.fetch_all_records_paginated(
+        db=db,
+        today_date=today_date,
+        page=page,
+        page_size=page_size,
+        search=search,
+        metal=metal,
+        category=category,
+        loan_status=loan_status,
+    )
+
+
 @router.post("/verify_silver_price", status_code=status.HTTP_200_OK)
 @router.post("/verify_silver_price/", status_code=status.HTTP_200_OK)
 def verify_silver_price(payload: schema.SilverPriceVerify, db: Session = Depends(get_db)):
