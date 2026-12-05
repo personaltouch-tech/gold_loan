@@ -93,7 +93,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 # Allow any port on localhost / 127.0.0.1
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://gold-loan-risk-management.vercel.app"],
+    allow_origins=["https://gold-loan.vercel.app"],
     allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
