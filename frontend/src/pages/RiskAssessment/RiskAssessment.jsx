@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import { getDailySnapshotApi } from "../../service/customerService";
+import { dataCache } from "../../service/dataCache";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 import {
   Shield,
@@ -28,27 +29,56 @@ import "./RiskAssessment.css";
 export default function RiskAssessment() {
   const { simulationDate } = useAuth();
   const { t } = useTranslation();
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(() => {
+    const cachedSettings = dataCache.get("security_settings");
+    if (!Array.isArray(cachedSettings)) return false;
+    const match = cachedSettings.find((s) => s.action === "RISK_ASSESSMENT_VIEW");
+    return !match || !match.is_enabled;
+  });
 
-  const [snapshotData, setSnapshotData] = useState({
-    original_risky_gold_item: [],
-    original_risky_silver_item: []
+  const [snapshotData, setSnapshotData] = useState(() => {
+    try {
+      const cached = dataCache.get(`daily_snapshot_${simulationDate || "default"}`);
+      return {
+        original_risky_gold_item: cached?.original_risky_gold_item || [],
+        original_risky_silver_item: cached?.original_risky_silver_item || []
+      };
+    } catch {
+      return { original_risky_gold_item: [], original_risky_silver_item: [] };
+    }
   });
   const [activeAssetFilter, setActiveAssetFilter] = useState("ALL"); // "ALL" | "GOLD" | "SILVER"
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("RISK_DESC"); // "RISK_DESC" | "LOAN_DESC" | "NAME_ASC" | "DATE_DESC"
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !dataCache.get(`daily_snapshot_${simulationDate || "default"}`);
+    } catch {
+      return true;
+    }
+  });
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [copiedMobileId, setCopiedMobileId] = useState(null);
 
   const fetchSnapshotData = useCallback(async (isManualRefresh = false) => {
     try {
+      const cached = !isManualRefresh
+        ? dataCache.get(`daily_snapshot_${simulationDate || "default"}`)
+        : null;
+      if (cached) {
+        setSnapshotData({
+          original_risky_gold_item: cached.original_risky_gold_item || [],
+          original_risky_silver_item: cached.original_risky_silver_item || []
+        });
+        setLoading(false);
+        return;
+      }
       if (isManualRefresh) setRefreshing(true);
       else setLoading(true);
       setError(null);
 
-      const data = await getDailySnapshotApi(simulationDate);
+      const data = await getDailySnapshotApi(simulationDate, isManualRefresh);
       setSnapshotData({
         original_risky_gold_item: data?.original_risky_gold_item || [],
         original_risky_silver_item: data?.original_risky_silver_item || []

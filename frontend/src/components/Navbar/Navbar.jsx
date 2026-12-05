@@ -4,6 +4,8 @@ import { useNavigate, NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { getDailySnapshotApi } from "../../service/customerService";
+import { dataCache } from "../../service/dataCache";
+import { prefetchRoute, scheduleIdlePrefetch } from "../../routes/routePrefetch";
 import "./Navbar.css";
 
 export default function Navbar({
@@ -18,9 +20,20 @@ export default function Navbar({
     const { t, i18n } = useTranslation();
     const { theme, toggleTheme } = useTheme();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [riskyCount, setRiskyCount] = useState(0);
+    const [riskyCount, setRiskyCount] = useState(() => {
+        try {
+            const cached = dataCache.get(`daily_snapshot_${simulationDate || "default"}`);
+            if (cached) {
+                return (cached.original_risky_gold_item?.length || 0) + (cached.original_risky_silver_item?.length || 0);
+            }
+        } catch {
+            // ignore cache error
+        }
+        return 0;
+    });
 
     useEffect(() => {
+        scheduleIdlePrefetch();
         let isMounted = true;
         const fetchRiskyCount = async () => {
             try {
@@ -160,6 +173,8 @@ export default function Navbar({
                             <NavLink
                                 key={idx}
                                 to={link.path}
+                                onMouseEnter={() => prefetchRoute(link.path, simulationDate)}
+                                onFocus={() => prefetchRoute(link.path, simulationDate)}
                                 className={({ isActive }) =>
                                     `obsidian-tab ${isActive ? "active" : ""}`
                                 }

@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getDashboardDataApi, getLockersApi } from "../../service/customerService";
+import { dataCache } from "../../service/dataCache";
 import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
@@ -62,11 +63,23 @@ const MetricValue = ({ value, prefix = "", className = "", style = {} }) => {
 };
 
 export default function Dashboard() {
-    const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
+    const { todayGoldRate, simulationDate } = useAuth();
     const { t } = useTranslation();
 
-    const [data, setData] = useState(null);
-    const [lockers, setLockers] = useState([]);
+    const [data, setData] = useState(() => {
+        try {
+            return dataCache.get(`dashboard_${simulationDate || "default"}`) || null;
+        } catch {
+            return null;
+        }
+    });
+    const [lockers, setLockers] = useState(() => {
+        try {
+            return dataCache.get("lockers") || [];
+        } catch {
+            return [];
+        }
+    });
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedAssetFilter, setSelectedAssetFilter] = useState("all");
     const [selectedLockerFilter, setSelectedLockerFilter] = useState("all");
@@ -115,14 +128,16 @@ export default function Dashboard() {
 
     const fetchDashboardData = useCallback(async (forceRefresh = false) => {
         try {
-            const res = await getDashboardDataApi(simulationDate, forceRefresh);
+            const [res, lockerRes] = await Promise.all([
+                getDashboardDataApi(simulationDate, forceRefresh),
+                getLockersApi(forceRefresh)
+            ]);
             setData(res);
-            const lockerRes = await getLockersApi(forceRefresh);
             setLockers(lockerRes || []);
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
         }
-    }, [simulationDate, todayGoldRate, todaySilverRate]);
+    }, [simulationDate]);
 
     useEffect(() => {
         const force = Boolean(location.state?.forceRefresh);

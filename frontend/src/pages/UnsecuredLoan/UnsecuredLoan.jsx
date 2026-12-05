@@ -62,7 +62,12 @@ const TrashIcon = () => (
 export default function UnsecuredLoan() {
   const { simulationDate } = useAuth();
   const { t } = useTranslation();
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(() => {
+    const cachedSettings = dataCache.get("security_settings");
+    if (!Array.isArray(cachedSettings)) return false;
+    const match = cachedSettings.find((s) => s.action === "UNSECURED_LOAN_VIEW");
+    return !match || !match.is_enabled;
+  });
 
 
   const [customers, setCustomers] = useState(() => {

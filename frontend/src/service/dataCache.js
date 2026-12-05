@@ -7,6 +7,7 @@
 class DataCache {
   constructor(defaultTtlMs = 5 * 60 * 1000) {
     this.cache = new Map();
+    this.inFlight = new Map();
     this.defaultTtl = defaultTtlMs;
   }
 
@@ -30,11 +31,17 @@ class DataCache {
   invalidate(pattern) {
     if (!pattern) {
       this.cache.clear();
+      this.inFlight.clear();
       return;
     }
     for (const key of Array.from(this.cache.keys())) {
       if (key.includes(pattern)) {
         this.cache.delete(key);
+      }
+    }
+    for (const key of Array.from(this.inFlight.keys())) {
+      if (key.includes(pattern)) {
+        this.inFlight.delete(key);
       }
     }
   }
@@ -45,10 +52,23 @@ class DataCache {
       if (cached !== null) {
         return cached;
       }
+      if (this.inFlight.has(key)) {
+        return this.inFlight.get(key);
+      }
     }
-    const freshData = await fetchFn();
-    this.set(key, freshData, ttlMs);
-    return freshData;
+
+    const promise = (async () => {
+      try {
+        const freshData = await fetchFn();
+        this.set(key, freshData, ttlMs);
+        return freshData;
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+
+    this.inFlight.set(key, promise);
+    return promise;
   }
 }
 
@@ -61,6 +81,7 @@ export const invalidateCustomerCache = () => {
   dataCache.invalidate("all_records");
   dataCache.invalidate("analytics");
   dataCache.invalidate("lockers_inventory");
+  dataCache.invalidate("daily_snapshot");
 };
 
 export const invalidateLockerCache = () => {

@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { loginApi } from "../../service/api";
+import API, { loginApi } from "../../service/api";
+import { getSecuritySettingsApi } from "../../service/securityApi";
+import { prefetchRoute } from "../../routes/routePrefetch";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { useTranslation } from "react-i18next";
@@ -37,12 +39,12 @@ export default function Login() {
     document.documentElement.setAttribute("data-theme", "light");
     localStorage.setItem("app_theme", "light");
 
-    // 🚀 WAKE UP RAILWAY SERVERLESS BACKEND ON MOUNT
-    // Replaced with your Railway backend domain or API base URL
-    const backendUrl = process.env.REACT_APP_API_URL || "https://your-railway-backend.up.railway.app";
-    fetch(`${backendUrl}/health`).catch(() => {
-      // Quietly ignore errors if endpoint differs; request still wakes container
+    // Wake up backend container on mount
+    API.get("/").catch(() => {
+      // Quietly ignore if offline; request wakes container
     });
+    // Preload Dashboard chunk while user enters credentials
+    prefetchRoute("/dashboard");
   }, [setTheme]);
 
   const handleChange = (e) => {
@@ -66,6 +68,7 @@ export default function Login() {
       const res = await loginApi(payload);
 
       login(res);
+      getSecuritySettingsApi().catch(() => {});
 
       setTheme("light");
       localStorage.setItem("app_theme", "light");

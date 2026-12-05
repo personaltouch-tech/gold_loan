@@ -1,6 +1,15 @@
 import { useEffect, useState, useCallback } from "react";
-import { verifySecurityApi } from "../../service/securityApi";
+import { verifySecurityApi, getSecuritySettingsApi } from "../../service/securityApi";
+import { dataCache } from "../../service/dataCache";
 import "./SecurityPopup.css";
+
+const getCachedActionStatus = (actionName) => {
+  const cached = dataCache.get("security_settings");
+  if (!Array.isArray(cached) || !actionName) return null;
+  const normalized = actionName.trim().toUpperCase();
+  const match = cached.find((s) => s.action === normalized);
+  return match ? Boolean(match.is_enabled) : false;
+};
 
 export default function SecurityPopup({
   isOpen,
@@ -13,42 +22,61 @@ export default function SecurityPopup({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [checkingProtection, setCheckingProtection] = useState(false);
+  const [checkingProtection, setCheckingProtection] = useState(() => {
+    if (!isOpen || !action) return false;
+    return getCachedActionStatus(action) === null;
+  });
   const [error, setError] = useState("");
 
   const checkProtection = useCallback(async () => {
+    const cachedEnabled = getCachedActionStatus(action);
+    if (cachedEnabled === false) {
+      setCheckingProtection(false);
+      onSuccess();
+      return;
+    }
+    if (cachedEnabled === true) {
+      setCheckingProtection(false);
+      return;
+    }
+
     try {
       setCheckingProtection(true);
       setError("");
 
-      const response = await verifySecurityApi(
-        action,
-        ""
-      );
+      const settings = await getSecuritySettingsApi();
+      const normalized = action.trim().toUpperCase();
+      const match = Array.isArray(settings)
+        ? settings.find((s) => s.action === normalized)
+        : null;
 
-      if (response.verified) {
-        // Protection is OFF
+      if (!match || !match.is_enabled) {
         onSuccess();
         return;
       }
-    } catch (err) {
-      // 401 here means protection is ON so show password popup
-      if (err.response?.status === 401) {
-        setError("");
-        return;
+    } catch {
+      // Fallback to direct verify endpoint if settings list failed
+      try {
+        const response = await verifySecurityApi(action, "");
+        if (response.verified) {
+          onSuccess();
+          return;
+        }
+      } catch (err) {
+        if (err.response?.status === 401) {
+          setError("");
+          return;
+        }
+        if (err.response?.status === 404) {
+          setError("");
+          onSuccess();
+          return;
+        }
+        setError(
+          err.response?.data?.detail ||
+            "Failed to verify security configuration."
+        );
       }
-
-      // 404 means setting is unconfigured (protection OFF by default)
-      if (err.response?.status === 404) {
-        setError("");
-        onSuccess();
-        return;
-      }
-
-      setError(
-        err.response?.data?.detail ||
-          "Failed to verify security configuration."
-      );
     } finally {
       setCheckingProtection(false);
     }

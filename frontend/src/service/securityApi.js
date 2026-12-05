@@ -1,9 +1,12 @@
 import api from "./api";
+import { dataCache } from "./dataCache";
 
 
-export const getSecuritySettingsApi = async () => {
-    const response = await api.get("/security/settings");
-    return response.data;
+export const getSecuritySettingsApi = async (forceRefresh = false) => {
+    return dataCache.getOrFetch("security_settings", async () => {
+        const response = await api.get("/security/settings");
+        return response.data;
+    }, forceRefresh);
 };
 
 
@@ -15,7 +18,7 @@ export const updateSecuritySettingApi = async (
         `/security/settings/${action}`,
         data
     );
-
+    dataCache.invalidate("security_settings");
     return response.data;
 };
 

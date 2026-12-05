@@ -7,6 +7,7 @@ import {
   verifySilverPriceApi,
   getLockersApi
 } from "../../service/customerService";
+import { dataCache } from "../../service/dataCache";
 import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
@@ -34,7 +35,7 @@ const EyeOffIcon = () => (
 );
 
 export default function SecureFolder() {
-  const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
+  const { todayGoldRate, simulationDate } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -46,8 +47,20 @@ export default function SecureFolder() {
   const [verifying, setVerifying] = useState(false);
 
   // Dashboard Data State
-  const [data, setData] = useState(null);
-  const [lockers, setLockers] = useState([]);
+  const [data, setData] = useState(() => {
+    try {
+      return dataCache.get(`privet_${simulationDate || "default"}`) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [lockers, setLockers] = useState(() => {
+    try {
+      return dataCache.get("lockers") || [];
+    } catch {
+      return [];
+    }
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAssetFilter, setSelectedAssetFilter] = useState("all");
   const [selectedLockerFilter, setSelectedLockerFilter] = useState("all");
@@ -72,14 +85,16 @@ export default function SecureFolder() {
 
   const fetchPrivetDashboardData = useCallback(async (forceRefresh = false) => {
     try {
-      const res = await getPrivetDashboardDataApi(simulationDate, forceRefresh);
+      const [res, lockerRes] = await Promise.all([
+        getPrivetDashboardDataApi(simulationDate, forceRefresh),
+        getLockersApi(forceRefresh)
+      ]);
       setData(res);
-      const lockerRes = await getLockersApi(forceRefresh);
       setLockers(lockerRes || []);
     } catch (err) {
       console.error("Failed to fetch private dashboard data:", err);
     }
-  }, [simulationDate, todayGoldRate, todaySilverRate]);
+  }, [simulationDate]);
 
   useEffect(() => {
     if (isUnlocked && !isDummyMode) {

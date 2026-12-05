@@ -48,17 +48,7 @@ def calculate_risk(db: Session, today_date: date | None = None):
     ).filter(
         models.SilverItem.buy_silver_rate >= today_silver_value, models.SilverItem.is_active == True
     ).all()
-    
-    risky_unsecured_item = db.query(UnsecuredLoans).filter(
-        UnsecuredLoans.is_active == True
-    ).all()
-    for r in risky_unsecured_item:
-        total_months = (today_date.year - r.pledge_date.year) * 12 + (today_date.month - r.pledge_date.month)
-        if total_months == 0:
-            total_months = 1
-        interest_value = r.loan_amount * (r.monthly_interest_rate / 100)
-        if total_months > 1 and interest_value >= 0:
-            pass
+
     original_risky_gold_item = []
     original_risky_silver_item = []
     

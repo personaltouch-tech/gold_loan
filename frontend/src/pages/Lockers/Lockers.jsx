@@ -9,6 +9,7 @@ import {
   getLockerInventoryApi,
   deleteLockerApi
 } from "../../service/customerService";
+import { dataCache } from "../../service/dataCache";
 import {
   Vault,
   Search,
@@ -39,20 +40,42 @@ export default function Lockers() {
   const { simulationDate } = useAuth();
   const { t } = useTranslation();
 
-  const [inventory, setInventory] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const initialLockerKey = `lockers_inventory_${simulationDate || "default"}_pub`;
+  const initialCachedInventory = (() => {
+    try {
+      return dataCache.get(initialLockerKey);
+    } catch {
+      return null;
+    }
+  })();
+
+  const [inventory, setInventory] = useState(() => initialCachedInventory);
+  const [loading, setLoading] = useState(() => !initialCachedInventory);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [assetFilter, setAssetFilter] = useState("all"); // "all" | "gold" | "silver" | "empty"
   const [loanStatusFilter, setLoanStatusFilter] = useState("OPEN"); // "OPEN" | "ALL" | "CLOSED"
-  const [expandedLockers, setExpandedLockers] = useState({});
+  const [expandedLockers, setExpandedLockers] = useState(() => {
+    if (initialCachedInventory?.lockers?.length) {
+      const firstOccupied = initialCachedInventory.lockers.find((l) => l.total_items > 0);
+      return firstOccupied ? { [firstOccupied.id ?? "unassigned"]: true } : {};
+    }
+    return {};
+  });
 
   const [showCreateLockerModal, setShowCreateLockerModal] = useState(false);
   const [securityTarget, setSecurityTarget] = useState(null);
 
   const fetchInventory = useCallback(async (forceRefresh = false) => {
+    const key = `lockers_inventory_${simulationDate || "default"}_pub`;
+    const cached = !forceRefresh ? dataCache.get(key) : null;
+    if (cached) {
+      setInventory(cached);
+      setLoading(false);
+      return;
+    }
     try {
       setError("");
       if (forceRefresh) setRefreshing(true);

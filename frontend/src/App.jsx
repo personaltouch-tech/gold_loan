@@ -3,17 +3,18 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import { routeLoaders } from "./routes/routePrefetch";
 
 import Login from "./pages/Login/Login.jsx";
-const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard.jsx"));
-const Settings = lazy(() => import("./pages/Settings/Settings.jsx"));
-const SecureFolder = lazy(() => import("./pages/SecureFolder/SecureFolder.jsx"));
-const AllRecords = lazy(() => import("./pages/AllRecords/AllRecords.jsx"));
-const GoldCalculator = lazy(() => import("./pages/GoldCalculator/GoldCalculator.jsx"));
-const UnsecuredLoan = lazy(() => import("./pages/UnsecuredLoan/UnsecuredLoan.jsx"));
-const Lockers = lazy(() => import("./pages/Lockers/Lockers.jsx"));
-const RiskAssessment = lazy(() => import("./pages/RiskAssessment/RiskAssessment.jsx"));
-const Analytics = lazy(() => import("./pages/Analytics/Analytics.jsx"));
+const Dashboard = lazy(routeLoaders["/dashboard"]);
+const Settings = lazy(routeLoaders["/settings"]);
+const SecureFolder = lazy(routeLoaders["/secure-folder"]);
+const AllRecords = lazy(routeLoaders["/all-records"]);
+const GoldCalculator = lazy(routeLoaders["/calculator"]);
+const UnsecuredLoan = lazy(routeLoaders["/unsecured-loan"]);
+const Lockers = lazy(routeLoaders["/lockers"]);
+const RiskAssessment = lazy(routeLoaders["/risk-assessment"]);
+const Analytics = lazy(routeLoaders["/analytics"]);
 
 import SettingsAccessRoute from "./components/SettingsAccessRoute/SettingsAccessRoute";
 import KeyboardShortcuts from "./components/Common/KeyboardShortcuts";

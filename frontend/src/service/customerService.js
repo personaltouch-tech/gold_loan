@@ -159,10 +159,13 @@ export const updateLoanApi = async (loanId, data) => {
     return response.data;
 };
 
-export const getDailySnapshotApi = async (todayDate) => {
-    const url = todayDate ? `/customers/daily-snapshot?today_date=${todayDate}` : "/customers/daily-snapshot";
-    const response = await API.post(url);
-    return response.data;
+export const getDailySnapshotApi = async (todayDate, forceRefresh = false) => {
+    const key = `daily_snapshot_${todayDate || "default"}`;
+    return dataCache.getOrFetch(key, async () => {
+        const url = todayDate ? `/customers/daily-snapshot?today_date=${todayDate}` : "/customers/daily-snapshot";
+        const response = await API.post(url);
+        return response.data;
+    }, forceRefresh);
 };
 
 export const hardDeleteCustomerApi = async (customerId) => {

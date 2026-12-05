@@ -3,19 +3,44 @@ import { useAuth } from "../../context/AuthContext";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import { getAnalyticsHistoryApi } from "../../service/customerService";
+import { dataCache } from "../../service/dataCache";
 import InvestmentAnalyticsGraph from "../../components/InvestmentAnalytics/InvestmentAnalyticsGraph";
 import "./Analytics.css";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
 export default function Analytics() {
   const { todayGoldRate, simulationDate } = useAuth();
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(() => {
+    const cachedSettings = dataCache.get("security_settings");
+    if (!Array.isArray(cachedSettings)) return false;
+    const match = cachedSettings.find((s) => s.action === "ANALYTICS_VIEW");
+    return !match || !match.is_enabled;
+  });
 
-  const [data, setData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(0); // 0 = all years
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(() => {
+    try {
+      return dataCache.get(`analytics_${simulationDate || "all"}_all`) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !dataCache.get(`analytics_${simulationDate || "all"}_all`);
+    } catch {
+      return true;
+    }
+  });
 
   const fetchData = useCallback(async (yearVal = selectedYear) => {
+    const key = `analytics_${simulationDate || "all"}_${yearVal || "all"}`;
+    const cached = dataCache.get(key);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await getAnalyticsHistoryApi(simulationDate, yearVal);
