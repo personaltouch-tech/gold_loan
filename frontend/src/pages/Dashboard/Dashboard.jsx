@@ -7,6 +7,7 @@ import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
 import EditItemModal from "../Customer/EditItemModal";
 import ManageLoansModal from "../Customer/ManageLoansModal";
+import { formatLoanDuration } from "../../utils/duration";
 import CustomerHistoryModal from "../Customer/CustomerHistoryModal";
 import CreateLockerModal from "../../components/Locker/CreateLockerModal";
 import Navbar from "../../components/Navbar/Navbar";
@@ -61,7 +62,7 @@ const MetricValue = ({ value, prefix = "", className = "", style = {} }) => {
 };
 
 export default function Dashboard() {
-    const { todayGoldRate, simulationDate } = useAuth();
+    const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
     const { t } = useTranslation();
 
     const [data, setData] = useState(null);
@@ -121,11 +122,18 @@ export default function Dashboard() {
         } catch (err) {
             console.error("Failed to fetch dashboard data:", err);
         }
-    }, [simulationDate]);
+    }, [simulationDate, todayGoldRate, todaySilverRate]);
 
     useEffect(() => {
-        fetchDashboardData();
-    }, [fetchDashboardData]);
+        const force = Boolean(location.state?.forceRefresh);
+        fetchDashboardData(force);
+        if (force) {
+            window.history.replaceState(
+                {},
+                document.title
+            );
+        }
+    }, [fetchDashboardData, location.state?.forceRefresh]);
 
     const handleSecuritySuccess = async () => {
         if (!securityTarget) return;
@@ -468,10 +476,12 @@ export default function Dashboard() {
                                                 {allItems.map((item) => {
                                                     const isSilver = item.item_type === "silver";
                                                     const isClosed = item.calculations?.status === "CLOSED" || item.calculations?.loan_amount === 0;
-                                                    const pledgeValue = isSilver ? item.calculations.pledge_silver_value : item.calculations.pledge_gold_value;
-                                                    const currentValue = isSilver ? item.calculations.current_silver_value : item.calculations.current_gold_value;
-                                                    const buyRate = isSilver ? (item.buy_silver_rate || item.calculations.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations.buy_price_per_gram * 10);
+                                                    const buyRate = isSilver ? (item.buy_silver_rate || item.calculations?.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations?.buy_price_per_gram * 10);
                                                     const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
+                                                    const pledgeValue = (item.pledge_value !== undefined && item.pledge_value !== null)
+                                                        ? item.pledge_value
+                                                        : ((isSilver ? item.calculations?.pledge_silver_value : item.calculations?.pledge_gold_value) || 0);
+                                                    const currentValue = isSilver ? item.calculations?.current_silver_value : item.calculations?.current_gold_value;
                                                     return (
                                                         <tr key={`${item.item_type || 'gold'}-${item.id}`} className={`table-row ${isClosed ? "item-closed-row" : ""}`}>
                                                             <td className="item-name-cell">
@@ -505,11 +515,7 @@ export default function Dashboard() {
                                                                     </span>
                                                                 ) : (
                                                                     <span className="duration-tag font-bold text-blue-600">
-                                                                        {(item.calculations?.completed_months > 0 || (item.calculations?.days_elapsed || 0) >= 30)
-                                                                            ? `${item.calculations?.completed_months ?? Math.floor((item.calculations?.days_elapsed || 0) / 30)}m ${item.calculations?.remaining_days ?? ((item.calculations?.days_elapsed || 0) % 30)}d (${item.calculations?.days_elapsed || 0}d)`
-                                                                            : (item.calculations?.days_elapsed || 0) <= 15
-                                                                                ? `${item.calculations?.days_elapsed || 0}d (Min 15d)`
-                                                                                : `${item.calculations?.days_elapsed || 0}d`}
+                                                                        {formatLoanDuration(item.calculations)}
                                                                     </span>
                                                                 )}
                                                             </td>
@@ -556,7 +562,7 @@ export default function Dashboard() {
                                                                         className={`btn-table-action btn-loans ${isClosed ? "paid" : "active"}`}
                                                                         title={isClosed ? "Loan is closed and settled" : "Manage Loans & Repayments"}
                                                                     >
-                                                                        {isClosed ? "✓ Loans (Paid)" : "⚡ Loans"}
+                                                                        {isClosed ? "✓ Loans (Paid)" : " Loans"}
                                                                     </button>
                                                                     <button
                                                                         onClick={() => {
@@ -579,7 +585,7 @@ export default function Dashboard() {
                                                                         className="btn-table-action btn-history"
                                                                         title="View Full Transaction History"
                                                                     >
-                                                                        📜 History
+                                                                        History
                                                                     </button>
                                                                 </div>
                                                             </td>

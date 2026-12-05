@@ -11,7 +11,8 @@ def calculate_gold_loan(
     monthly_interest_rate: float,
     pledge_date: date,
     actual_loan_amount: float,
-    today_date: date = None
+    today_date: date = None,
+    pledge_value: float = None
 ):
     if today_date is None:
         today_date = date.today()
@@ -20,18 +21,23 @@ def calculate_gold_loan(
     if pledge_date is None:
         pledge_date = today_date
 
-    # Calculate days elapsed, 15-day minimum effective days, and completed months breakdown
+    # Calculate days elapsed, 15-day minimum effective days, and completed years/months breakdown
     days_elapsed = max(0, (today_date - pledge_date).days)
     effective_days = max(15, days_elapsed)
-    completed_months = days_elapsed // 30
-    remaining_days = days_elapsed % 30
+    completed_years = days_elapsed // 365
+    days_after_years = days_elapsed % 365
+    completed_months = days_after_years // 30
+    remaining_days = days_after_years % 30
     elapsed_months = round(effective_days / 30.0, 2)
 
     # Price Per Gram & Pure Gold Value (at purchase/pledge time)
     buy_price_per_gram = buy_gold_rate / 10.0
     net_weight = round(max(0.0, gross_weight - stone_weight), 3)
-    pure_gold_weight = round(net_weight * (purity_percentage / 100.0), 3)
-    pledge_gold_value = round(pure_gold_weight * buy_price_per_gram, 2)
+    pure_gold_weight = net_weight * (purity_percentage / 100.0)
+    if pledge_value is not None and float(pledge_value) > 0:
+        pledge_gold_value = round(float(pledge_value), 2)
+    else:
+        pledge_gold_value = round(pure_gold_weight * buy_price_per_gram, 2)
 
     # Today's Price Per Gram & Today's Gold Value (current market value)
     today_price_per_gram = today_rate_24k / 10.0
@@ -69,7 +75,7 @@ def calculate_gold_loan(
         "price_per_gram": today_price_per_gram,
         "buy_price_per_gram": buy_price_per_gram,
         "net_weight": net_weight,
-        "pure_gold_weight": pure_gold_weight,
+        "pure_gold_weight": round(pure_gold_weight, 4),
         "pledge_gold_value": pledge_gold_value,
         "current_gold_value": current_gold_value,
         "security_amount": security_amount,
@@ -77,6 +83,7 @@ def calculate_gold_loan(
         "loan_amount": loan_amount,
         "days_elapsed": days_elapsed,
         "effective_days": effective_days,
+        "completed_years": completed_years,
         "completed_months": completed_months,
         "remaining_days": remaining_days,
         "elapsed_months": elapsed_months,

@@ -134,6 +134,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
 
             total_interest = 0
             days_elapsed = 0
+            completed_years = 0
             completed_months = 0
             remaining_days = 0
             total_months = 0
@@ -160,13 +161,16 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                     total_interest = round(unpaid_from_last + accrued_interest, 2)
 
                     days_elapsed = days_since_last
-                    completed_months = days_elapsed // 30
-                    remaining_days = days_elapsed % 30
+                    completed_years = days_elapsed // 365
+                    days_after = days_elapsed % 365
+                    completed_months = days_after // 30
+                    remaining_days = days_after % 30
                     total_months = round(days_elapsed / 30.0, 2)
                 else:
                     total_interest = calc["total_interest"] if calc else 0
                     if calc:
                         days_elapsed = calc["days_elapsed"]
+                        completed_years = calc.get("completed_years", days_elapsed // 365)
                         completed_months = calc["completed_months"]
                         remaining_days = calc["remaining_days"]
                         total_months = calc["total_months"]
@@ -186,6 +190,7 @@ def get_unsecured_loans(db: Session, today_date: date = None):
                 "today_date": today_date.strftime("%Y-%m-%d") if today_date else None,
                 "is_privet": loan.is_privet,
                 "days_elapsed": days_elapsed,
+                "completed_years": completed_years,
                 "completed_months": completed_months,
                 "remaining_days": remaining_days,
                 "total_months": total_months,

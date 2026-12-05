@@ -18,6 +18,7 @@ class ItemCreate(BaseModel):
     locker: str = "Locker A"
     buy_gold_rate: Optional[float] = None
     buy_silver_rate: Optional[float] = None
+    pledge_value: Optional[float] = None
     is_privet: Optional[bool] = False
 
     @field_validator("item_name")

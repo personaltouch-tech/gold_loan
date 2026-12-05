@@ -5,7 +5,7 @@ from app.config.settings import settings
 
 SQLALCHEMY_DATABASE_URL = settings.DATABASE_URL
 
-engine = create_engine(SQLALCHEMY_DATABASE_URL,pool_size=10,max_overflow=15,pool_pre_ping=True,pool_recycle=300)
+engine = create_engine(SQLALCHEMY_DATABASE_URL,pool_size=5,max_overflow=10,pool_pre_ping=True,pool_recycle=300)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

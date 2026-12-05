@@ -33,6 +33,7 @@ class GoldItem(Base):
     actual_loan_amount = Column(Float, nullable=False)
     locker_id = Column(Integer, ForeignKey("locker.id"), nullable=True, index=True)
     buy_gold_rate = Column(Float, nullable=False, default=145000.0)
+    pledge_value = Column(Float, default=0.0, nullable=True)
     is_privet = Column(Boolean, default=False, index=True)
     is_active = Column(Boolean, default=True, index=True)
 
@@ -60,6 +61,7 @@ class SilverItem(Base):
     actual_loan_amount = Column(Float, nullable=False)
     locker_id = Column(Integer, ForeignKey("locker.id"), nullable=True, index=True)
     buy_silver_rate = Column(Float, nullable=False, default=233000.0)
+    pledge_value = Column(Float, default=0.0, nullable=True)
     is_privet = Column(Boolean, default=False, index=True)
     is_active = Column(Boolean, default=True, index=True)
 

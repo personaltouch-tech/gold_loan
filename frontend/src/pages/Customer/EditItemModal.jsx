@@ -106,22 +106,10 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
             securityAmount: securityAmount.toFixed(3),
             suggestedMaxLoan: maxLoan.toFixed(3)
         });
-
-        // Auto-update actual loan given if values changed
-        const hasChanged =
-            parseFloat(form.gross_weight) !== parseFloat(item?.gross_weight) ||
-            parseFloat(form.stone_weight) !== parseFloat(item?.stone_weight) ||
-            parseFloat(form.purity_percentage) !== parseFloat(item?.purity_percentage) ||
-            parseFloat(form.security_percentage) !== parseFloat(item?.security_percentage) ||
-            (isSilver ? parseFloat(form.buy_silver_rate) !== parseFloat(item?.buy_silver_rate) : parseFloat(form.buy_gold_rate) !== parseFloat(item?.buy_gold_rate));
-
-        if (hasChanged) {
-            setForm(prev => ({
-                ...prev,
-                actual_loan_amount: maxLoan.toFixed(3)
-            }));
-        }
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate, item?.gross_weight, item?.stone_weight, item?.purity_percentage, item?.security_percentage, item?.buy_gold_rate, item?.buy_silver_rate]);
+        // NOTE: actual_loan_amount is intentionally NOT auto-updated here.
+        // It keeps the saved DB value when the edit modal opens.
+        // The user must manually type a new amount OR click "Apply Suggested".
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate]);
 
     const runValidation = (currentForm = form) => {
         const errs = {};
@@ -173,7 +161,9 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
             const monthsTenure = parseInt(form.months, 10) || 12;
 
             const suggestedLoan = parseFloat(calc.suggestedMaxLoan) || 0.0;
-            const finalLoan = form.actual_loan_amount !== "" ? (parseFloat(form.actual_loan_amount) || suggestedLoan) : suggestedLoan;
+            const finalLoan = (form.actual_loan_amount !== "" && !isNaN(parseFloat(form.actual_loan_amount)))
+                ? parseFloat(form.actual_loan_amount)
+                : suggestedLoan;
 
             await updateGoldItemApi(item.id, {
                 asset_type: isSilver ? "silver" : "gold",

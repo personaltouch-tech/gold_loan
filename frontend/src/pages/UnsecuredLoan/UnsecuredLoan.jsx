@@ -6,6 +6,7 @@ import Footer from "../../components/Footer/Footer";
 import AddUnsecuredCustomerModal from "./AddUnsecuredCustomerModal";
 import AddUnsecuredLoanModal from "./AddUnsecuredLoanModal";
 import EditUnsecuredLoanModal from "./EditUnsecuredLoanModal";
+import { formatLoanDuration } from "../../utils/duration";
 import AddKishtModal from "./AddKishtModal";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 import {
@@ -424,11 +425,7 @@ export default function UnsecuredLoan() {
                                     </td>
                                     <td>
                                       <span className="unsec-duration-pill">
-                                        {(loan.completed_months > 0 || (loan.days_elapsed || 0) >= 30)
-                                          ? `${loan.completed_months ?? Math.floor((loan.days_elapsed || 0) / 30)}m ${loan.remaining_days ?? ((loan.days_elapsed || 0) % 30)}d (${loan.days_elapsed || 0}d)`
-                                          : (!loan.kisht_history || loan.kisht_history.length === 0) && !isCompleted && (loan.days_elapsed || 0) <= 15
-                                            ? `${loan.days_elapsed || 0}d (Min 15d)`
-                                            : `${loan.days_elapsed || 0}d`}
+                                        {formatLoanDuration(loan, (!loan.kisht_history || loan.kisht_history.length === 0) && !isCompleted)}
                                       </span>
                                     </td>
                                     <td>

@@ -23,6 +23,7 @@ export default function Login() {
     simulation_date: getTodayString()
   });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false); // Added loading state
   const [showPassword, setShowPassword] = useState(false);
   const { login } = useAuth();
   const { setTheme } = useTheme();
@@ -35,28 +36,30 @@ export default function Login() {
     }
     document.documentElement.setAttribute("data-theme", "light");
     localStorage.setItem("app_theme", "light");
+
+    // 🚀 WAKE UP RAILWAY SERVERLESS BACKEND ON MOUNT
+    // Replaced with your Railway backend domain or API base URL
+    const backendUrl = process.env.REACT_APP_API_URL || "https://your-railway-backend.up.railway.app";
+    fetch(`${backendUrl}/health`).catch(() => {
+      // Quietly ignore errors if endpoint differs; request still wakes container
+    });
   }, [setTheme]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true); // Start loading state
 
     try {
       const payload = {
         username: formData.username,
         password: formData.password,
-
-        today_gold_rate: parseFloat(
-          formData.today_gold_rate
-        ),
-
-        today_silver_rate: parseFloat(
-          formData.today_silver_rate
-        ),
-
+        today_gold_rate: parseFloat(formData.today_gold_rate),
+        today_silver_rate: parseFloat(formData.today_silver_rate),
         simulation_date: formData.simulation_date
       };
 
@@ -64,7 +67,6 @@ export default function Login() {
 
       login(res);
 
-      // Ensure after login the main color is light theme as requested
       setTheme("light");
       localStorage.setItem("app_theme", "light");
 
@@ -73,13 +75,16 @@ export default function Login() {
     } catch (err) {
       setError(
         err.response?.data?.detail ||
-        "Login failed. Check server."
+        "Login failed. Server is starting up, please try again in a few seconds."
       );
+    } finally {
+      setLoading(false); // Stop loading state
     }
   };
+
   return (
     <div className="login-page-container">
-      {/* Fullscreen Gold Loan Background Layer (pure gold still life with zero human faces) */}
+      {/* Fullscreen Gold Loan Background Layer */}
       <div className="fullscreen-bg-wrapper">
         <img
           src="/gold_loan_vault.jpg"
@@ -158,6 +163,7 @@ export default function Login() {
                   value={formData.username}
                   onChange={handleChange}
                   className="login-input-field"
+                  disabled={loading}
                   required
                 />
               </div>
@@ -180,6 +186,7 @@ export default function Login() {
                   value={formData.password}
                   onChange={handleChange}
                   className="login-input-field"
+                  disabled={loading}
                   required
                 />
                 <button
@@ -201,7 +208,7 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Rates Grid: Today's Gold Rate & Today's Silver Rate Side-by-Side */}
+            {/* Rates Grid */}
             <div className="login-rates-grid">
               <div className="gold-rate-card">
                 <div className="gold-rate-header">
@@ -221,6 +228,7 @@ export default function Login() {
                     onChange={handleChange}
                     className="gold-rate-input"
                     placeholder="0.00"
+                    disabled={loading}
                     required
                   />
                 </div>
@@ -244,6 +252,7 @@ export default function Login() {
                     onChange={handleChange}
                     className="gold-rate-input"
                     placeholder="0.00"
+                    disabled={loading}
                     required
                   />
                 </div>
@@ -268,13 +277,14 @@ export default function Login() {
                   value={formData.simulation_date}
                   onChange={handleChange}
                   className="simulation-date-input"
+                  disabled={loading}
                   required
                 />
               </div>
             </div>
 
-            <button type="submit" className="submit-btn">
-              <span>{t("login.loginBtn")}</span>
+            <button type="submit" className="submit-btn" disabled={loading}>
+              <span>{loading ? "Connecting to Vault..." : t("login.loginBtn")}</span>
               <svg viewBox="0 0 24 24" className="submit-arrow-icon">
                 <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
               </svg>

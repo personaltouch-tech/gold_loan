@@ -1,190 +1,233 @@
-# Gold & Unsecured Loan Risk Management System
+# 🪙 Gold & Silver Loan Management ERP System
 
-A comprehensive, enterprise-grade web application designed for financial loan managers to manage secured (gold/silver) and unsecured loan portfolios, calculate real-time asset risk metrics, track customer accounts, manage secure document vaults, and monitor live market rates.
+A modern, high-velocity, collateral-backed lending platform and risk management ERP designed for retail jewellers, pawn brokers, and private gold finance institutions.
 
----
-
-## 🚀 Tech Stack
-
-### **Backend**
-- **Framework:** [FastAPI](https://fastapi.tiangolo.com/) (Python 3.10+)
-- **Database ORM:** [SQLAlchemy 2.0](https://www.sqlalchemy.org/) & [PostgreSQL](https://www.postgresql.org/)
-- **Migrations:** [Alembic](https://alembic.sqlalchemy.org/)
-- **Validation & Settings:** Pydantic v2
-- **ASGI Server:** Uvicorn
-
-### **Frontend**
-- **Framework:** [React 19](https://react.dev/) + [Vite](https://vitejs.dev/)
-- **Routing:** [React Router DOM v7](https://reactrouter.com/)
-- **HTTP Client:** [Axios](https://axios-http.com/)
-- **Styling & UI:** Modern Responsive Design with Dark/Light Theme Support & CSS Variables
-- **Linter & Tooling:** Oxlint
+The system treats precious metals (Gold & Silver) as active, dynamic assets—continuously calculating pure metal weights, stone deductions, live market valuations, real-time Loan-to-Value (LTV) risk, locker vault allocations, and multi-tier sub-loan (Kist) stacks with exact day-wise interest accounting.
 
 ---
 
-## ✨ Features
+## 🌟 Key Highlights & Core Features
 
-- 🔑 **Authentication & Role-Based Access Control**: Secure user login with access levels (Admin / Sub-admin permissions) for protected routes and settings.
-- 🟡 **Gold & Silver Calculator & Risk Engine**:
-  - Live market rate integration (Gold 24k/22k/18k and Silver).
-  - Real-time asset valuation, LTV (Loan-to-Value) calculation, net weight evaluation, and purity/deduction management.
-  - Risk exposure analysis and automated loan risk status (Low / Medium / High Risk).
-- 🤝 **Unsecured Loan Management**:
-  - Track unsecured borrowers, loan amounts, interest rates, tenure, and disbursal details.
-  - Interactive EMI installment & Kisht management tracking with payment status indicators.
-  - Add, manage, and monitor unsecured loans with installment history.
-- 📁 **Secure Vault & Folder Management**:
-  - Upload, organize, and manage sensitive customer documents and loan records.
-  - Secure PIN authentication and access controls for restricted files.
-- 📊 **Dashboard & Advanced Analytics**:
-  - High-level portfolio summaries: total loan portfolio value, risk distributions, active borrower counts, and market exposure.
-  - Visual analytics breakdown across secured vs unsecured portfolios.
-- 🎯 **Risk Assessment Hub**:
-  - Centralized portfolio risk monitoring with alerts for high LTV and under-collateralized loans.
-- 🌓 **Dark / Light Theme System**:
-  - Full theme customization with seamless switching across all application pages.
+### 1. 🟡 Precision Gold & Silver Appraisal Engine
+- **Stone Weight Deductions:** Automatically subtracts stone/wax weight from gross weight to obtain certified net metal weight.
+- **Purity Factor Calculations:** Supports 24K (99.9%), 22K (91.6%), 20K (84.0%), 18K (75.0%), or custom purity percentages.
+- **Indian Bullion Standard Pricing:** Gold rated per 10 grams and Silver per 1 kg based on live market spot prices.
+- **Security Margin & Suggested Max Loan:** Applies customizable risk buffers (e.g., 15%–25% security margin) to prevent over-disbursement.
+
+### 2. ⚡ Multi-Tier Loan Stack (Parent + Child / Kist Loans)
+- **Top-Up Borrowing against Collateral:** Customers can borrow additional funds (Kist) against spare collateral limit without releasing the jewellery or opening a duplicate pledge account.
+- **Independent Tracking:** Sub-loans maintain individual disbursement dates, sequence numbers, interest rates, and balances under the parent collateral account.
+
+### 3. 📐 Adaptive Interest Engine & Waterfall Repayments
+- **Commercial 30-Day Monthly Standard:** Standardized daily interest rate formula ($\text{Principal} \times \text{Rate} / 100 \div 30$).
+- **15-Day Minimum on Fresh Loans:** Protects the lender by guaranteeing a minimum 15-day interest charge on brand new pledges settled early.
+- **Day-Wise Post-Payment Reset:** Once past interest is cleared and principal is amortized, the 15-day lock is released. Subsequent interest is billed strictly day-wise from Day 0 (e.g., 1 day elapsed = exactly 1 day of interest).
+- **Waterfall Settlement:** Repayments prioritize clearing all outstanding accrued interest first before amortizing the principal balance.
+
+### 4. 🚨 Real-Time LTV Risk Radar & Default Prevention
+- **Dynamic Re-pricing:** Continuously evaluates outstanding debt against live daily gold/silver market prices.
+- **Automated Alerts:**
+  - 🟢 **SAFE:** Total debt is well below 90% of current collateral market value.
+  - 🟡 **WARNING:** Total debt enters the 90%–100% margin threshold.
+  - 🔴 **HIGH RISK:** Total debt exceeds 100% of collateral value (negative equity / default risk).
+
+### 5. 📖 Passbook-Style Customer Statement Ledger
+- **Clean 1-Row-per-Payment History:** Clear, easy-to-read financial passbook showing Payment Date, Cash Paid, Interest Cleared, Principal Reduced, and Remaining Balance.
+- **Printable Account Statements:** Instant generation of customer receipts and ledger statements.
+
+### 6. 🔐 Physical Vault & Locker Mapping
+- Binds pledged jewellery pouches to physical locker locations (`Locker A`, `Locker B`, etc.).
+- Real-time locker occupancy and vacancy tracking.
+- Automatic locker release upon full loan settlement.
+
+### 7. 🛡️ Secure Folder (Private Ledger)
+- Isolated, PIN/Password-protected compartment for confidential customer pledges and private transactions.
+- Separate private dashboard and analytics shielded from general counter staff.
+
+### 8. 🤝 Unsecured Credit & Kisht Management
+- Built-in personal loan ledger for non-collateral loans.
+- Installment (Kisht) scheduling, payment allocations, and day-wise interest computation.
+
+### 9. 🕒 Simulation Date & Time-Travel Controller
+- Global simulation date selector enabling lenders to advance dates to audit future interest, simulate settlements, or record backdated transactions accurately.
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend API** | [FastAPI](https://fastapi.tiangolo.com/) (Python 3.11), Pydantic v2, Uvicorn |
+| **Database & ORM** | [PostgreSQL](https://www.postgresql.org/), [SQLAlchemy 2.0](https://www.sqlalchemy.org/), [Alembic](https://alembic.sqlalchemy.org/) |
+| **Frontend UI** | [React 19](https://react.dev/), [Vite 8](https://vitejs.dev/), JavaScript (ESNext) |
+| **Styling & Icons** | Vanilla Modern CSS, Lucide React, Custom Dark/Light Theme Variables |
+| **State & HTTP** | React Context API, Axios, React Toastify |
 
 ---
 
 ## 📁 Repository Structure
 
 ```
-Gold-Loan-Risk-Management/
-├── backend/                  # FastAPI Backend API
-│   ├── alembic/              # Alembic database migrations
+gold-loan-system/
+├── backend/
+│   ├── alembic/                      # Database migrations
 │   ├── app/
-│   │   ├── calculations/     # Gold & Silver risk calculation algorithms
-│   │   ├── config/           # Database configuration & environment settings
-│   │   ├── modules/          # Core Domain Modules
-│   │   │   ├── auth/         # Authentication & Live Rate Management
-│   │   │   ├── customer/     # Customer management & Gold/Silver Collateral
-│   │   │   ├── security/     # Secure folder document vault & security PINs
-│   │   │   ├── unsecured_loan/ # Unsecured loan & EMI/Kisht tracking
-│   │   │   └── user/         # User roles, profiles & settings
-│   │   └── main.py           # FastAPI application entry point
-│   ├── .env                  # Backend environment variables
-│   ├── alembic.ini           # Alembic config
-│   ├── migrate.py            # Custom migration helper script
-│   └── requirements.txt      # Python dependencies
+│   │   ├── calculations/             # Core mathematical financial engines
+│   │   │   ├── gold_calc.py          # Gold valuation, net weight & LTV risk logic
+│   │   │   ├── silver_calc.py        # Silver valuation & collateral metrics
+│   │   │   ├── loan_calc.py          # Dual-mode (15-day / day-wise) interest engine
+│   │   │   └── unsecured_gold_loan.py# Unsecured loan & kisht calculations
+│   │   ├── config/                   # Database connection & Pydantic environment settings
+│   │   ├── modules/
+│   │   │   ├── auth/                 # User authentication & daily bullion rates
+│   │   │   ├── customer/             # Customer accounts, collateral & loan stacks
+│   │   │   │   ├── controllers/      # Dashboard, LoanStack, Item & Analytics controllers
+│   │   │   │   ├── models.py         # SQLAlchemy relational database models
+│   │   │   │   └── schema.py         # Request/Response validation schemas
+│   │   │   ├── security/             # Secure folder PIN authentication & access control
+│   │   │   ├── unsecured_loan/       # Unsecured credit service & routes
+│   │   │   └── user/                 # Sub-admin permissions & profiles
+│   │   └── main.py                   # FastAPI application root & middleware setup
+│   ├── .env                          # Backend database credentials & secrets
+│   └── requirements.txt              # Python package dependencies
 │
-└── frontend/                 # React Frontend Application
-    ├── public/               # Static assets
+└── frontend/
+    ├── public/                       # Static public assets
     ├── src/
-    │   ├── components/       # UI components (Navbar, Modals, Access Control)
-    │   ├── context/          # React Contexts (AuthContext, ThemeContext)
-    │   ├── pages/            # Application pages
-    │   │   ├── Analytics/    # Portfolio & Exposure Analytics
-    │   │   ├── Customer/     # Customer Portfolio Management
-    │   │   ├── Dashboard/    # Portfolio Overview Dashboard
-    │   │   ├── GoldCalculator/ # Gold/Silver Valuation & LTV Calculator
-    │   │   ├── Login/        # User Login
-    │   │   ├── RiskAssessment/ # Risk Monitoring Hub
-    │   │   ├── SecureFolder/ # Encrypted Document Vault
-    │   │   ├── Settings/     # User Settings & Sub-admin Access Control
-    │   │   └── UnsecuredLoan/# Unsecured Loans & EMI/Kisht Management
-    │   ├── service/          # API service layer (Axios modules)
-    │   ├── App.jsx           # Root application component & Router configuration
-    │   └── main.jsx          # Application entry point
-    ├── package.json          # Node dependencies & scripts
-    └── vite.config.js        # Vite configuration
+    │   ├── assets/                   # Images, badges, gold/silver metal emblems
+    │   ├── components/               # Reusable UI modules (Navbar, Modals, SplitNumber)
+    │   ├── context/                  # AuthContext, ThemeContext
+    │   ├── pages/
+    │   │   ├── addcustomer/          # New customer registration & jewellery pledge
+    │   │   ├── AllRecords/           # Comprehensive ledger of all active & closed accounts
+    │   │   ├── Analytics/            # Portfolio charts, disbursement & recovery trends
+    │   │   ├── Customer/             # ManageLoansModal, CustomerHistoryModal, EditItemModal
+    │   │   ├── Dashboard/            # Real-time portfolio overview & LTV alert radar
+    │   │   ├── GoldCalculator/       # Counter-side quick estimation calculator
+    │   │   ├── Login/                # Secure authentication portal
+    │   │   ├── RiskAssessment/       # Centralized collateral default monitoring hub
+    │   │   ├── SecureFolder/         # PIN-guarded private loan compartment
+    │   │   ├── Settings/             # Daily rate configuration, lockers & system settings
+    │   │   └── UnsecuredLoan/        # Non-collateral personal credit & kisht manager
+    │   ├── service/                  # Axios API communication services
+    │   ├── utils/
+    │   │   ├── duration.js           # Smart loan duration formatter (Years, Months, Days)
+    │   │   └── validation.js         # Input sanitation & decimal formatters
+    │   ├── App.jsx                   # React Router route registry
+    │   └── main.jsx                  # React application bootstrap
+    ├── package.json                  # Frontend dependencies & build scripts
+    └── vite.config.js                # Vite bundler configuration
 ```
 
 ---
 
-## 🛠️ Getting Started
+## 🧮 Mathematical Formulas & Financial Engine
 
-### **Prerequisites**
-- Python 3.10+ installed
-- Node.js 18+ and npm installed
-- PostgreSQL database instance running
+### 1. Net Gold Weight & Pledge Value
+$$\text{Net Weight} = \max\left(0, \text{Gross Weight} - \text{Stone Weight}\right)$$
+$$\text{Pure Gold Weight} = \text{Net Weight} \times \left(\frac{\text{Purity Percentage}}{100}\right)$$
+$$\text{Pledge Value} = \text{Pure Gold Weight} \times \left(\frac{\text{Buy Rate per 10g}}{10}\right)$$
+$$\text{Suggested Max Loan} = \text{Pledge Value} \times \left(1 - \frac{\text{Security Margin \%}}{100}\right)$$
+
+### 2. Adaptive Interest Calculation
+$$\text{Daily Interest} = \frac{\text{Outstanding Principal} \times (\text{Monthly Rate} / 100)}{30}$$
+
+$$\text{Effective Days} = \begin{cases} 
+\max(15, \text{Days Elapsed}) & \text{if Initial Period (Fresh Loan)} \\
+\text{Days Elapsed} & \text{if Rolling Period (Post-Repayment)}
+\end{cases}$$
+
+$$\text{Total Interest Due} = \text{Outstanding Principal} \times \left(\frac{\text{Monthly Rate}}{100}\right) \times \left(\frac{\text{Effective Days}}{30}\right)$$
+
+$$\text{Total Recoverable Amount} = \text{Outstanding Principal} + \text{Total Interest Due}$$
 
 ---
 
-### **1. Backend Setup**
+## 🚀 Installation & Setup Guide
 
-1. Navigate to the backend directory:
+### Prerequisites
+- **Python:** 3.10 or higher
+- **Node.js:** 18.x or higher
+- **PostgreSQL:** Running instance
+
+---
+
+### Step 1: Backend Setup
+
+1. **Navigate to the backend directory:**
    ```bash
    cd backend
    ```
 
-2. Create and activate a virtual environment:
+2. **Create and activate a Python virtual environment:**
    - **Windows (PowerShell):**
      ```powershell
      python -m venv .venv
      .\.venv\Scripts\Activate.ps1
      ```
-   - **Linux/macOS:**
+   - **Linux / macOS:**
      ```bash
      python3 -m venv .venv
      source .venv/bin/activate
      ```
 
-3. Install dependencies:
+3. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Configure Environment Variables:
-   Create or edit `.env` inside the `backend/` directory:
+4. **Configure environment variables:**
+   Ensure `backend/.env` exists with your database connection details:
    ```env
-   DATABASE_URL=postgresql://postgres:yourpassword@localhost:5432/gold_loan_db
-   SECRET_KEY=your_secret_key_here
+   DATABASE_URL=postgresql://postgres:your_password@localhost:5432/gold_loan_db
+   SECRET_KEY=your_secret_jwt_key
    ```
 
-5. Run Database Migrations:
+5. **Run Database Migrations:**
    ```bash
-   python migrate.py
-   # or using alembic directly
    alembic upgrade head
    ```
 
-6. Start the FastAPI Development Server:
+6. **Start the FastAPI Development Server:**
    ```bash
    uvicorn app.main:app --reload --port 8000
    ```
-   The API will be accessible at: `http://localhost:8000`  
-   Interactive API documentation available at: `http://localhost:8000/docs`
+   - API Endpoint: `http://localhost:8000`
+   - Interactive OpenAPI Docs: `http://localhost:8000/docs`
 
 ---
 
-### **2. Frontend Setup**
+### Step 2: Frontend Setup
 
-1. Navigate to the frontend directory:
+1. **Navigate to the frontend directory:**
    ```bash
-   cd frontend
+   cd ../frontend
    ```
 
-2. Install Node dependencies:
+2. **Install Node dependencies:**
    ```bash
    npm install
    ```
 
-3. Start the Vite Development Server:
+3. **Start the Vite development server:**
    ```bash
    npm run dev
    ```
-   The application will be running at `http://localhost:5173`.
+   - Application URL: `http://localhost:5173`
+
+4. **Build for Production:**
+   ```bash
+   npm run build
+   ```
 
 ---
 
-## 🧪 Available Scripts
-
-### **Frontend**
-- `npm run dev`: Starts the local development server.
-- `npm run build`: Builds the production bundle.
-- `npm run preview`: Previews the production build locally.
-- `npm run lint`: Runs Oxlint code verification.
+## 🔒 Security & Data Integrity
+- **Role-Based Access Control (RBAC):** Admin and Sub-admin user roles with restricted route navigation.
+- **PIN Authorization:** High-sensitivity actions (Settings access, private vault entry) require verified master PIN authentication.
+- **Transactional Integrity:** Repayments, principal reductions, and date shifts are wrapped in atomic SQLAlchemy database transactions (`db.commit()` / `db.rollback()`).
 
 ---
 
-## 🛡️ License
-
-This project is proprietary and intended for authorized financial management use.
-m run preview`: Previews the production build locally.
-- `npm run lint`: Runs Oxlint code verification.
-
----
-
-## 🛡️ License
-
-This project is proprietary and intended for authorized financial management use.
+## 📄 License
+This software is proprietary and intended for authorized financial management and jewellery lending operations. All rights reserved.

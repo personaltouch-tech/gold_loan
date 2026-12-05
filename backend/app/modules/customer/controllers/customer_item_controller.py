@@ -7,6 +7,20 @@ from app.modules.auth.models import GoldRate
 from app.modules.customer.controllers.locker_controller import get_locker_by_name
 from app.modules.customer.controllers.loan_stack_controller import ensure_parent_loan_initialized
 
+def compute_gold_pledge_value(gross_weight: float, stone_weight: float, purity_percentage: float, buy_gold_rate: float) -> float:
+    net_weight = round(max(0.0, float(gross_weight or 0.0) - float(stone_weight or 0.0)), 3)
+    pure_weight = net_weight * (float(purity_percentage or 0.0) / 100.0)
+    buy_price_per_gram = float(buy_gold_rate or 0.0) / 10.0
+    return round(pure_weight * buy_price_per_gram, 2)
+
+
+
+def compute_silver_pledge_value(gross_weight: float, stone_weight: float, purity_percentage: float, buy_silver_rate: float) -> float:
+    net_weight = round(max(0.0, float(gross_weight or 0.0) - float(stone_weight or 0.0)), 3)
+    pure_weight = net_weight * (float(purity_percentage or 0.0) / 100.0)
+    buy_price_per_gram = float(buy_silver_rate or 0.0) / 1000.0
+    return round(pure_weight * buy_price_per_gram, 2)
+
 
 def create_customer_with_item(
     db: Session,
@@ -65,6 +79,12 @@ def create_customer_with_item(
                 else 233000.0
             )
 
+        pledge_val = compute_silver_pledge_value(
+            item.gross_weight,
+            item.stone_weight if item.stone_weight is not None else 0.0,
+            item.purity_percentage,
+            item_buy_silver_rate
+        )
         silver_record = models.SilverItem(
             customer_id=customer.id,
             item_name=item.item_name or "Silver Item",
@@ -90,6 +110,7 @@ def create_customer_with_item(
             actual_loan_amount=item.actual_loan_amount,
             locker_id=selected_locker.id,
             buy_silver_rate=item_buy_silver_rate,
+            pledge_value=pledge_val,
             is_privet=getattr(item, "is_privet", False) or False
         )
 
@@ -115,6 +136,12 @@ def create_customer_with_item(
                 else 145000.0
             )
 
+        pledge_val = compute_gold_pledge_value(
+            item.gross_weight,
+            item.stone_weight if item.stone_weight is not None else 0.0,
+            item.purity_percentage,
+            item_buy_gold_rate
+        )
         gold_record = models.GoldItem(
             customer_id=customer.id,
             item_name=item.item_name or "Gold Item",
@@ -140,6 +167,7 @@ def create_customer_with_item(
             actual_loan_amount=item.actual_loan_amount,
             locker_id=selected_locker.id,
             buy_gold_rate=item_buy_gold_rate,
+            pledge_value=pledge_val,
             is_privet=getattr(item, "is_privet", False) or False
         )
 
@@ -203,6 +231,12 @@ def add_item_to_existing_customer(
 
             item_buy_silver_rate = today_silver_rate
 
+        pledge_val = compute_silver_pledge_value(
+            item.gross_weight,
+            item.stone_weight if item.stone_weight is not None else 0.0,
+            item.purity_percentage,
+            item_buy_silver_rate
+        )
         silver_record = models.SilverItem(
             customer_id=customer.id,
             item_name=item.item_name or "Silver Item",
@@ -228,6 +262,7 @@ def add_item_to_existing_customer(
             actual_loan_amount=item.actual_loan_amount,
             locker_id=selected_locker.id,
             buy_silver_rate=item_buy_silver_rate,
+            pledge_value=pledge_val,
             is_privet=getattr(item, "is_privet", False) or False
         )
 
@@ -251,6 +286,12 @@ def add_item_to_existing_customer(
                 else 145000.0
             )
 
+        pledge_val = compute_gold_pledge_value(
+            item.gross_weight,
+            item.stone_weight if item.stone_weight is not None else 0.0,
+            item.purity_percentage,
+            item_buy_gold_rate
+        )
         gold_record = models.GoldItem(
             customer_id=customer.id,
             item_name=item.item_name or "Gold Item",
@@ -276,6 +317,7 @@ def add_item_to_existing_customer(
             actual_loan_amount=item.actual_loan_amount,
             locker_id=selected_locker.id,
             buy_gold_rate=item_buy_gold_rate,
+            pledge_value=pledge_val,
             is_privet=getattr(item, "is_privet", False) or False
         )
 
@@ -320,6 +362,21 @@ def update_customer_item(db: Session, item_id: int, payload: schema.ItemCreate):
 
     if getattr(payload, "is_privet", None) is not None:
         item.is_privet = payload.is_privet
+
+    if isinstance(item, models.GoldItem):
+        item.pledge_value = compute_gold_pledge_value(
+            item.gross_weight,
+            item.stone_weight,
+            item.purity_percentage,
+            item.buy_gold_rate
+        )
+    elif isinstance(item, models.SilverItem):
+        item.pledge_value = compute_silver_pledge_value(
+            item.gross_weight,
+            item.stone_weight,
+            item.purity_percentage,
+            item.buy_silver_rate
+        )
 
     # Sync with LoanAccount table
     parent_loan = db.query(models.LoanAccount).filter(

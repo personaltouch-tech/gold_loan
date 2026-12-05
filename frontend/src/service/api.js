@@ -5,17 +5,16 @@ import axios from "axios";
 //const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://goldloan-production-84aaf09f.up.railway.app"
 const API = axios.create({
-    baseURL: BASE_URL,
+    baseURL: import.meta.env.VITE_API_BASE_URL || "https://goldloan-production-84aaf09f.up.railway.app",
     headers: {
         "Content-Type": "application/json",
     },
 });
+
 export const loginApi = async (credentials) => {
     const response = await API.post("/auth/login", credentials);
     return response.data;
 };
-
-
 
 export const verifyUserPasswordApi = async (username, password) => {
     const response = await API.post("/auth/verify-password", { username, password });
@@ -26,5 +25,5 @@ export const updateRatesApi = async (data) => {
     const response = await API.post("/auth/update-rates", data);
     return response.data;
 };
-//add 
+
 export default API;

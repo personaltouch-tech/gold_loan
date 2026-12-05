@@ -221,7 +221,8 @@ def fetch_analytics_history(
                 monthly_interest_rate=item.monthly_interest_rate,
                 pledge_date=item.pledge_date,
                 actual_loan_amount=item.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(item, "pledge_value", None)
             )
             market_val = float(calc.get("current_gold_value", 0.0))
             pledge_val = float(calc.get("pledge_gold_value", 0.0))
@@ -238,7 +239,8 @@ def fetch_analytics_history(
                 monthly_interest_rate=item.monthly_interest_rate,
                 pledge_date=item.pledge_date,
                 actual_loan_amount=item.actual_loan_amount,
-                today_date=today_date
+                today_date=today_date,
+                pledge_value=getattr(item, "pledge_value", None)
             )
             market_val = float(calc.get("current_silver_value", 0.0))
             pledge_val = float(calc.get("pledge_silver_value", 0.0))
