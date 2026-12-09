@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import {
   getPrivetDashboardDataApi,
   verifySilverPriceApi,
-  getLockersApi
+  getLockersApi,
+  deleteGoldItemApi
 } from "../../service/customerService";
 import { dataCache } from "../../service/dataCache";
 import AddCustomer from "../addcustomer/AddCustomer";
@@ -147,6 +148,14 @@ export default function SecureFolder() {
         const item = securityTarget.item;
         setSecurityTarget(null);
         setSelectedItemForEdit(item);
+        return;
+      }
+
+      if (securityTarget.action === "DELETE_ITEM") {
+        const item = securityTarget.item;
+        setSecurityTarget(null);
+        await deleteGoldItemApi(item.id, item.item_type || "gold");
+        await fetchPrivetDashboardData(true);
         return;
       }
 
@@ -648,6 +657,21 @@ export default function SecureFolder() {
                                     title="View Full Transaction History"
                                   >
                                     📜 History
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (window.confirm(`Move "${item.item_name}" to History (soft delete)? You can recover it anytime from Customer History.`)) {
+                                        setSecurityTarget({
+                                          action: "DELETE_ITEM",
+                                          item: item,
+                                        });
+                                      }
+                                    }}
+                                    className="btn-action btn-delete"
+                                    title="Soft delete item (moves to History)"
+                                  >
+                                    Delete
                                   </button>
                                 </td>
                               </tr>

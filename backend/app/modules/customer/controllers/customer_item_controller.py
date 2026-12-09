@@ -411,12 +411,85 @@ def update_customer_item(db: Session, item_id: int, payload: schema.ItemCreate):
     return {"message": "Item updated successfully"}
 
 
+def _find_item_by_id_and_type(db: Session, item_id: int, item_type: str = None):
+    item = None
+    resolved_type = None
+
+    if item_type == "silver":
+        item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
+        resolved_type = "silver" if item else None
+    elif item_type == "gold":
+        item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+        resolved_type = "gold" if item else None
+    else:
+        item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+        if item:
+            resolved_type = "gold"
+        else:
+            item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
+            if item:
+                resolved_type = "silver"
+
+    return item, resolved_type
+
+
 def delete_single_item(db: Session, item_id: int, item_type: str = None):
-    # Item deletion is disabled across the system
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Item deletion is disabled across the system."
-    )
+    """Soft-delete a Gold or Silver item so it moves to History (/all-records) and can be recovered."""
+    item, resolved_type = _find_item_by_id_and_type(db, item_id, item_type)
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item not found"
+        )
+    if not item.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Item is already deleted."
+        )
+
+    item.is_active = False
+    db.commit()
+    db.refresh(item)
+    return {
+        "message": f"{resolved_type.capitalize()} item moved to history (soft-deleted)",
+        "item_id": item.id,
+        "item_type": resolved_type,
+    }
+
+
+def recover_single_item(db: Session, item_id: int, item_type: str = None):
+    """Recover a soft-deleted Gold or Silver item back to its original customer, locker, and folder."""
+    item, resolved_type = _find_item_by_id_and_type(db, item_id, item_type)
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item not found"
+        )
+    if item.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Item is already active."
+        )
+
+    customer = db.query(models.Customer).filter(models.Customer.id == item.customer_id).first()
+    if customer and not customer.is_active:
+        customer.is_active = True
+
+    if item.locker_id:
+        orig_locker = db.query(models.locker).filter(models.locker.id == item.locker_id).first()
+        if orig_locker and not orig_locker.is_activate:
+            orig_locker.is_activate = True
+
+    item.is_active = True
+    db.commit()
+    db.refresh(item)
+    return {
+        "message": f"{resolved_type.capitalize()} item recovered successfully",
+        "item_id": item.id,
+        "item_type": resolved_type,
+        "customer_id": item.customer_id,
+        "is_privet": bool(getattr(item, "is_privet", False)),
+    }
 
 
 def verify_silver_price(db: Session, silver_price: float):

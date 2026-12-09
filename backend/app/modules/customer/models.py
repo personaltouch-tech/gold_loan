@@ -104,6 +104,7 @@ class LoanAccount(Base):
 
     start_date = Column(Date, nullable=False, default=date.today)
     status = Column(String, nullable=False, default="OPEN", index=True)
+    is_active = Column(Boolean, default=True, index=True)
 
     __table_args__ = (
         Index("ix_loan_accounts_lookup", "item_id", "item_type", "status"),

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { getDashboardDataApi, getLockersApi } from "../../service/customerService";
+import { getDashboardDataApi, getLockersApi, deleteGoldItemApi } from "../../service/customerService";
 import { dataCache } from "../../service/dataCache";
 import AddCustomer from "../addcustomer/AddCustomer";
 import AddItemModal from "../Customer/AddItemModal";
@@ -191,6 +191,17 @@ export default function Dashboard() {
 
                 setSecurityTarget(null);
                 setSelectedItemForEdit(item);
+                return;
+            }
+
+            // =========================
+            // DELETE ITEM (SOFT DELETE -> HISTORY)
+            // =========================
+            if (securityTarget.action === "DELETE_ITEM") {
+                const item = securityTarget.item;
+                setSecurityTarget(null);
+                await deleteGoldItemApi(item.id, item.item_type || "gold");
+                await fetchDashboardData(true);
                 return;
             }
 
@@ -601,6 +612,21 @@ export default function Dashboard() {
                                                                         title="View Full Transaction History"
                                                                     >
                                                                         History
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            if (window.confirm(`Move "${item.item_name}" to History (soft delete)? You can recover it anytime from Customer History.`)) {
+                                                                                setSecurityTarget({
+                                                                                    action: "DELETE_ITEM",
+                                                                                    item: item,
+                                                                                });
+                                                                            }
+                                                                        }}
+                                                                        className="btn-table-action btn-delete"
+                                                                        title="Soft delete item (moves to History)"
+                                                                    >
+                                                                        Delete
                                                                     </button>
                                                                 </div>
                                                             </td>

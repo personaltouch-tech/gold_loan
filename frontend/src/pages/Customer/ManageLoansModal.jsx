@@ -4,7 +4,8 @@ import {
     getLoanStackApi,
     addChildLoanApi,
     makeLoanPaymentApi,
-    updateLoanApi
+    updateLoanApi,
+    deleteChildLoanApi
 } from "../../service/customerService";
 import { sanitizeDecimal } from "../../utils/validation";
 import SplitNumber from "../../components/Common/SplitNumber";
@@ -264,6 +265,31 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
         }
     };
 
+    const handleDeleteChildLoan = async (loan) => {
+        if (!window.confirm(`Move Child Loan #${loan.sequence_no} (₹${Number(loan.principal_amount || 0).toLocaleString("en-IN")}) to History? You can recover it later from Customer History.`)) {
+            return;
+        }
+        setActionError(null);
+        setActionSuccess(null);
+        try {
+            if (isDummyMode) {
+                setLoanStack(prev => ({
+                    ...prev,
+                    loans: prev.loans.filter(l => l.id !== loan.id)
+                }));
+                setActionSuccess(`Simulated: Child Loan #${loan.sequence_no} moved to History.`);
+            } else {
+                await deleteChildLoanApi(loan.id);
+                setActionSuccess(`Child Loan #${loan.sequence_no} moved to History. You can recover it anytime from History.`);
+                await fetchLoanStack();
+                if (onSuccess) onSuccess();
+            }
+        } catch (err) {
+            console.error("Failed to soft-delete child loan:", err);
+            setActionError(err.response?.data?.detail || "Failed to delete child loan.");
+        }
+    };
+
     const isClosed = loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED"));
     const availableAmount = loanStack?.available_amount || 0;
     const totalOutstanding = loanStack?.total_outstanding || 0;
@@ -495,14 +521,27 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                                                                 🔒
                                                             </span>
                                                         ) : (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleStartEdit(loan)}
-                                                                className="btn-table-edit"
-                                                                title="Edit Loan Details"
-                                                            >
-                                                                Edit
-                                                            </button>
+                                                            <div style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleStartEdit(loan)}
+                                                                    className="btn-table-edit"
+                                                                    title="Edit Loan Details"
+                                                                >
+                                                                    Edit
+                                                                </button>
+                                                                {loan.loan_type === "CHILD" && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleDeleteChildLoan(loan)}
+                                                                        className="btn-table-edit"
+                                                                        style={{ backgroundColor: "rgba(239, 68, 68, 0.14)", color: "#ef4444", borderColor: "rgba(239, 68, 68, 0.35)" }}
+                                                                        title="Soft delete child loan (moves to History)"
+                                                                    >
+                                                                        Delete
+                                                                    </button>
+                                                                )}
+                                                            </div>
                                                         )}
                                                     </td>
                                                 </tr>

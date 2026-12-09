@@ -23,6 +23,7 @@ import {
     removePurityPreset,
     resetPresetsToDefault
 } from "../../service/presetService";
+import { sanitizeItemName } from "../../utils/validation";
 import "./Settings.css";
 
 // Clean, Partitioned Section & Action Definitions
@@ -783,7 +784,7 @@ export default function Settings() {
                                             type="text"
                                             placeholder="Item name (e.g. Ring, Chain)..."
                                             value={newGoldInput}
-                                            onChange={(e) => setNewGoldInput(e.target.value)}
+                                            onChange={(e) => setNewGoldInput(sanitizeItemName(e.target.value))}
                                             className="preset-add-input"
                                         />
                                         <button type="submit" className="btn-preset-add">
@@ -822,7 +823,7 @@ export default function Settings() {
                                             type="text"
                                             placeholder="Item name (e.g. Bracelet, Payal)..."
                                             value={newSilverInput}
-                                            onChange={(e) => setNewSilverInput(e.target.value)}
+                                            onChange={(e) => setNewSilverInput(sanitizeItemName(e.target.value))}
                                             className="preset-add-input"
                                         />
                                         <button type="submit" className="btn-preset-add">

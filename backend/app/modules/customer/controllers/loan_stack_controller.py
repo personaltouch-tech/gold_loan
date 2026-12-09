@@ -83,6 +83,8 @@ def override_item_calculations_with_loan_stack(
     found_parent_loan = False
 
     for loan in loans:
+        if getattr(loan, "is_active", True) is False:
+            continue
         if loan.status == "OPEN":
             principal = float(loan.principal_amount or 0)
             total_principal += principal
@@ -260,7 +262,8 @@ def add_child_loan(
     open_loans = db.query(models.LoanAccount).filter(
         models.LoanAccount.item_id == item_id,
         models.LoanAccount.item_type == item_type,
-        models.LoanAccount.status == "OPEN"
+        models.LoanAccount.status == "OPEN",
+        (models.LoanAccount.is_active == True) | (models.LoanAccount.is_active.is_(None))
     ).all()
 
     total_outstanding = sum(
@@ -371,10 +374,11 @@ def get_loan_stack(
     # Ensure parent loan is initialized
     ensure_parent_loan_initialized(db, item_id, item_type, item)
 
-    # 2. GET LOAN STACK
+    # 2. GET LOAN STACK (active loans only)
     loans = db.query(models.LoanAccount).filter(
         models.LoanAccount.item_id == item_id,
-        models.LoanAccount.item_type == item_type
+        models.LoanAccount.item_type == item_type,
+        (models.LoanAccount.is_active == True) | (models.LoanAccount.is_active.is_(None))
     ).order_by(
         models.LoanAccount.loan_type.desc(),
         models.LoanAccount.sequence_no.asc()
@@ -549,7 +553,8 @@ def make_loan_payment(
         models.LoanAccount.item_id == parent_loan.item_id,
         models.LoanAccount.item_type == parent_loan.item_type,
         models.LoanAccount.status == "OPEN",
-        models.LoanAccount.outstanding_principal > 0
+        models.LoanAccount.outstanding_principal > 0,
+        (models.LoanAccount.is_active == True) | (models.LoanAccount.is_active.is_(None))
     ).all()
 
     # 4. CALCULATE CURRENT INTEREST
@@ -743,6 +748,63 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     return {"message": "Loan account updated successfully"}
 
 
+def soft_delete_child_loan(db: Session, loan_id: int):
+    """Soft-delete a CHILD loan entry so it moves to History and can be recovered later."""
+    loan = db.query(models.LoanAccount).filter(models.LoanAccount.id == loan_id).first()
+    if not loan:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Loan account not found")
+    if loan.loan_type != "CHILD":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only child (kist) entries can be deleted here. To delete the whole pledge, delete the Gold/Silver item."
+        )
+    if getattr(loan, "is_active", True) is False:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Child loan is already deleted.")
+
+    loan.is_active = False
+    db.commit()
+    db.refresh(loan)
+    return {
+        "message": "Child loan soft-deleted successfully",
+        "loan_id": loan.id,
+        "item_id": loan.item_id,
+        "item_type": loan.item_type,
+    }
+
+
+def recover_child_loan(db: Session, loan_id: int):
+    """Recover a soft-deleted CHILD loan back into its original parent item's loan stack."""
+    loan = db.query(models.LoanAccount).filter(models.LoanAccount.id == loan_id).first()
+    if not loan:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Loan account not found")
+    if loan.loan_type != "CHILD":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only child loans can be recovered here.")
+
+    # Ensure parent item is active (or warn clearly if parent item itself is deleted)
+    if loan.item_type == "gold":
+        parent_item = db.query(models.GoldItem).filter(models.GoldItem.id == loan.item_id).first()
+    else:
+        parent_item = db.query(models.SilverItem).filter(models.SilverItem.id == loan.item_id).first()
+
+    if not parent_item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original collateral item not found")
+    if not parent_item.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Original Gold/Silver item is currently deleted. Recover the item first, then recover this child loan."
+        )
+
+    loan.is_active = True
+    db.commit()
+    db.refresh(loan)
+    return {
+        "message": "Child loan recovered successfully",
+        "loan_id": loan.id,
+        "item_id": loan.item_id,
+        "item_type": loan.item_type,
+    }
+
+
 def get_customer_history(db: Session, customer_id: int):
     """Return full loan account and payment history for a customer across all gold/silver items."""
     from collections import defaultdict
@@ -800,6 +862,7 @@ def get_customer_history(db: Session, customer_id: int):
                 "interest_rate": loan.interest_rate,
                 "start_date": str(loan.start_date),
                 "status": loan.status,
+                "is_active": getattr(loan, "is_active", True) is not False,
                 "payments": [
                     {
                         "id": p.id,

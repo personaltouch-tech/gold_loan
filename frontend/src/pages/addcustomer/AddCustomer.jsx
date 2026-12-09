@@ -30,9 +30,14 @@ import {
 } from "../../service/presetService";
 import "./AddCustomer.css";
 
+const getLocalTodayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     const [lockers, setLockers] = useState([]);
-    const { todayGoldRate, todaySilverRate } = useAuth();
+    const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
     const [goldPresets, setGoldPresets] = useState([]);
@@ -63,6 +68,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         purity_percentage: "84.0",
         security_percentage: "20.0",
         monthly_interest_rate: "3.0",
+        pledge_date: simulationDate || getLocalTodayStr(),
         months: "12",
         actual_loan_amount: "",
         locker: "",
@@ -161,6 +167,10 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         const tenureErr = validateTenure(currentForm.months);
         if (tenureErr) errs.months = tenureErr;
 
+        if (!currentForm.pledge_date) {
+            errs.pledge_date = "Pledge date is required.";
+        }
+
         const loanErr = validateLoanAmount(currentForm.actual_loan_amount);
         if (loanErr) errs.actual_loan_amount = loanErr;
 
@@ -202,6 +212,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     purity_percentage: purityPct,
                     security_percentage: securityPct,
                     monthly_interest_rate: interestRate,
+                    pledge_date: form.pledge_date || undefined,
                     months: monthsTenure,
                     actual_loan_amount: finalLoan,
                     locker: form.locker ? form.locker.trim() : "Locker A",
@@ -677,8 +688,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
                 </div>
 
-                {/* Locker & Actual Loan Given */}
-                <div className="form-grid-2">
+                {/* Locker, Pledge Date & Actual Loan Given */}
+                <div className="form-grid-3">
                     <div className="form-group">
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem" }}>
                             <label className="form-label" style={{ marginBottom: 0 }}>Actual Loan Given (₹)</label>
@@ -745,6 +756,26 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                     setForm({ ...form, locker: clean });
                                 }}
                             />
+                        )}
+                    </div>
+
+                    <div className="form-group">
+                        <label className="form-label">Pledge Date</label>
+                        <input
+                            type="date"
+                            required
+                            className={`form-input ${submitted && errors.pledge_date ? "form-input-error" : ""}`}
+                            value={form.pledge_date}
+                            onChange={e => {
+                                const val = e.target.value;
+                                setForm(prev => ({ ...prev, pledge_date: val }));
+                                if (submitted) {
+                                    setErrors(prev => ({ ...prev, pledge_date: val ? null : "Pledge date is required." }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.pledge_date && (
+                            <span className="form-error-text">⚠️ {errors.pledge_date}</span>
                         )}
                     </div>
                 </div>

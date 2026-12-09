@@ -48,6 +48,25 @@ export const deleteGoldItemApi = async (itemId, itemType = "gold") => {
     return response.data;
 };
 
+export const recoverGoldItemApi = async (itemId, itemType = "gold") => {
+    const url = itemType ? `/customers/items/${itemId}/recover?item_type=${itemType}` : `/customers/items/${itemId}/recover`;
+    const response = await API.post(url);
+    invalidateCustomerCache();
+    return response.data;
+};
+
+export const deleteChildLoanApi = async (loanId) => {
+    const response = await API.delete(`/customers/loans/${loanId}`);
+    invalidateCustomerCache();
+    return response.data;
+};
+
+export const recoverChildLoanApi = async (loanId) => {
+    const response = await API.post(`/customers/loans/${loanId}/recover`);
+    invalidateCustomerCache();
+    return response.data;
+};
+
 export const getLockersApi = async (forceRefresh = false) => {
     return dataCache.getOrFetch("lockers", async () => {
         const response = await API.get("/customers/get_locker");

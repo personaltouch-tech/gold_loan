@@ -12,17 +12,28 @@
 // ==========================================
 
 /**
+ * Capitalize the first character and every character immediately after a space.
+ * Preserves existing uppercase letters (e.g. "MG Road").
+ */
+export function capitalizeAfterSpace(value) {
+    if (!value) return "";
+    return value.replace(/(^|\s)([a-z])/g, (_, prefix, ch) => prefix + ch.toUpperCase());
+}
+
+/**
  * Filter Customer Name:
  * - Allows ONLY alphabetic characters (A-Z, a-z) and spaces.
  * - Blocks all digits, symbols (` ' " . ; , etc.), and special characters.
  * - Disallows multiple consecutive spaces.
+ * - Capitalizes the first character and every character after a space.
  */
 export function sanitizeCustomerName(value) {
     if (!value) return "";
-    return value
+    const cleaned = value
         .replace(/[^a-zA-Z\s]/g, "")
         .replace(/^\s+/, "")
         .replace(/\s{2,}/g, " ");
+    return capitalizeAfterSpace(cleaned);
 }
 
 /**
@@ -41,33 +52,45 @@ export function sanitizeMobile(value) {
  * - User requirement: "if the text box i use for gold itam so only string data"
  * - Allows ONLY alphabetic characters (A-Z, a-z) and spaces.
  * - Blocks numbers, quotes, punctuation, symbols (` ' " . ; etc.).
+ * - Capitalizes the first character and every character after a space.
  */
 export function sanitizeItemName(value) {
     if (!value) return "";
-    return value
+    const cleaned = value
         .replace(/[^a-zA-Z\s]/g, "")
         .replace(/^\s+/, "")
         .replace(/\s{2,}/g, " ");
+    return capitalizeAfterSpace(cleaned);
 }
 
 /**
  * Filter Address:
  * - Blocks dangerous and unwanted symbols (` ' " ; < > \).
  * - Allows letters, numbers, spaces, and standard address punctuation (,, ., -, /, #).
+ * - Capitalizes the first character and every character after a space.
  */
 export function sanitizeAddress(value) {
     if (!value) return "";
-    return value.replace(/[`'";<>\\]/g, "");
+    const cleaned = value
+        .replace(/[`'";<>\\]/g, "")
+        .replace(/^\s+/, "")
+        .replace(/\s{2,}/g, " ");
+    return capitalizeAfterSpace(cleaned);
 }
 
 /**
  * Filter Locker Name:
  * - Blocks dangerous symbols (` ' " ; < > \).
  * - Allows letters, numbers, spaces, and hyphens/underscores.
+ * - Capitalizes the first character and every character after a space.
  */
 export function sanitizeLockerName(value) {
     if (!value) return "";
-    return value.replace(/[`'";<>\\]/g, "");
+    const cleaned = value
+        .replace(/[`'";<>\\]/g, "")
+        .replace(/^\s+/, "")
+        .replace(/\s{2,}/g, " ");
+    return capitalizeAfterSpace(cleaned);
 }
 
 /**

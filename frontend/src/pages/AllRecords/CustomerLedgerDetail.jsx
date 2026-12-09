@@ -1,9 +1,14 @@
 import { useState, useEffect, useMemo } from "react";
-import { getCustomerHistoryApi } from "../../service/customerService";
+import {
+  getCustomerHistoryApi,
+  recoverGoldItemApi,
+  recoverChildLoanApi
+} from "../../service/customerService";
 import {
   ArrowLeft,
   Printer,
-  FileDown
+  FileDown,
+  RotateCcw
 } from "lucide-react";
 
 const formatINR = (val) => {
@@ -28,11 +33,14 @@ const formatDate = (dateStr) => {
   }
 };
 
-export default function CustomerLedgerDetail({ customer, onBack }) {
+export default function CustomerLedgerDetail({ customer, onBack, onRecoverSuccess }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [historyData, setHistoryData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [recoveringKey, setRecoveringKey] = useState(null);
+  const [recoverMessage, setRecoverMessage] = useState(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -68,17 +76,90 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
     return () => {
       isMounted = false;
     };
-  }, [customer?.id]);
+  }, [customer?.id, refreshTick]);
 
   const goldItems = useMemo(() => customer?.items || [], [customer?.items]);
   const silverItems = useMemo(() => customer?.silver_items || [], [customer?.silver_items]);
   const unsecuredItems = useMemo(() => customer?.unsecured_items || [], [customer?.unsecured_items]);
-  const allItems = useMemo(() => [...goldItems, ...silverItems, ...unsecuredItems], [goldItems, silverItems, unsecuredItems]);
+  const deletedChildLoans = useMemo(() => customer?.deleted_child_loans || [], [customer?.deleted_child_loans]);
+  const allItems = useMemo(
+    () => [...goldItems, ...silverItems, ...unsecuredItems, ...deletedChildLoans],
+    [goldItems, silverItems, unsecuredItems, deletedChildLoans]
+  );
+
+  const isDeletedRecord = (item) => item?.label === "deleted" || item?.is_active === false;
+
+  const handleRecoverRecord = async (record) => {
+    const isChild = record.item_type === "child_loan";
+    const key = isChild ? `child-${record.loan_id}` : `${record.item_type || "gold"}-${record.id}`;
+    setRecoveringKey(key);
+    setRecoverMessage(null);
+    try {
+      if (isChild) {
+        await recoverChildLoanApi(record.loan_id);
+      } else {
+        await recoverGoldItemApi(record.id, record.item_type || "gold");
+      }
+      setRecoverMessage({
+        type: "success",
+        text: `${record.item_name || "Record"} recovered to its original place.`
+      });
+      setRefreshTick((t) => t + 1);
+      if (onRecoverSuccess) {
+        await onRecoverSuccess(customer.id);
+      }
+    } catch (err) {
+      const detail = err?.response?.data?.detail || err?.message || "Failed to recover record.";
+      setRecoverMessage({ type: "error", text: detail });
+    } finally {
+      setRecoveringKey(null);
+    }
+  };
+
+  const renderStatusBadge = (item) => {
+    if (isDeletedRecord(item)) {
+      return <span className="exact-category-badge badge-deleted">Deleted</span>;
+    }
+    const calc = item.calculations || {};
+    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+    return (
+      <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
+        {isClosed ? "Settled" : "Active"}
+      </span>
+    );
+  };
+
+  const renderRecoverCell = (item) => {
+    if (!isDeletedRecord(item) || item.item_type === "unsecured") {
+      return <span className="text-muted">—</span>;
+    }
+    const isChild = item.item_type === "child_loan";
+    const key = isChild ? `child-${item.loan_id}` : `${item.item_type || "gold"}-${item.id}`;
+    const isBusy = recoveringKey === key;
+    const parentDeleted = isChild && item.parent_item_is_active === false;
+
+    return (
+      <button
+        type="button"
+        className="btn-recover-inline"
+        disabled={isBusy}
+        onClick={() => handleRecoverRecord(item)}
+        title={
+          parentDeleted
+            ? "Recover parent item first before recovering this child loan"
+            : "Recover back to original place"
+        }
+      >
+        <RotateCcw size={13} />
+        {isBusy ? "Recovering..." : "Recover"}
+      </button>
+    );
+  };
 
   const customerCategories = useMemo(() => {
     const cats = new Set();
     allItems.forEach((i) => {
-      if (i.label === "deleted" || !i.is_active) cats.add("Deleted");
+      if (i.label === "deleted" || i.is_active === false) cats.add("Deleted");
       else if (i.label === "old customer" || i.is_privet) cats.add("Old / Private");
       else cats.add("Public");
     });
@@ -340,11 +421,35 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
               Unsecured Loans ({unsecuredItems.length})
             </button>
           )}
+          {deletedChildLoans.length > 0 && (
+            <button
+              type="button"
+              className={`page-pill-number ${activeTab === "deleted_children" ? "active" : ""}`}
+              style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
+              onClick={() => setActiveTab("deleted_children")}
+            >
+              Deleted Child Loans ({deletedChildLoans.length})
+            </button>
+          )}
         </div>
       </nav>
 
       {/* Tab Content Display */}
       <div className="main-table-wrapper-card" style={{ padding: "20px" }}>
+        {recoverMessage && (
+          <div
+            className={`recover-feedback-banner no-print ${recoverMessage.type === "error" ? "is-error" : "is-success"}`}
+          >
+            <span>{recoverMessage.text}</span>
+            <button
+              type="button"
+              className="recover-feedback-close"
+              onClick={() => setRecoverMessage(null)}
+            >
+              ×
+            </button>
+          </div>
+        )}
         {loading && (
           <div className="table-loading-spinner-box">
             <div className="financial-spinner" />
@@ -376,33 +481,31 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
                     <th className="text-right">Recoverable</th>
                     <th>Locker</th>
                     <th>Status</th>
+                    <th className="text-right no-print">Recover</th>
                   </tr>
                 </thead>
                 <tbody>
                   {allItems.map((item, idx) => {
+                    const isChild = item.item_type === "child_loan";
                     const isGold = (item.item_type || "gold") === "gold";
                     const calc = item.calculations || {};
-                    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
-                    const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
+                    const netW = isChild ? 0 : (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
 
                     return (
                       <tr key={`ov-${idx}`}>
                         <td>
-                          <span className={`exact-category-badge ${isGold ? "badge-private" : "badge-settled"}`}>
-                            {isGold ? "Gold" : "Silver"}
+                          <span className={`exact-category-badge ${isChild ? "badge-deleted" : isGold ? "badge-private" : "badge-settled"}`}>
+                            {isChild ? "Child Loan" : item.item_type === "unsecured" ? "Unsecured" : isGold ? "Gold" : "Silver"}
                           </span>
                         </td>
                         <td className="font-medium">{item.item_name}</td>
                         <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
-                        <td className="text-right font-mono">{netW.toFixed(3)}g</td>
+                        <td className="text-right font-mono">{isChild || item.item_type === "unsecured" ? "—" : `${netW.toFixed(3)}g`}</td>
                         <td className="text-right font-mono font-medium">{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}</td>
                         <td className="text-right font-mono font-semibold">{formatINR(calc.recoverable_amount ?? 0)}</td>
                         <td>{item.locker || "Locker A"}</td>
-                        <td>
-                          <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
-                            {isClosed ? "Settled" : "Active"}
-                          </span>
-                        </td>
+                        <td>{renderStatusBadge(item)}</td>
+                        <td className="text-right no-print">{renderRecoverCell(item)}</td>
                       </tr>
                     );
                   })}
@@ -431,13 +534,13 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
                     <th className="text-right">Recoverable</th>
                     <th>Locker</th>
                     <th>Status</th>
+                    <th className="text-right no-print">Recover</th>
                   </tr>
                 </thead>
                 <tbody>
                   {goldItems.map((item, idx) => {
                     const calc = item.calculations || {};
                     const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
-                    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
 
                     return (
                       <tr key={`g-${idx}`}>
@@ -450,11 +553,8 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
                         <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
                         <td className="text-right font-mono font-bold">{formatINR(calc.recoverable_amount ?? 0)}</td>
                         <td>{item.locker || "Locker A"}</td>
-                        <td>
-                          <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
-                            {isClosed ? "Settled" : "Active"}
-                          </span>
-                        </td>
+                        <td>{renderStatusBadge(item)}</td>
+                        <td className="text-right no-print">{renderRecoverCell(item)}</td>
                       </tr>
                     );
                   })}
@@ -482,13 +582,13 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
                     <th className="text-right">Recoverable</th>
                     <th>Locker</th>
                     <th>Status</th>
+                    <th className="text-right no-print">Recover</th>
                   </tr>
                 </thead>
                 <tbody>
                   {silverItems.map((item, idx) => {
                     const calc = item.calculations || {};
                     const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
-                    const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
 
                     return (
                       <tr key={`s-${idx}`}>
@@ -500,11 +600,8 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
                         <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
                         <td className="text-right font-mono font-bold">{formatINR(calc.recoverable_amount ?? 0)}</td>
                         <td>{item.locker || "Locker A"}</td>
-                        <td>
-                          <span className={`exact-category-badge ${isClosed ? "badge-settled" : "badge-active"}`}>
-                            {isClosed ? "Settled" : "Active"}
-                          </span>
-                        </td>
+                        <td>{renderStatusBadge(item)}</td>
+                        <td className="text-right no-print">{renderRecoverCell(item)}</td>
                       </tr>
                     );
                   })}
@@ -570,6 +667,54 @@ export default function CustomerLedgerDetail({ customer, onBack }) {
                       </tr>
                     );
                   })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* TAB: DELETED CHILD LOANS */}
+        {!loading && activeTab === "deleted_children" && (
+          <div>
+            <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "14px" }}>Deleted Child Loan Entries</h3>
+            {deletedChildLoans.length === 0 ? (
+              <p style={{ color: "#64748b", fontSize: "13px" }}>No deleted child loan entries for this customer.</p>
+            ) : (
+              <table className="exact-data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Child Entry</th>
+                    <th>Parent Item</th>
+                    <th>Metal</th>
+                    <th>Entry Date</th>
+                    <th className="text-right">Principal</th>
+                    <th>Locker</th>
+                    <th>Status</th>
+                    <th className="text-right no-print">Recover</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {deletedChildLoans.map((child, idx) => (
+                    <tr key={`dc-${child.loan_id || idx}`}>
+                      <td className="text-muted font-mono">{idx + 1}</td>
+                      <td className="font-medium">{child.item_name}</td>
+                      <td>
+                        {child.parent_item_name}
+                        {child.parent_item_is_active === false && (
+                          <span className="exact-category-badge badge-deleted" style={{ marginLeft: "6px" }}>
+                            Parent Deleted
+                          </span>
+                        )}
+                      </td>
+                      <td>{(child.parent_item_type || "gold").toUpperCase()}</td>
+                      <td className="font-mono text-slate-500">{formatDate(child.pledge_date)}</td>
+                      <td className="text-right font-mono font-medium">{formatINR(child.actual_loan_amount ?? 0)}</td>
+                      <td>{child.locker || "Locker A"}</td>
+                      <td>{renderStatusBadge(child)}</td>
+                      <td className="text-right no-print">{renderRecoverCell(child)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             )}

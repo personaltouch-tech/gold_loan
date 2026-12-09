@@ -12,7 +12,7 @@ from .schema import (
     SecuritySettingUpdate,
     SecurityVerifyRequest
 )
-from utils.password_hased import hash_password, verify_password
+from app.utils.password_hased import hash_password, verify_password
 
 
 ALLOWED_ACTIONS = {

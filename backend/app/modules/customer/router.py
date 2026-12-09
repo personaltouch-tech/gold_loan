@@ -73,6 +73,21 @@ def delete_gold_item(item_id: int, item_type: Optional[str] = None, db: Session 
     return controller.delete_single_item(db=db, item_id=item_id, item_type=item_type)
 
 
+@router.post("/items/{item_id}/recover", status_code=status.HTTP_200_OK)
+def recover_gold_item(item_id: int, item_type: Optional[str] = None, db: Session = Depends(get_db)):
+    return controller.recover_single_item(db=db, item_id=item_id, item_type=item_type)
+
+
+@router.delete("/loans/{loan_id}", status_code=status.HTTP_200_OK)
+def soft_delete_child_loan_route(loan_id: int, db: Session = Depends(get_db)):
+    return controller.soft_delete_child_loan(db=db, loan_id=loan_id)
+
+
+@router.post("/loans/{loan_id}/recover", status_code=status.HTTP_200_OK)
+def recover_child_loan_route(loan_id: int, db: Session = Depends(get_db)):
+    return controller.recover_child_loan(db=db, loan_id=loan_id)
+
+
 @router.post("/create_locker", status_code=status.HTTP_201_CREATED)
 def create_locker(payload: schema.createLocker, db: Session = Depends(get_db)):
     return controller.create_locker(db=db, payload=payload)

@@ -82,8 +82,13 @@ def update_customer_item(db: Session, item_id: int, payload: schema.ItemCreate):
 
 
 def delete_single_item(db: Session, item_id: int, item_type: Optional[str] = None):
-    """Soft delete an item and close its associated loan stack accounts"""
+    """Soft delete an item so it moves to History and can be recovered"""
     return customer_item_controller.delete_single_item(db=db, item_id=item_id, item_type=item_type)
+
+
+def recover_single_item(db: Session, item_id: int, item_type: Optional[str] = None):
+    """Recover a soft-deleted gold/silver item back to its original place"""
+    return customer_item_controller.recover_single_item(db=db, item_id=item_id, item_type=item_type)
 
 
 def hard_delete_customer(db: Session, customer_id: int):
@@ -155,6 +160,16 @@ def make_loan_payment(db: Session, loan_id: int, amount: float, payment_date: da
 def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     """Update individual loan account terms and sync to parent item if applicable"""
     return loan_stack_controller.update_loan_account(db=db, loan_id=loan_id, payload=payload)
+
+
+def soft_delete_child_loan(db: Session, loan_id: int):
+    """Soft-delete a child loan entry"""
+    return loan_stack_controller.soft_delete_child_loan(db=db, loan_id=loan_id)
+
+
+def recover_child_loan(db: Session, loan_id: int):
+    """Recover a soft-deleted child loan entry"""
+    return loan_stack_controller.recover_child_loan(db=db, loan_id=loan_id)
 
 
 def get_customer_history(db: Session, customer_id: int):

@@ -19,8 +19,13 @@ import {
 } from "../../utils/validation";
 import "../addcustomer/AddCustomer.css";
 
+const getLocalTodayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 export default function AddItemModal({ customerId, onClose, onSuccess, isSecureFolder = false }) {
-    const { todayGoldRate, todaySilverRate } = useAuth();
+    const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
     const [lockers, setLockers] = useState([]);
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
@@ -47,6 +52,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
         purity_percentage: "75.0",
         security_percentage: "20.0",
         monthly_interest_rate: "2.0",
+        pledge_date: simulationDate || getLocalTodayStr(),
         months: "12",
         actual_loan_amount: "",
         locker: "Locker B",
@@ -133,6 +139,10 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
         const tenureErr = validateTenure(currentItem.months);
         if (tenureErr) errs.months = tenureErr;
 
+        if (!currentItem.pledge_date) {
+            errs.pledge_date = "Pledge date is required.";
+        }
+
         const loanErr = validateLoanAmount(currentItem.actual_loan_amount);
         if (loanErr) errs.actual_loan_amount = loanErr;
 
@@ -170,6 +180,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 purity_percentage: purityPct,
                 security_percentage: securityPct,
                 monthly_interest_rate: interestRate,
+                pledge_date: item.pledge_date || undefined,
                 months: monthsTenure,
                 actual_loan_amount: finalLoan,
                 locker: item.locker ? item.locker.trim() : "Locker B",
@@ -431,7 +442,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                     </div>
                 </div>
 
-                <div className="form-grid-3">
+                <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Security Margin (%)</label>
                         <input
@@ -496,6 +507,25 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         />
                         {submitted && errors.months && (
                             <span className="form-error-text">⚠️ {errors.months}</span>
+                        )}
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Pledge Date</label>
+                        <input
+                            type="date"
+                            required
+                            className={`form-input ${submitted && errors.pledge_date ? "form-input-error" : ""}`}
+                            value={item.pledge_date}
+                            onChange={e => {
+                                const val = e.target.value;
+                                setItem(prev => ({ ...prev, pledge_date: val }));
+                                if (submitted) {
+                                    setErrors(prev => ({ ...prev, pledge_date: val ? null : "Pledge date is required." }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.pledge_date && (
+                            <span className="form-error-text">⚠️ {errors.pledge_date}</span>
                         )}
                     </div>
                 </div>

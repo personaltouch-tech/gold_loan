@@ -68,7 +68,7 @@ export default function Login() {
       const res = await loginApi(payload);
 
       login(res);
-      getSecuritySettingsApi().catch(() => {});
+      getSecuritySettingsApi().catch(() => { });
 
       setTheme("light");
       localStorage.setItem("app_theme", "light");
@@ -219,7 +219,7 @@ export default function Login() {
                     <svg viewBox="0 0 24 24">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z" />
                     </svg>
-                    {t("login.confirmPassword")}
+                    {t("Enter Gold Rate")}
                   </h3>
                 </div>
                 <div className="gold-rate-input-group">
@@ -243,7 +243,7 @@ export default function Login() {
                     <svg viewBox="0 0 24 24">
                       <path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z" />
                     </svg>
-                    {t("login.enterOtp")}
+                    {t("Enter Silver Rate")}
                   </h3>
                 </div>
                 <div className="gold-rate-input-group">

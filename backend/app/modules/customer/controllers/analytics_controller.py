@@ -139,14 +139,20 @@ def fetch_analytics_history(
         else 233000.0
     )
 
-    # 1. Fetch ALL non-privet gold and silver items with customer eagerly loaded (in 2 bulk queries)
+    # 1. Fetch ALL non-privet active gold and silver items with customer eagerly loaded (in 2 bulk queries)
     gold_items = db.query(models.GoldItem).options(
         joinedload(models.GoldItem.customer)
-    ).filter(models.GoldItem.is_privet == False).all()
+    ).filter(
+        models.GoldItem.is_privet == False,
+        models.GoldItem.is_active == True
+    ).all()
     
     silver_items = db.query(models.SilverItem).options(
         joinedload(models.SilverItem.customer)
-    ).filter(models.SilverItem.is_privet == False).all()
+    ).filter(
+        models.SilverItem.is_privet == False,
+        models.SilverItem.is_active == True
+    ).all()
 
     # 2. Bulk fetch all loan accounts in chunks
     all_gold_ids = [g.id for g in gold_items]
@@ -164,6 +170,8 @@ def fetch_analytics_history(
                 models.LoanAccount.item_id.in_(chunk)
             ).all()
             for loan in chunk_loans:
+                if getattr(loan, "is_active", True) is False:
+                    continue
                 loans_by_item[(loan.item_id, "gold")].append(loan)
                 all_loan_ids.append(loan.id)
 
@@ -175,6 +183,8 @@ def fetch_analytics_history(
                 models.LoanAccount.item_id.in_(chunk)
             ).all()
             for loan in chunk_loans:
+                if getattr(loan, "is_active", True) is False:
+                    continue
                 loans_by_item[(loan.item_id, "silver")].append(loan)
                 all_loan_ids.append(loan.id)
 

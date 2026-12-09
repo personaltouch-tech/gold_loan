@@ -132,8 +132,9 @@ def _build_inventory_item(item, item_type: str, loans: list, locker_name: str):
     purity = float(item.purity_percentage or 0.0)
     pure = round(net * (purity / 100.0), 3)
 
-    if loans:
-        open_loans = [ln for ln in loans if ln.status == "OPEN"]
+    active_loans = [ln for ln in (loans or []) if getattr(ln, "is_active", True) is not False]
+    if active_loans:
+        open_loans = [ln for ln in active_loans if ln.status == "OPEN"]
         outstanding = round(sum(float(ln.outstanding_principal or 0.0) for ln in open_loans), 2)
         loan_status = "OPEN" if (open_loans and outstanding > 0) else "CLOSED"
     else:

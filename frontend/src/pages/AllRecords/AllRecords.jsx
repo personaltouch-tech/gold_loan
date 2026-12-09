@@ -2,7 +2,11 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { getAllRecordsPaginatedApi } from "../../service/customerService";
+import {
+  getAllRecordsPaginatedApi,
+  recoverGoldItemApi,
+  recoverChildLoanApi
+} from "../../service/customerService";
 import { dataCache } from "../../service/dataCache";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -104,6 +108,17 @@ export default function AllRecords() {
   // Detail & Modal state
   const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState(null);
   const [historyCustomerModal, setHistoryCustomerModal] = useState(null);
+  const [recoverModalCustomer, setRecoverModalCustomer] = useState(null);
+  const [recoveringKey, setRecoveringKey] = useState(null);
+  const [recoverFeedback, setRecoverFeedback] = useState(null);
+
+  const getDeletedRecordsForCustomer = useCallback((cust) => {
+    if (!cust) return [];
+    const deletedGold = (cust.items || []).filter((i) => i.is_active === false || i.label === "deleted");
+    const deletedSilver = (cust.silver_items || []).filter((i) => i.is_active === false || i.label === "deleted");
+    const deletedChildren = cust.deleted_child_loans || [];
+    return [...deletedGold, ...deletedSilver, ...deletedChildren];
+  }, []);
 
   // Portal 3-Dot Dropdown state
   const [dropdownState, setDropdownState] = useState(null);
@@ -224,6 +239,7 @@ export default function AllRecords() {
 
         if (res?.summary) setSummary(res.summary);
         if (res?.pagination) setPagination(res.pagination);
+        return res;
       } catch (err) {
         if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
           return;
@@ -285,6 +301,64 @@ export default function AllRecords() {
     unsecuredRecords: summary.unsecured_records || 0,
     archivedRecords: summary.archived_records || 0
   }), [summary]);
+
+  const handleRecoverSuccess = useCallback(
+    async (customerId, feedbackText = null) => {
+      if (feedbackText) {
+        setRecoverFeedback({ type: "success", text: feedbackText });
+      }
+      const res = await fetchRecordsPage({
+        pageToLoad: currentPage,
+        append: false,
+        forceRefresh: true
+      });
+      const updatedCust = (res?.customers || []).find((c) => String(c.id) === String(customerId));
+      if (selectedCustomerForDetail && String(selectedCustomerForDetail.id) === String(customerId)) {
+        if (updatedCust) {
+          setSelectedCustomerForDetail(updatedCust);
+        } else {
+          setSelectedCustomerForDetail(null);
+        }
+      }
+      if (recoverModalCustomer && String(recoverModalCustomer.id) === String(customerId)) {
+        if (updatedCust && getDeletedRecordsForCustomer(updatedCust).length > 0) {
+          setRecoverModalCustomer(updatedCust);
+        } else {
+          setRecoverModalCustomer(null);
+        }
+      }
+    },
+    [
+      fetchRecordsPage,
+      currentPage,
+      selectedCustomerForDetail,
+      recoverModalCustomer,
+      getDeletedRecordsForCustomer
+    ]
+  );
+
+  const handleModalRecoverRecord = async (custId, record) => {
+    const isChild = record.item_type === "child_loan";
+    const key = isChild ? `child-${record.loan_id}` : `${record.item_type || "gold"}-${record.id}`;
+    setRecoveringKey(key);
+    setRecoverFeedback(null);
+    try {
+      if (isChild) {
+        await recoverChildLoanApi(record.loan_id);
+      } else {
+        await recoverGoldItemApi(record.id, record.item_type || "gold");
+      }
+      await handleRecoverSuccess(
+        custId,
+        `${record.item_name || "Record"} recovered back to its original place.`
+      );
+    } catch (err) {
+      const detail = err?.response?.data?.detail || err?.message || "Failed to recover record.";
+      setRecoverFeedback({ type: "error", text: detail });
+    } finally {
+      setRecoveringKey(null);
+    }
+  };
 
   // Apply filters action
   const handleApplyFilters = () => {
@@ -369,11 +443,13 @@ export default function AllRecords() {
         (res?.customers || []).forEach((cust) => {
           (cust.displayItems || []).forEach((item) => {
             const typeStr =
-              item.item_type === "unsecured"
-                ? "Unsecured"
-                : item.item_type === "silver"
-                  ? "Silver"
-                  : "Gold";
+              item.item_type === "child_loan"
+                ? "Child Loan"
+                : item.item_type === "unsecured"
+                  ? "Unsecured"
+                  : item.item_type === "silver"
+                    ? "Silver"
+                    : "Gold";
             const calc = item.calculations || {};
             const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
 
@@ -552,6 +628,7 @@ export default function AllRecords() {
           <CustomerLedgerDetail
             customer={selectedCustomerForDetail}
             onBack={() => setSelectedCustomerForDetail(null)}
+            onRecoverSuccess={(custId) => handleRecoverSuccess(custId)}
           />
         </main>
         <Footer />
@@ -809,6 +886,21 @@ export default function AllRecords() {
         </div>
 
         {/* Main Customer History Data Table Card */}
+        {recoverFeedback && (
+          <div
+            className={`recover-feedback-banner no-print ${recoverFeedback.type === "error" ? "is-error" : "is-success"}`}
+          >
+            <span>{recoverFeedback.text}</span>
+            <button
+              type="button"
+              className="recover-feedback-close"
+              onClick={() => setRecoverFeedback(null)}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         <section className="main-table-wrapper-card">
           {loading && (
             <div className="table-loading-spinner-box">
@@ -940,6 +1032,21 @@ export default function AllRecords() {
 
                           <td className="text-right no-print">
                             <div className="exact-action-group">
+                              {getDeletedRecordsForCustomer(cust).length > 0 && (
+                                <button
+                                  type="button"
+                                  className="btn-recover-row"
+                                  onClick={() => {
+                                    setRecoverFeedback(null);
+                                    setRecoverModalCustomer(cust);
+                                  }}
+                                  title="Recover soft-deleted items or child loans"
+                                >
+                                  <RotateCcw size={13} />
+                                  <span>Recover ({getDeletedRecordsForCustomer(cust).length})</span>
+                                </button>
+                              )}
+
                               <button
                                 type="button"
                                 className="btn-view-ledger-solid"
@@ -1045,6 +1152,22 @@ export default function AllRecords() {
               <span>View Customer Ledger</span>
             </button>
 
+            {getDeletedRecordsForCustomer(dropdownState.customer).length > 0 && (
+              <button
+                type="button"
+                className="dropdown-portal-item"
+                onClick={() => {
+                  const cust = dropdownState.customer;
+                  setDropdownState(null);
+                  setRecoverFeedback(null);
+                  setRecoverModalCustomer(cust);
+                }}
+              >
+                <RotateCcw size={14} className="dropdown-portal-icon" />
+                <span>Recover Deleted Records ({getDeletedRecordsForCustomer(dropdownState.customer).length})</span>
+              </button>
+            )}
+
             <button
               type="button"
               className="dropdown-portal-item"
@@ -1089,6 +1212,91 @@ export default function AllRecords() {
               <FileSpreadsheet size={14} className="dropdown-portal-icon" />
               <span>Export Customer (CSV)</span>
             </button>
+          </div>,
+          document.body
+        )}
+
+      {/* Recover Deleted Records Modal */}
+      {recoverModalCustomer &&
+        createPortal(
+          <div
+            className="recover-modal-overlay no-print"
+            onClick={() => setRecoverModalCustomer(null)}
+          >
+            <div
+              className="recover-modal-card"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="recover-modal-header">
+                <div>
+                  <h3 className="recover-modal-title">Recover Soft-Deleted Records</h3>
+                  <p className="recover-modal-subtitle">
+                    {recoverModalCustomer.name} (ID: #{recoverModalCustomer.id}) &bull; Restores back to original locker &amp; ledger
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="recover-modal-close"
+                  onClick={() => setRecoverModalCustomer(null)}
+                  aria-label="Close modal"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {recoverFeedback && (
+                <div
+                  className={`recover-feedback-banner ${recoverFeedback.type === "error" ? "is-error" : "is-success"}`}
+                >
+                  <span>{recoverFeedback.text}</span>
+                </div>
+              )}
+
+              <div className="recover-modal-list">
+                {getDeletedRecordsForCustomer(recoverModalCustomer).map((rec, idx) => {
+                  const isChild = rec.item_type === "child_loan";
+                  const key = isChild ? `child-${rec.loan_id}` : `${rec.item_type || "gold"}-${rec.id}`;
+                  const isBusy = recoveringKey === key;
+                  const parentDeleted = isChild && rec.parent_item_is_active === false;
+                  const amt = rec.calculations?.loan_amount ?? rec.actual_loan_amount ?? 0;
+
+                  return (
+                    <div key={`rec-${key}-${idx}`} className="recover-modal-row">
+                      <div className="recover-modal-row-info">
+                        <div className="recover-modal-row-top">
+                          <span className={`exact-category-badge ${isChild ? "badge-deleted" : rec.item_type === "silver" ? "badge-settled" : "badge-private"}`}>
+                            {isChild ? "Child Loan" : rec.item_type === "silver" ? "Silver" : "Gold"}
+                          </span>
+                          <strong className="recover-modal-row-name">{rec.item_name}</strong>
+                          {rec.is_privet && (
+                            <span className="exact-category-badge badge-private">Old / Private</span>
+                          )}
+                        </div>
+                        <div className="recover-modal-row-meta">
+                          <span>Date: {formatDate(rec.pledge_date)}</span>
+                          <span>&bull; Amount: {formatINR(amt)}</span>
+                          <span>&bull; Locker: {rec.locker || "Locker A"}</span>
+                          {parentDeleted && (
+                            <span className="recover-parent-warn">
+                              &bull; Recover parent item ({rec.parent_item_name}) first
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-recover-inline"
+                        disabled={isBusy}
+                        onClick={() => handleModalRecoverRecord(recoverModalCustomer.id, rec)}
+                      >
+                        <RotateCcw size={13} />
+                        {isBusy ? "Recovering..." : "Recover"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>,
           document.body
         )}

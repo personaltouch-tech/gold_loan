@@ -19,8 +19,13 @@ import {
 } from "../../utils/validation";
 import "../addcustomer/AddCustomer.css";
 
+const getLocalTodayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder = false }) {
-    const { todayGoldRate, todaySilverRate } = useAuth();
+    const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
     const [lockers, setLockers] = useState([]);
 
     const isSilver = item.item_type === "silver";
@@ -48,6 +53,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
         purity_percentage: item.purity_percentage !== undefined ? item.purity_percentage.toString() : "75.0",
         security_percentage: item.security_percentage !== undefined ? item.security_percentage.toString() : "20.0",
         monthly_interest_rate: item.monthly_interest_rate !== undefined ? item.monthly_interest_rate.toString() : "2.0",
+        pledge_date: item.pledge_date ? String(item.pledge_date).split("T")[0] : (simulationDate || getLocalTodayStr()),
         months: item.months !== undefined ? item.months.toString() : "12",
         actual_loan_amount: item.actual_loan_amount !== undefined ? item.actual_loan_amount.toString() : "",
         locker: item.locker || "Locker A",
@@ -134,6 +140,10 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
         const tenureErr = validateTenure(currentForm.months);
         if (tenureErr) errs.months = tenureErr;
 
+        if (!currentForm.pledge_date) {
+            errs.pledge_date = "Pledge date is required.";
+        }
+
         const loanErr = validateLoanAmount(currentForm.actual_loan_amount);
         if (loanErr) errs.actual_loan_amount = loanErr;
 
@@ -173,6 +183,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                 purity_percentage: purityPct,
                 security_percentage: securityPct,
                 monthly_interest_rate: interestRate,
+                pledge_date: form.pledge_date || undefined,
                 months: monthsTenure,
                 actual_loan_amount: finalLoan,
                 locker: form.locker ? form.locker.trim() : "Locker A",
@@ -407,7 +418,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                     </div>
                 </div>
 
-                <div className="form-grid-3">
+                <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Security Margin (%)</label>
                         <input
@@ -472,6 +483,25 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                         />
                         {submitted && errors.months && (
                             <span className="form-error-text">⚠️ {errors.months}</span>
+                        )}
+                    </div>
+                    <div className="form-group">
+                        <label className="form-label">Pledge Date</label>
+                        <input
+                            type="date"
+                            required
+                            className={`form-input ${submitted && errors.pledge_date ? "form-input-error" : ""}`}
+                            value={form.pledge_date}
+                            onChange={e => {
+                                const val = e.target.value;
+                                setForm(prev => ({ ...prev, pledge_date: val }));
+                                if (submitted) {
+                                    setErrors(prev => ({ ...prev, pledge_date: val ? null : "Pledge date is required." }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.pledge_date && (
+                            <span className="form-error-text">⚠️ {errors.pledge_date}</span>
                         )}
                     </div>
                 </div>

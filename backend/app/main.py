@@ -36,10 +36,17 @@ def auto_sync_columns():
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_silver_items_privet_active ON silver_items (is_privet, is_active);'))
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_silver_items_locker_id ON silver_items (locker_id);'))
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_loan_accounts_lookup ON loan_accounts (item_id, item_type, status);'))
+                conn.execute(text('CREATE INDEX IF NOT EXISTS ix_loan_accounts_active ON loan_accounts (is_active);'))
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_loan_payments_loan_id ON loan_payments (loan_id);'))
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_loan_allocations_loan_id ON loan_payment_allocations (loan_id);'))
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_unsecured_loans_cust_active ON unsecured_loans (customer_id, is_active);'))
                 conn.execute(text('CREATE INDEX IF NOT EXISTS ix_nested_kisht_loan_active ON nested_kisht (loan_id, is_active);'))
+            except Exception:
+                pass
+
+            # Backfill loan_accounts.is_active for existing rows added via ALTER TABLE
+            try:
+                conn.execute(text("UPDATE loan_accounts SET is_active = TRUE WHERE is_active IS NULL"))
             except Exception:
                 pass
 

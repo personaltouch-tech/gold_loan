@@ -74,7 +74,7 @@ export default function SettingsAccessPopup({
                 </div>
 
                 <h3 className="security-popup-title">
-                    Settings Verification
+                    Enter Gold Rate
                 </h3>
 
                 <p className="security-popup-message">
