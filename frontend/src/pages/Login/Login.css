@@ -32,7 +32,7 @@
   display: flex;
   min-height: 100vh;
   width: 100vw;
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: #ffffff;
   position: relative;
   overflow-x: hidden;
@@ -108,7 +108,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 16px rgba(212, 175, 55, 0.35);
-  font-family: 'Cinzel', serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-weight: 700;
   color: #fef08a;
   font-size: 1.5rem;
@@ -123,7 +123,7 @@
 }
 
 .branding-logo-text {
-  font-family: 'Cinzel', serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 1.55rem;
   font-weight: 700;
   letter-spacing: 3px;
@@ -151,7 +151,7 @@
 
 
 .branding-hero-title {
-  font-family: 'Cinzel', serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 2.9rem;
   line-height: 1.22;
   margin-bottom: 1rem;
@@ -176,7 +176,7 @@
 }
 
 .branding-hero-subtitle {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 0.96rem;
   line-height: 1.65;
   color: #e2e8f0;
@@ -297,7 +297,7 @@
 }
 
 .login-title-prefix {
-  font-family: 'Cinzel', serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 0.82rem;
   color: #fef08a;
   letter-spacing: 3.5px;
@@ -307,7 +307,7 @@
 }
 
 .login-title {
-  font-family: 'Cinzel', serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 1.85rem;
   font-weight: 700;
   color: #ffffff;
@@ -395,7 +395,7 @@
   color: #ffffff;
   outline: none;
   box-sizing: border-box;
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-weight: 500;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -573,7 +573,7 @@
   margin-top: 0.35rem;
   position: relative;
   overflow: hidden;
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 .submit-arrow-icon {

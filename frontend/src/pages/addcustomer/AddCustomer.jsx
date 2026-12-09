@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { createCustomerApi, getLockersApi } from "../../service/customerService";
 import SplitNumber from "../../components/Common/SplitNumber";
+import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 import {
     sanitizeCustomerName,
     sanitizeMobile,
@@ -240,7 +241,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     return (
         <div className="add-customer-container">
             <h2 className="form-title">Add Customer & Loan</h2>
-            <form onSubmit={handleSubmit} noValidate>
+            <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} noValidate>
 
                 {/* Customer Basic Details */}
                 <div className="form-grid-2">

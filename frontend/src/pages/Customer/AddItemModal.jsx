@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { addItemToCustomerApi, getLockersApi } from "../../service/customerService";
 import { getGoldItemPresets, getSilverItemPresets, getPurityPresets, getPurityLabel } from "../../service/presetService";
 import SplitNumber from "../../components/Common/SplitNumber";
+import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 import {
     sanitizeItemName,
     sanitizeDecimal,
@@ -205,7 +206,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
     return (
         <div className="add-customer-container" style={{ padding: "1.5rem", maxHeight: "85vh", overflowY: "auto" }}>
             <h3 className="form-title">Add Additional Item</h3>
-            <form onSubmit={handleSubmit} noValidate>
+            <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} noValidate>
 
                 {/* Asset Type Selector */}
                 <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>

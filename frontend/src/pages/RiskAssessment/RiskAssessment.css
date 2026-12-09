@@ -782,3 +782,373 @@
   background: #fef3c7;
   color: #854d0e;
 }
+
+/* =========================================================
+   Floating Sticky View Button & Detail Modal
+   ========================================================= */
+.risk-sticky-action-col {
+  position: sticky;
+  right: 0;
+  z-index: 4;
+  background: var(--risk-bg-card);
+  box-shadow: -8px 0 14px rgba(0, 0, 0, 0.25);
+}
+
+.risk-data-table thead .risk-sticky-action-col {
+  background: var(--risk-bg-header);
+  z-index: 6;
+}
+
+.risk-data-table tbody tr:hover .risk-sticky-action-col {
+  background: var(--risk-bg-card);
+}
+
+[data-theme="light"] .risk-sticky-action-col {
+  background: #ffffff;
+  box-shadow: -8px 0 14px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .risk-data-table thead .risk-sticky-action-col {
+  background: #f8fafc;
+}
+
+.risk-floating-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--risk-gold-light);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.risk-floating-view-btn:hover {
+  background: rgba(212, 175, 55, 0.28);
+  border-color: #eab308;
+  transform: translateY(-1px);
+}
+
+[data-theme="light"] .risk-floating-view-btn {
+  background: #fef3c7;
+  color: #854d0e;
+  border-color: #f59e0b;
+  box-shadow: 0 2px 8px rgba(184, 134, 11, 0.14);
+}
+
+.risk-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.risk-loans-modal-shell {
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 14px;
+}
+
+.risk-plain-alert {
+  background: rgba(148, 163, 184, 0.08);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--risk-text-white);
+}
+
+[data-theme="light"] .risk-plain-alert {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.risk-simple-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 700px) {
+  .risk-simple-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.risk-simple-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.risk-simple-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+  font-size: 0.86rem;
+}
+
+.risk-simple-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.risk-simple-row span {
+  color: var(--risk-text-muted);
+}
+
+.risk-simple-row strong {
+  text-align: right;
+  font-weight: 600;
+}
+
+.risk-modal-level-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.risk-modal-level-pill.high {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.risk-modal-level-pill.warn {
+  background: rgba(249, 115, 22, 0.16);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.4);
+}
+
+.badge-risk-high {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #f87171 !important;
+  border: 1px solid rgba(239, 68, 68, 0.4) !important;
+}
+
+[data-theme="light"] .badge-risk-high {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+}
+
+.risk-quick-info-strip {
+  margin-bottom: 16px;
+}
+
+/* 9-column fixed layout for inspection-only Loan Stack table inside Risk View */
+.risk-loan-stack-table th:nth-child(1) { width: 12%; }
+.risk-loan-stack-table th:nth-child(2) { width: 11%; }
+.risk-loan-stack-table th:nth-child(3) { width: 11%; }
+.risk-loan-stack-table th:nth-child(4) { width: 7%; }
+.risk-loan-stack-table th:nth-child(5) { width: 11%; }
+.risk-loan-stack-table th:nth-child(6) { width: 12%; }
+.risk-loan-stack-table th:nth-child(7) { width: 12%; }
+.risk-loan-stack-table th:nth-child(8) { width: 13%; }
+.risk-loan-stack-table th:nth-child(9) { width: 11%; }
+
+.risk-detail-modal {
+  width: 100%;
+  max-width: 820px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--risk-bg-card);
+  border: 1px solid var(--risk-border-gold);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+  color: var(--risk-text-white);
+}
+
+[data-theme="light"] .risk-detail-modal {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.risk-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid var(--risk-border-gold);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.risk-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.risk-detail-status,
+.risk-detail-metal,
+.risk-detail-private {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.risk-detail-status.high {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.risk-detail-status.warn {
+  background: rgba(249, 115, 22, 0.16);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.4);
+}
+
+.risk-detail-metal.gold {
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--risk-gold-light);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.risk-detail-metal.silver {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+[data-theme="light"] .risk-detail-metal.silver {
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.risk-detail-private {
+  background: rgba(124, 58, 237, 0.16);
+  color: #c4b5fd;
+  border: 1px solid rgba(124, 58, 237, 0.4);
+}
+
+[data-theme="light"] .risk-detail-private {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.risk-detail-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.risk-detail-close {
+  background: transparent;
+  border: 1px solid var(--risk-border-gold);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--risk-text-muted);
+  cursor: pointer;
+}
+
+.risk-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.risk-detail-section {
+  background: rgba(148, 163, 184, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.risk-detail-section-title {
+  margin: 0 0 10px 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--risk-gold-light);
+}
+
+[data-theme="light"] .risk-detail-section-title {
+  color: #854d0e;
+}
+
+.risk-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 16px;
+}
+
+@media (max-width: 640px) {
+  .risk-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.risk-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.risk-kv-wide {
+  grid-column: 1 / -1;
+}
+
+.risk-kv span {
+  font-size: 0.72rem;
+  color: var(--risk-text-muted);
+}
+
+.risk-kv strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.risk-detail-table-wrap {
+  overflow-x: auto;
+}
+
+.risk-detail-subtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.risk-detail-subtable th,
+.risk-detail-subtable td {
+  padding: 7px 9px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.risk-detail-subtable th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--risk-text-muted);
+}

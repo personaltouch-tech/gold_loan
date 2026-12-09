@@ -9,12 +9,14 @@ import {
 } from "../../service/customerService";
 import { sanitizeDecimal } from "../../utils/validation";
 import SplitNumber from "../../components/Common/SplitNumber";
+import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 import { formatLoanDuration } from "../../utils/duration";
 import goldSymbolImg from "../../assets/gold_symbol.png";
 import silverSymbolImg from "../../assets/silver_symbol.png";
+import "../addcustomer/AddCustomer.css";
 import "./ManageLoansModal.css";
 
-export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode }) {
+export default function ManageLoansModal({ item, customer, onClose, onSuccess, onDeleteItem, isDummyMode }) {
     const { simulationDate } = useAuth();
 
     const [loanStack, setLoanStack] = useState(null);
@@ -296,6 +298,39 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
     const isSilver = item.item_type === "silver";
     const metalSymbol = isSilver ? silverSymbolImg : goldSymbolImg;
     const metalLabel = isSilver ? "Silver" : "Gold";
+    const resolvedCustomer = customer || item.customer || {};
+
+    // Live calculation preview for the Edit Loan Account form
+    const editPreview = (() => {
+        const outP = parseFloat(editOutstanding) || 0;
+        const rate = parseFloat(editRate) || 0;
+        const monthlyInt = outP * (rate / 100.0);
+        const refTodayStr = simulationDate || new Date().toISOString().split("T")[0];
+        let daysElapsed = 0;
+        if (editStartDate && refTodayStr) {
+            const startD = new Date(editStartDate);
+            const endD = new Date(refTodayStr);
+            if (!isNaN(startD.getTime()) && !isNaN(endD.getTime())) {
+                daysElapsed = Math.max(0, Math.round((endD - startD) / (1000 * 60 * 60 * 24)));
+            }
+        }
+        const effectiveDays = Math.max(15, daysElapsed);
+        const accruedInt = outP > 0 ? (monthlyInt * (effectiveDays / 30.0)) : 0;
+        const recoverable = outP + accruedInt;
+        return {
+            monthlyInt: monthlyInt.toFixed(2),
+            accruedInt: accruedInt.toFixed(2),
+            recoverable: recoverable.toFixed(2),
+            effectiveDays
+        };
+    })();
+
+    const handleDeleteParentItem = () => {
+        if (!onDeleteItem) return;
+        if (window.confirm(`Move "${item.item_name}" to History (soft delete)? You can recover it anytime from Customer History.`)) {
+            onDeleteItem(item);
+        }
+    };
 
     return (
         <div className="manage-loans-container">
@@ -555,7 +590,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
 
                     {/* ADD KIST TAB */}
                     {activeTab === "add" && loanStack && (
-                        <form onSubmit={handleAddKist} className="manage-form-card">
+                        <form onSubmit={handleAddKist} onKeyDown={handleFormEnterNavigation} className="manage-form-card">
                             <h3 className="form-header-title kist">
                                 <img src={metalSymbol} alt="" className="form-title-metal-icon" />
                                 Borrow Additional Amount (Kist / Child Loan)
@@ -637,7 +672,7 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
 
                     {/* REPAY TAB */}
                     {activeTab === "pay" && loanStack && (
-                        <form onSubmit={handlePayment} className="manage-form-card" noValidate>
+                        <form onSubmit={handlePayment} onKeyDown={handleFormEnterNavigation} className="manage-form-card" noValidate>
                             <h3 className="form-header-title repay">
                                 <img src={metalSymbol} alt="" className="form-title-metal-icon" />
                                 Make Loan Repayment
@@ -707,96 +742,227 @@ export default function ManageLoansModal({ item, onClose, onSuccess, isDummyMode
                         </form>
                     )}
 
-                    {/* EDIT TAB */}
+                    {/* EDIT TAB (Aligned with Create Customer UI + Anti-Confusion Edit Mode) */}
                     {activeTab === "edit" && editingLoan && (
-                        <form onSubmit={handleUpdateLoan} className="manage-form-card" noValidate>
-                            <h3 className="form-header-title edit">
-                                <img src={metalSymbol} alt="" className="form-title-metal-icon" />
-                                Edit Loan Account: {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
-                            </h3>
+                        <div className="add-customer-container edit-loan-container" style={{ padding: "1.5rem", marginTop: "0.75rem" }}>
+                            <div className="edit-loan-header">
+                                <div className="edit-loan-title-row">
+                                    <h2 className="form-title">Edit Loan Account</h2>
+                                    <span className="edit-mode-badge">
+                                        EDIT MODE &bull; {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""} &bull; #{editingLoan.id}
+                                    </span>
+                                </div>
+                                <p className="edit-loan-subtitle">
+                                    Editing individual loan account entry. Customer identity and pledged item details are read-only.
+                                </p>
+                            </div>
 
-                            <div className="form-grid-2">
-                                <div className="form-group-custom">
-                                    <label className="form-label-custom">Principal Amount (₹)</label>
+                            <form onSubmit={handleUpdateLoan} onKeyDown={handleFormEnterNavigation} noValidate>
+                                {/* Customer Basic Details (Visible, Read-Only / Locked) */}
+                                <div className="form-grid-2">
+                                    <div className="form-group">
+                                        <div className="form-label-wrapper">
+                                            <label className="form-label">Customer Name</label>
+                                            <span className="form-locked-hint">Read-only (Cannot change)</span>
+                                        </div>
+                                        <input
+                                            type="text"
+                                            readOnly
+                                            disabled
+                                            tabIndex={-1}
+                                            className="form-input form-input-locked"
+                                            value={resolvedCustomer.name || "—"}
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <div className="form-label-wrapper">
+                                            <label className="form-label">Mobile Number (10 Digits)</label>
+                                            <span className="form-locked-hint">Read-only (Cannot change)</span>
+                                        </div>
+                                        <input
+                                            type="tel"
+                                            readOnly
+                                            disabled
+                                            tabIndex={-1}
+                                            className="form-input form-input-locked"
+                                            value={resolvedCustomer.mobile || "—"}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="form-group form-group-full">
+                                    <div className="form-label-wrapper">
+                                        <label className="form-label">Address</label>
+                                        <span className="form-locked-hint">Read-only (Cannot change)</span>
+                                    </div>
                                     <input
                                         type="text"
-                                        inputMode="decimal"
-                                        value={editPrincipal}
-                                        onChange={(e) => setEditPrincipal(sanitizeDecimal(e.target.value, 2))}
-                                        className="form-input-custom"
-                                        required
+                                        readOnly
+                                        disabled
+                                        tabIndex={-1}
+                                        className="form-input form-input-locked"
+                                        value={resolvedCustomer.address || "—"}
                                     />
                                 </div>
-                                <div className="form-group-custom">
-                                    <label className="form-label-custom">Outstanding Principal (₹)</label>
-                                    <input
-                                        type="text"
-                                        inputMode="decimal"
-                                        value={editOutstanding}
-                                        onChange={(e) => setEditOutstanding(sanitizeDecimal(e.target.value, 2))}
-                                        className="form-input-custom"
-                                        required
-                                    />
-                                </div>
-                            </div>
 
-                            <div className="form-grid-2">
-                                <div className="form-group-custom">
-                                    <label className="form-label-custom">Interest Rate (%)</label>
-                                    <input
-                                        type="text"
-                                        inputMode="decimal"
-                                        value={editRate}
-                                        onChange={(e) => setEditRate(sanitizeDecimal(e.target.value, 2))}
-                                        className="form-input-custom"
-                                        required
-                                    />
+                                {/* Asset Type (Visible & Locked) */}
+                                <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
+                                    <div className="form-label-wrapper">
+                                        <label className="form-label">Asset Type</label>
+                                        <span className="form-locked-hint">Locked to pledged item</span>
+                                    </div>
+                                    <div style={{ display: "flex", gap: "1rem", opacity: 0.85 }}>
+                                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: !isSilver ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
+                                            <input type="radio" name="editLoanAssetType" value="gold" checked={!isSilver} disabled readOnly />
+                                            Gold Loan
+                                        </label>
+                                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: isSilver ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
+                                            <input type="radio" name="editLoanAssetType" value="silver" checked={isSilver} disabled readOnly />
+                                            Silver Loan
+                                        </label>
+                                    </div>
                                 </div>
-                                <div className="form-group-custom">
-                                    <label className="form-label-custom">Start Date</label>
-                                    <input
-                                        type="date"
-                                        value={editStartDate}
-                                        onChange={(e) => setEditStartDate(e.target.value)}
-                                        className="form-input-custom"
-                                        required
-                                    />
+
+                                <h3 className="form-section-title">
+                                    {metalLabel} Item Summary &amp; Loan Account Details
+                                </h3>
+
+                                {/* Item Reference Row (Locked) */}
+                                <div className="form-grid-4">
+                                    <div className="form-group">
+                                        <label className="form-label">Item Name</label>
+                                        <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.item_name || "—"} />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Gross Weight (g)</label>
+                                        <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.gross_weight !== undefined ? `${item.gross_weight}g` : "—"} />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Purity (%)</label>
+                                        <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.purity_percentage !== undefined ? `${item.purity_percentage}%` : "—"} />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Locker Location</label>
+                                        <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.locker || "Locker A"} />
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div className="form-group-custom" style={{ marginBottom: "20px" }}>
-                                <label className="form-label-custom">Status</label>
-                                <select
-                                    value={editStatus}
-                                    onChange={(e) => setEditStatus(e.target.value)}
-                                    className="form-input-custom"
-                                >
-                                    <option value="OPEN">OPEN (Pending)</option>
-                                    <option value="CLOSED">CLOSED (Paid & Settled)</option>
-                                </select>
-                            </div>
+                                {/* Editable Loan Account Parameters */}
+                                <div className="form-grid-4">
+                                    <div className="form-group">
+                                        <label className="form-label">Principal Amount (₹)</label>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={editPrincipal}
+                                            onChange={(e) => setEditPrincipal(sanitizeDecimal(e.target.value, 2))}
+                                            className="form-input form-input-highlight"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Outstanding Principal (₹)</label>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={editOutstanding}
+                                            onChange={(e) => setEditOutstanding(sanitizeDecimal(e.target.value, 2))}
+                                            className="form-input form-input-highlight"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Monthly Interest (%)</label>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={editRate}
+                                            onChange={(e) => setEditRate(sanitizeDecimal(e.target.value, 2))}
+                                            className="form-input"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Start Date</label>
+                                        <input
+                                            type="date"
+                                            value={editStartDate}
+                                            onChange={(e) => setEditStartDate(e.target.value)}
+                                            className="form-input"
+                                            required
+                                        />
+                                    </div>
+                                </div>
 
-                            <div className="form-actions-bar">
-                                <button
-                                    type="button"
-                                    className="btn-secondary-custom"
-                                    onClick={() => { setActiveTab("view"); setEditingLoan(null); }}
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="btn-primary-edit"
-                                >
-                                    Save Changes
-                                </button>
-                            </div>
-                        </form>
+                                {/* Live Calculations Preview Box (matching Create Customer) */}
+                                <div className="calc-preview-box">
+                                    <div className="calc-row">
+                                        <span className="calc-label">Account Entry:</span>
+                                        <span className="calc-val">
+                                            {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
+                                        </span>
+                                    </div>
+                                    <div className="calc-row">
+                                        <span className="calc-label">Monthly Interest ({editRate || 0}%):</span>
+                                        <span className="calc-val calc-gold-value">
+                                            <SplitNumber prefix="₹" value={editPreview.monthlyInt} />
+                                        </span>
+                                    </div>
+                                    <div className="calc-row">
+                                        <span className="calc-label">Estimated Accrued Interest ({editPreview.effectiveDays} eff. days):</span>
+                                        <span className="calc-val calc-security-value">
+                                            <SplitNumber prefix="₹" value={editPreview.accruedInt} />
+                                        </span>
+                                    </div>
+                                    <div className="calc-row">
+                                        <span className="calc-label">Estimated Total Recoverable:</span>
+                                        <span className="calc-val calc-suggested-value">
+                                            <SplitNumber prefix="₹" value={editPreview.recoverable} />
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="form-group form-group-full">
+                                    <label className="form-label">Loan Status</label>
+                                    <select
+                                        value={editStatus}
+                                        onChange={(e) => setEditStatus(e.target.value)}
+                                        className="form-input"
+                                    >
+                                        <option value="OPEN">OPEN (Pending)</option>
+                                        <option value="CLOSED">CLOSED (Paid &amp; Settled)</option>
+                                    </select>
+                                </div>
+
+                                <div className="edit-loan-actions">
+                                    <button type="submit" className="btn-submit-gold edit-submit-btn">
+                                        Update Loan Account
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn-cancel-edit"
+                                        onClick={() => { setActiveTab("view"); setEditingLoan(null); }}
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     )}
                 </>
             )}
 
-            <div className="form-actions-bar" style={{ borderTop: "none", paddingTop: "0" }}>
+            <div className="form-actions-bar manage-footer-actions" style={{ borderTop: "none", paddingTop: "12px", justifyContent: onDeleteItem ? "space-between" : "flex-end" }}>
+                {onDeleteItem && (
+                    <button
+                        type="button"
+                        className="btn-delete-item-inside"
+                        onClick={handleDeleteParentItem}
+                        title="Soft delete this item and move it to History (Recoverable)"
+                    >
+                        Delete Item
+                    </button>
+                )}
                 <button
                     type="button"
                     className="btn-secondary-custom"

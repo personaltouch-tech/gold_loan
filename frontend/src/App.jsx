@@ -27,7 +27,7 @@ const PageLoader = () => (
         justifyContent: "center",
         backgroundColor: "var(--bg-main, #060606)",
         color: "var(--gold-primary, #d4af37)",
-        fontFamily: "Inter, sans-serif",
+        fontFamily: `'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`,
         fontSize: "0.85rem",
         letterSpacing: "0.5px"
     }}>

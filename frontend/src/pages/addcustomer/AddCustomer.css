@@ -46,7 +46,7 @@
   max-width: 100%;
   box-sizing: border-box;
   color: var(--cust-text-bright);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -56,7 +56,7 @@
 }
 
 .add-customer-container .form-title {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 1.8rem;
   font-weight: 600;
   color: var(--cust-text-bright);
@@ -73,7 +73,7 @@
 }
 
 .add-customer-container .form-section-title {
-  font-family: 'Cinzel', serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 2px;
@@ -479,4 +479,127 @@
   color: #ffffff;
   border-color: #92400e;
   box-shadow: 0 2px 6px rgba(184, 134, 11, 0.25);
-}
+}
+
+/* =========================================================
+   Edit Loan Mode Differentiation & Locked Customer Fields
+   ========================================================= */
+.edit-loan-container {
+  border-top: 4px solid #38bdf8;
+}
+
+.edit-loan-header {
+  margin-bottom: 1.5rem;
+}
+
+.edit-loan-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.edit-loan-title-row .form-title {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.edit-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+[data-theme="light"] .edit-mode-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+
+.edit-loan-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--cust-text-muted);
+}
+
+.form-locked-hint {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #38bdf8;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-theme="light"] .form-locked-hint {
+  color: #0284c7 !important;
+}
+
+.form-input-locked,
+.form-input-locked:disabled {
+  background-color: rgba(148, 163, 184, 0.1) !important;
+  border-style: dashed !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  color: var(--cust-text-muted) !important;
+  cursor: not-allowed !important;
+  opacity: 0.85;
+}
+
+[data-theme="light"] .form-input-locked,
+[data-theme="light"] .form-input-locked:disabled {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+.edit-loan-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.edit-submit-btn {
+  flex: 1;
+  margin-top: 0 !important;
+}
+
+.btn-cancel-edit {
+  height: 48px;
+  padding: 0 1.5rem;
+  border-radius: 4px;
+  border: 1px solid var(--cust-border-subtle);
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--cust-text-bright);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel-edit:hover {
+  background: rgba(148, 163, 184, 0.25);
+}
+
+[data-theme="light"] .btn-cancel-edit {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .btn-cancel-edit:hover {
+  background: #e2e8f0;
+}

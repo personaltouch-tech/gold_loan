@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
@@ -6,6 +7,9 @@ import Footer from "../../components/Footer/Footer";
 import { getDailySnapshotApi } from "../../service/customerService";
 import { dataCache } from "../../service/dataCache";
 import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
+import SplitNumber from "../../components/Common/SplitNumber";
+import goldSymbolImg from "../../assets/gold_symbol.png";
+import silverSymbolImg from "../../assets/silver_symbol.png";
 import {
   Shield,
   ShieldCheck,
@@ -22,8 +26,10 @@ import {
   X,
   Check,
   Copy,
-  AlertCircle
+  AlertCircle,
+  Eye
 } from "lucide-react";
+import "../Customer/ManageLoansModal.css";
 import "./RiskAssessment.css";
 
 export default function RiskAssessment() {
@@ -60,6 +66,7 @@ export default function RiskAssessment() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [copiedMobileId, setCopiedMobileId] = useState(null);
+  const [selectedRiskItem, setSelectedRiskItem] = useState(null);
 
   const fetchSnapshotData = useCallback(async (isManualRefresh = false) => {
     try {
@@ -97,6 +104,17 @@ export default function RiskAssessment() {
       fetchSnapshotData();
     }
   }, [isUnlocked, fetchSnapshotData]);
+
+  useEffect(() => {
+    if (!selectedRiskItem) return;
+    const handleEsc = (e) => {
+      if (e.key === "Escape") {
+        setSelectedRiskItem(null);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [selectedRiskItem]);
 
   const handleCopyPhone = (id, phone, e) => {
     e.stopPropagation();
@@ -469,14 +487,15 @@ export default function RiskAssessment() {
                         <tr>
                           <th>Item ID</th>
                           <th>Loan Date</th>
-                          <th>Customer</th>
-                          <th>Item Name</th>
+                          <th>Customer Name</th>
+                          <th>Item</th>
                           <th>Weight & Purity</th>
                           <th>Rate (Today / Buy)</th>
-                          <th className="text-right">Given Loanff</th>
+                          <th className="text-right">Given Loan</th>
                           <th className="text-center">Difference</th>
                           <th className="text-right">Total Dues</th>
                           <th className="text-right">Today Value</th>
+                          <th className="risk-sticky-action-col text-center">View</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -564,8 +583,17 @@ export default function RiskAssessment() {
                               <td className="text-right text-silver">
                                 ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
                               </td>
-
-
+                              <td className="risk-sticky-action-col text-center">
+                                <button
+                                  type="button"
+                                  className="risk-floating-view-btn"
+                                  onClick={() => setSelectedRiskItem({ ...item, asset_type: "gold" })}
+                                  title="View full loan details"
+                                >
+                                  <Eye size={13} />
+                                  <span>View</span>
+                                </button>
+                              </td>
                             </tr>
                           );
                         })}
@@ -641,16 +669,15 @@ export default function RiskAssessment() {
                         <tr>
                           <th>Item ID</th>
                           <th>Loan Date</th>
-                          <th>Customer</th>
-                          <th>Item Name</th>
+                          <th>Customer Name</th>
+                          <th>Item</th>
                           <th>Weight & Purity</th>
                           <th>Rate (Today / Buy)</th>
                           <th className="text-right">Given Loan</th>
                           <th className="text-center">Difference</th>
                           <th className="text-right">Total Dues</th>
                           <th className="text-right">Today Value</th>
-
-
+                          <th className="risk-sticky-action-col text-center">View</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -738,8 +765,17 @@ export default function RiskAssessment() {
                               <td className="text-right text-silver">
                                 ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
                               </td>
-
-
+                              <td className="risk-sticky-action-col text-center">
+                                <button
+                                  type="button"
+                                  className="risk-floating-view-btn"
+                                  onClick={() => setSelectedRiskItem({ ...item, asset_type: "silver" })}
+                                  title="View full loan details"
+                                >
+                                  <Eye size={13} />
+                                  <span>View</span>
+                                </button>
+                              </td>
                             </tr>
                           );
                         })}
@@ -752,6 +788,235 @@ export default function RiskAssessment() {
           </div>
         )}
       </main>
+
+      {/* Floating View Details Modal (Simple, User-Friendly UI based on Dashboard Loans Modal) */}
+      {selectedRiskItem &&
+        createPortal(
+          <div
+            className="risk-detail-overlay"
+            onClick={() => setSelectedRiskItem(null)}
+          >
+            <div
+              className="risk-loans-modal-shell"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {(() => {
+                const it = selectedRiskItem;
+                const isSilver = it.asset_type === "silver";
+                const metalSymbol = isSilver ? silverSymbolImg : goldSymbolImg;
+                const metalLabel = isSilver ? "Silver" : "Gold";
+                const rateUnit = isSilver ? "1kg" : "10g";
+                const isHighRisk = (it.recoverable_amount || 0) > (it.current_value || 0);
+                const buyRate = isSilver ? it.buy_silver_rate : it.buy_gold_rate;
+                const todayRate = isSilver ? it.today_silver_rate : it.today_gold_rate;
+                const netWt =
+                  it.net_weight !== undefined
+                    ? Number(it.net_weight)
+                    : Math.max(0, Number(it.gross_weight || 0) - Number(it.stone_weight || 0));
+                const loanGiven = Number(it.actual_loan_amount || 0);
+                const interestAdded = Number(it.total_interest || 0);
+                const totalNeeded = Number(it.recoverable_amount || 0);
+                const marketValue = Number(it.current_value || 0);
+                const diffAmt = Math.round(Math.abs(it.risk_delta || 0));
+                const elapsedParts = [];
+                if (it.completed_years > 0) elapsedParts.push(`${it.completed_years}y`);
+                if (it.completed_months > 0) elapsedParts.push(`${it.completed_months}m`);
+                if (it.remaining_days > 0 || elapsedParts.length === 0) elapsedParts.push(`${it.remaining_days || 0}d`);
+                const elapsedText = elapsedParts.join(" ");
+
+                return (
+                  <div className="manage-loans-container">
+                    {/* Header matching Dashboard Loans */}
+                    <div className="manage-loans-header">
+                      <div className="manage-loans-title-group">
+                        <div className="manage-loans-title-row">
+                          <div className={`manage-loans-metal-avatar ${isSilver ? "silver" : "gold"}`}>
+                            <img
+                              src={metalSymbol}
+                              alt={`${metalLabel} Symbol`}
+                              className="manage-loans-metal-img"
+                            />
+                          </div>
+                          <div className="manage-loans-title-text-wrap">
+                            <h2 className="manage-loans-title">
+                              <span>{it.item_name}</span>
+                              <span className={`item-type-badge ${isSilver ? "silver" : "gold"}`}>
+                                <img src={metalSymbol} alt="" className="item-type-badge-icon" />
+                                {metalLabel}
+                              </span>
+                              <span className={`risk-modal-level-pill ${isHighRisk ? "high" : "warn"}`}>
+                                {isHighRisk ? "High Risk" : "Near Limit"}
+                              </span>
+                            </h2>
+                            <p className="manage-loans-desc">
+                              {it.customer_name || "Customer"} &bull; {it.customer_mobile || "N/A"} &bull; {it.locker_name || (it.locker_id ? `Locker #${it.locker_id}` : "Locker")}
+                              {it.is_privet ? " • Old / Private" : ""}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="modal-top-close-btn"
+                        onClick={() => setSelectedRiskItem(null)}
+                        title="Close"
+                      >
+                        &times;
+                      </button>
+                    </div>
+
+                    {/* Clear Plain-Language Summary */}
+                    <div
+                      className="risk-plain-alert"
+                      style={{ borderLeft: `4px solid ${isHighRisk ? "#ef4444" : "#f59e0b"}` }}
+                    >
+                      {isHighRisk ? (
+                        <>
+                          <strong>Why it is risky:</strong> Total money to collect (₹{Math.round(totalNeeded).toLocaleString("en-IN")}) is{" "}
+                          <span className="text-red-risk">₹{diffAmt.toLocaleString("en-IN")} higher</span> than today&apos;s {metalLabel.toLowerCase()} value (₹{Math.round(marketValue).toLocaleString("en-IN")}).
+                        </>
+                      ) : (
+                        <>
+                          <strong>Why it is near limit:</strong> Total money to collect (₹{Math.round(totalNeeded).toLocaleString("en-IN")}) has reached{" "}
+                          <span className="text-orange-warning">{it.risk_percentage || 90}%</span> of today&apos;s {metalLabel.toLowerCase()} value (₹{Math.round(marketValue).toLocaleString("en-IN")}).
+                        </>
+                      )}
+                    </div>
+
+                    {/* 2x2 Easy Summary Boxes (Copied from Dashboard -> Loans style) */}
+                    <div className="summary-cards-grid">
+                      <div className="summary-card card-principal">
+                        <div className="summary-card-header">
+                          <span className="summary-card-label">Loan Given</span>
+                          <span className="summary-card-badge badge-neutral">Loan #{it.id}</span>
+                        </div>
+                        <div className="summary-card-value val-neutral">
+                          <SplitNumber prefix="₹" value={loanGiven.toFixed(0)} useGrouping={true} />
+                        </div>
+                        <span className="summary-card-sub">
+                          Given on: {it.pledge_date || "—"} ({elapsedText} ago)
+                        </span>
+                      </div>
+
+                      <div className="summary-card card-outstanding">
+                        <div className="summary-card-header">
+                          <span className="summary-card-label">Interest Added</span>
+                          <span className="summary-card-badge badge-amber">{it.monthly_interest_rate || 0}% / month</span>
+                        </div>
+                        <div className="summary-card-value val-neutral">
+                          <SplitNumber prefix="₹" value={interestAdded.toFixed(0)} useGrouping={true} />
+                        </div>
+                        <span className="summary-card-sub">
+                          ₹{Math.round(it.monthly_interest || 0).toLocaleString("en-IN")}/month &bull; ₹{Number(it.daily_interest || 0).toFixed(2)}/day
+                        </span>
+                      </div>
+
+                      <div className="summary-card card-interest">
+                        <div className="summary-card-header">
+                          <span className="summary-card-label">Today&apos;s {metalLabel} Value</span>
+                          <span className="summary-card-badge badge-neutral">Market Value</span>
+                        </div>
+                        <div className="summary-card-value val-neutral">
+                          <SplitNumber prefix="₹" value={marketValue.toFixed(0)} useGrouping={true} />
+                        </div>
+                        <span className="summary-card-sub">
+                          Today rate: ₹{Math.round(todayRate || 0).toLocaleString("en-IN")}/{rateUnit}
+                        </span>
+                      </div>
+
+                      <div className="summary-card card-total-highlight">
+                        <div className="summary-card-header">
+                          <span className="summary-card-label highlight-label">Total To Collect</span>
+                          <span className={`summary-card-badge ${isHighRisk ? "badge-risk-high" : "badge-amber"}`}>
+                            <img src={metalSymbol} alt="" className="summary-metal-icon" />
+                            Loan + Interest
+                          </span>
+                        </div>
+                        <div className={`summary-card-value val-highlight ${isHighRisk ? "text-red-risk" : ""}`}>
+                          <SplitNumber prefix="₹" value={totalNeeded.toFixed(0)} useGrouping={true} />
+                        </div>
+                        <span className="summary-card-sub" style={{ color: isHighRisk ? "#f87171" : "#fb923c", fontWeight: 600 }}>
+                          {isHighRisk
+                            ? `Short by ₹${diffAmt.toLocaleString("en-IN")}`
+                            : `Margin left: ₹${diffAmt.toLocaleString("en-IN")}`}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Clean 2-Column Customer & Item Details */}
+                    <div className="risk-simple-two-col">
+                      <div className="risk-detail-section">
+                        <h4 className="risk-detail-section-title">Customer Information</h4>
+                        <div className="risk-simple-list">
+                          <div className="risk-simple-row">
+                            <span>Name</span>
+                            <strong>{it.customer_name || "N/A"}</strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Mobile Number</span>
+                            <strong>{it.customer_mobile || "N/A"}</strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Address</span>
+                            <strong>{it.customer_address || "N/A"}</strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Locker Box</span>
+                            <strong>{it.locker_name || (it.locker_id ? `Locker #${it.locker_id}` : "Unassigned")}</strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Loan Time Limit</span>
+                            <strong>{it.months || 12} months</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="risk-detail-section">
+                        <h4 className="risk-detail-section-title">{metalLabel} &amp; Rate Details</h4>
+                        <div className="risk-simple-list">
+                          <div className="risk-simple-row">
+                            <span>Total / Stone / Net Weight</span>
+                            <strong>
+                              {Number(it.gross_weight || 0).toFixed(2)}g / {Number(it.stone_weight || 0).toFixed(2)}g / {netWt.toFixed(2)}g
+                            </strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Purity &amp; Pure {metalLabel}</span>
+                            <strong>{it.purity_percentage}% ({Number(it.pure_weight || 0).toFixed(2)}g)</strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Rate at Loan Time</span>
+                            <strong>₹{Math.round(buyRate || 0).toLocaleString("en-IN")} / {rateUnit}</strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Today&apos;s Rate</span>
+                            <strong className="text-gold">₹{Math.round(todayRate || 0).toLocaleString("en-IN")} / {rateUnit}</strong>
+                          </div>
+                          <div className="risk-simple-row">
+                            <span>Value When Pledged</span>
+                            <strong>₹{Math.round(it.pledge_value || 0).toLocaleString("en-IN")}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="form-actions-bar" style={{ borderTop: "none", paddingTop: "14px" }}>
+                      <button
+                        type="button"
+                        className="btn-secondary-custom"
+                        onClick={() => setSelectedRiskItem(null)}
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>,
+          document.body
+        )}
 
       <Footer />
     </div>

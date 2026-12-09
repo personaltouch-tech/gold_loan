@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { updateGoldItemApi, getLockersApi } from "../../service/customerService";
-import { getGoldItemPresets, getSilverItemPresets, getPurityPresets, getPurityLabel } from "../../service/presetService";
 import SplitNumber from "../../components/Common/SplitNumber";
+import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 import {
     sanitizeItemName,
     sanitizeDecimal,
@@ -17,6 +17,12 @@ import {
     validateTenure,
     validateLoanAmount
 } from "../../utils/validation";
+import {
+    getGoldItemPresets,
+    getSilverItemPresets,
+    getPurityPresets,
+    getPurityLabel
+} from "../../service/presetService";
 import "../addcustomer/AddCustomer.css";
 
 const getLocalTodayStr = () => {
@@ -24,17 +30,36 @@ const getLocalTodayStr = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder = false }) {
+export default function EditItemModal({ item, customer, onClose, onSuccess, isSecureFolder = false }) {
     const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
     const [lockers, setLockers] = useState([]);
 
-    const isSilver = item.item_type === "silver";
+    const assetType = item.item_type === "silver" ? "silver" : "gold";
+    const isSilver = assetType === "silver";
 
-    const [goldPresets, setGoldPresets] = useState(getGoldItemPresets());
-    const [silverPresets, setSilverPresets] = useState(getSilverItemPresets());
-    const [purityPresets, setPurityPresets] = useState(getPurityPresets());
-    const [isCustomItemName, setIsCustomItemName] = useState(false);
-    const [isCustomPurity, setIsCustomPurity] = useState(false);
+    // Read-only customer identity fields (visible, never modifiable in Edit Loan)
+    const resolvedCustomer = customer || item.customer || {};
+    const customerDetails = {
+        name: resolvedCustomer.name || "—",
+        mobile: resolvedCustomer.mobile || "—",
+        address: resolvedCustomer.address || "—"
+    };
+
+    const [goldPresets, setGoldPresets] = useState(() => getGoldItemPresets());
+    const [silverPresets, setSilverPresets] = useState(() => getSilverItemPresets());
+    const [purityPresets, setPurityPresets] = useState(() => getPurityPresets());
+
+    const initialItemPresets = isSilver ? getSilverItemPresets() : getGoldItemPresets();
+    const initialPurityStr = item.purity_percentage !== undefined ? item.purity_percentage.toString() : "75.0";
+
+    const [isCustomItemName, setIsCustomItemName] = useState(() => {
+        const name = item.item_name || "";
+        return Boolean(name) && !initialItemPresets.includes(name);
+    });
+    const [isCustomPurity, setIsCustomPurity] = useState(() => {
+        const presets = getPurityPresets();
+        return Boolean(initialPurityStr) && !presets.some(p => parseFloat(p) === parseFloat(initialPurityStr));
+    });
 
     useEffect(() => {
         const handlePresetsUpdated = () => {
@@ -46,10 +71,12 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
         return () => window.removeEventListener("presetsUpdated", handlePresetsUpdated);
     }, []);
 
+    const currentItemPresets = isSilver ? silverPresets : goldPresets;
+
     const [form, setForm] = useState({
         item_name: item.item_name || "",
-        gross_weight: item.gross_weight !== undefined ? item.gross_weight.toString() : "0.0",
-        stone_weight: item.stone_weight !== undefined ? item.stone_weight.toString() : "0.0",
+        gross_weight: item.gross_weight !== undefined ? item.gross_weight.toString() : "0.000",
+        stone_weight: item.stone_weight !== undefined ? item.stone_weight.toString() : "0.000",
         purity_percentage: item.purity_percentage !== undefined ? item.purity_percentage.toString() : "75.0",
         security_percentage: item.security_percentage !== undefined ? item.security_percentage.toString() : "20.0",
         monthly_interest_rate: item.monthly_interest_rate !== undefined ? item.monthly_interest_rate.toString() : "2.0",
@@ -92,9 +119,10 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
     }, [todayGoldRate, todaySilverRate, isSilver]);
 
     const [calc, setCalc] = useState({
-        goldValue: 0,
+        assetValue: 0,
         securityAmount: 0,
-        suggestedMaxLoan: 0
+        suggestedMaxLoan: 0,
+        maxLoanTime: 0
     });
 
     useEffect(() => {
@@ -106,21 +134,24 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
         const assetValue = pureWeight * pricePerGram;
         const securityAmount = assetValue * ((parseFloat(form.security_percentage) || 0) / 100);
         const maxLoan = assetValue - securityAmount;
+        const monthlyRate = parseFloat(form.monthly_interest_rate) || 0;
+        const maxmonth = (maxLoan > 0 && monthlyRate > 0)
+            ? (securityAmount / (maxLoan * (monthlyRate / 100)))
+            : 0;
 
         setCalc({
-            goldValue: assetValue.toFixed(3),
+            assetValue: assetValue.toFixed(3),
             securityAmount: securityAmount.toFixed(3),
-            suggestedMaxLoan: maxLoan.toFixed(3)
+            suggestedMaxLoan: maxLoan.toFixed(3),
+            maxLoanTime: Number.isFinite(maxmonth) ? maxmonth.toFixed(0) : "0"
         });
-        // NOTE: actual_loan_amount is intentionally NOT auto-updated here.
-        // It keeps the saved DB value when the edit modal opens.
-        // The user must manually type a new amount OR click "Apply Suggested".
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate]);
+        // NOTE: actual_loan_amount keeps its saved DB value on open until edited or "Apply Suggested" is clicked.
+    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.monthly_interest_rate, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate]);
 
     const runValidation = (currentForm = form) => {
         const errs = {};
-        const nameErr = validateItemName(currentForm.item_name);
-        if (nameErr) errs.item_name = nameErr;
+        const itemErr = validateItemName(currentForm.item_name);
+        if (itemErr) errs.item_name = itemErr;
 
         const grossErr = validateGrossWeight(currentForm.gross_weight, currentForm.stone_weight);
         if (grossErr) errs.gross_weight = grossErr;
@@ -176,7 +207,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                 : suggestedLoan;
 
             await updateGoldItemApi(item.id, {
-                asset_type: isSilver ? "silver" : "gold",
+                asset_type: assetType,
                 item_name: form.item_name.trim() || (isSilver ? "Silver Item" : "Gold Item"),
                 gross_weight: grossWeight,
                 stone_weight: stoneWeight,
@@ -194,99 +225,197 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
 
             onSuccess();
         } catch (err) {
-            let errorMsg = "Error updating item values. Please verify inputs.";
+            let errorMsg = "Error updating loan details. Please verify inputs.";
             const detail = err.response?.data?.detail;
             if (typeof detail === "string") {
                 errorMsg = detail;
             } else if (Array.isArray(detail)) {
                 errorMsg = detail.map(d => `${d.loc.slice(-1)}: ${d.msg}`).join("\n");
             }
-            alert(`Error Updating Item:\n${errorMsg}`);
+            alert(`Error Updating Loan:\n${errorMsg}`);
         }
     };
 
     return (
-        <div className="add-customer-container" style={{ padding: "1.5rem" }}>
-            <h3 className="form-title">Edit {isSilver ? "Silver" : "Gold"} Item Values</h3>
-            <form onSubmit={handleSubmit} noValidate>
-                <div className="form-group form-group-full">
-                    <div className="form-label-wrapper">
-                        <label className="form-label">Item Name</label>
-                        <button
-                            type="button"
-                            className="preset-mode-toggle-link"
-                            onClick={() => setIsCustomItemName(prev => !prev)}
-                        >
-                            {isCustomItemName ? "📋 Select List ▾" : "✍️ Type Custom"}
-                        </button>
+        <div className="add-customer-container edit-loan-container">
+            <div className="edit-loan-header">
+                <div className="edit-loan-title-row">
+                    <h2 className="form-title">Edit Loan Details</h2>
+                    <span className="edit-mode-badge">
+                        EDIT MODE &bull; {isSilver ? "SILVER" : "GOLD"} #{item.id}
+                    </span>
+                </div>
+                <p className="edit-loan-subtitle">
+                    Modifying an existing loan record. Customer Name, Mobile Number, and Address are read-only and cannot be changed.
+                </p>
+            </div>
+
+            <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} noValidate>
+
+                {/* Customer Basic Details (Visible, Read-Only / Locked) */}
+                <div className="form-grid-2">
+                    <div className="form-group">
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Customer Name</label>
+                            <span className="form-locked-hint">Read-only (Cannot change)</span>
+                        </div>
+                        <input
+                            type="text"
+                            readOnly
+                            disabled
+                            tabIndex={-1}
+                            className="form-input form-input-locked"
+                            value={customerDetails.name}
+                        />
                     </div>
 
-                    {!isCustomItemName ? (
-                        <select
-                            className={`form-input form-select ${submitted && errors.item_name ? "form-input-error" : ""}`}
-                            value={(isSilver ? silverPresets : goldPresets).includes(form.item_name) ? form.item_name : (form.item_name ? "__custom__" : "")}
-                            onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === "__custom__") {
-                                    setIsCustomItemName(true);
-                                } else {
-                                    const clean = sanitizeItemName(val);
-                                    setForm(prev => ({ ...prev, item_name: clean }));
-                                    if (submitted) {
-                                        const err = validateItemName(clean);
-                                        setErrors(prev => ({ ...prev, item_name: err }));
-                                    }
-                                }
-                            }}
-                        >
-                            <option value="">-- Select {isSilver ? "Silver" : "Gold"} Item --</option>
-                            {(isSilver ? silverPresets : goldPresets).map(preset => (
-                                <option key={preset} value={preset}>
-                                    {preset}
-                                </option>
-                            ))}
-                            <option value="__custom__">✍️ + Other (Type custom item)...</option>
-                        </select>
-                    ) : (
-                        <div className="custom-input-wrap">
-                            <input
-                                type="text"
-                                autoFocus
-                                maxLength={30}
-                                placeholder={isSilver ? "e.g. Silver Ring, Bracelet..." : "e.g. Ring, Chain..."}
-                                className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
-                                value={form.item_name}
-                                onChange={e => {
-                                    const clean = sanitizeItemName(e.target.value);
-                                    setForm(prev => ({ ...prev, item_name: clean }));
-                                    if (submitted) {
-                                        const err = validateItemName(clean);
-                                        setErrors(prev => ({ ...prev, item_name: err }));
-                                    }
-                                }}
-                            />
-                            <button
-                                type="button"
-                                className="btn-input-switch"
-                                onClick={() => setIsCustomItemName(false)}
-                                title="Switch back to dropdown list"
-                            >
-                                ▾
-                            </button>
+                    <div className="form-group">
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Mobile Number (10 Digits)</label>
+                            <span className="form-locked-hint">Read-only (Cannot change)</span>
                         </div>
-                    )}
-                    {submitted && errors.item_name && (
-                        <span className="form-error-text">⚠️ {errors.item_name}</span>
-                    )}
+                        <input
+                            type="tel"
+                            readOnly
+                            disabled
+                            tabIndex={-1}
+                            className="form-input form-input-locked"
+                            value={customerDetails.mobile}
+                        />
+                    </div>
                 </div>
 
+                <div className="form-group form-group-full">
+                    <div className="form-label-wrapper">
+                        <label className="form-label">Address</label>
+                        <span className="form-locked-hint">Read-only (Cannot change)</span>
+                    </div>
+                    <input
+                        type="text"
+                        readOnly
+                        disabled
+                        tabIndex={-1}
+                        className="form-input form-input-locked"
+                        value={customerDetails.address}
+                    />
+                </div>
+
+                {/* Asset Type Selector (Visible, Locked to Existing Loan Metal) */}
+                <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
+                    <div className="form-label-wrapper">
+                        <label className="form-label">Asset Type</label>
+                        <span className="form-locked-hint">Locked to existing loan type</span>
+                    </div>
+                    <div style={{ display: "flex", gap: "1rem", opacity: 0.85 }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: assetType === "gold" ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="editAssetType"
+                                value="gold"
+                                checked={assetType === "gold"}
+                                disabled
+                                readOnly
+                            />
+                            Gold Loan
+                        </label>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: assetType === "silver" ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="editAssetType"
+                                value="silver"
+                                checked={assetType === "silver"}
+                                disabled
+                                readOnly
+                            />
+                            Silver Loan
+                        </label>
+                    </div>
+                </div>
+
+                <h3 className="form-section-title">
+                    {isSilver ? "Silver" : "Gold"} Details & Live Calculations
+                </h3>
+
+                {/* Weights, Item Name & Customer Buy Price */}
                 <div className="form-grid-4">
                     <div className="form-group">
-                        <label className="form-label">Gross Wt (g)</label>
+                        <div className="form-label-wrapper">
+                            <label className="form-label">Item Name</label>
+                            <button
+                                type="button"
+                                className="preset-mode-toggle-link"
+                                onClick={() => setIsCustomItemName(prev => !prev)}
+                            >
+                                {isCustomItemName ? "📋 Select List ▾" : "✍️ Type Custom"}
+                            </button>
+                        </div>
+
+                        {!isCustomItemName ? (
+                            <select
+                                className={`form-input form-select ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                                value={currentItemPresets.includes(form.item_name) ? form.item_name : (form.item_name ? "__custom__" : "")}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (val === "__custom__") {
+                                        setIsCustomItemName(true);
+                                    } else {
+                                        const clean = sanitizeItemName(val);
+                                        setForm(prev => ({ ...prev, item_name: clean }));
+                                        if (submitted) {
+                                            const err = validateItemName(clean);
+                                            setErrors(prev => ({ ...prev, item_name: err }));
+                                        }
+                                    }
+                                }}
+                            >
+                                <option value="">-- Select {isSilver ? "Silver" : "Gold"} Item --</option>
+                                {currentItemPresets.map(preset => (
+                                    <option key={preset} value={preset}>
+                                        {preset}
+                                    </option>
+                                ))}
+                                <option value="__custom__">✍️ + Other (Type custom item)...</option>
+                            </select>
+                        ) : (
+                            <div className="custom-input-wrap">
+                                <input
+                                    type="text"
+                                    autoFocus
+                                    maxLength={30}
+                                    placeholder={isSilver ? "e.g. Silver Ring, Bracelet..." : "e.g. Ring, Chain..."}
+                                    className={`form-input ${submitted && errors.item_name ? "form-input-error" : ""}`}
+                                    value={form.item_name}
+                                    onChange={e => {
+                                        const clean = sanitizeItemName(e.target.value);
+                                        setForm(prev => ({ ...prev, item_name: clean }));
+                                        if (submitted) {
+                                            const err = validateItemName(clean);
+                                            setErrors(prev => ({ ...prev, item_name: err }));
+                                        }
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    className="btn-input-switch"
+                                    onClick={() => setIsCustomItemName(false)}
+                                    title="Switch back to dropdown list"
+                                >
+                                    ▾
+                                </button>
+                            </div>
+                        )}
+                        {submitted && errors.item_name && (
+                            <span className="form-error-text">⚠️ {errors.item_name}</span>
+                        )}
+                    </div>
+
+                    <div className="form-group">
+                        <label className="form-label">Gross Weight (g)</label>
                         <input
                             type="text"
                             inputMode="decimal"
                             required
+                            maxLength={8}
                             placeholder="0.000"
                             className={`form-input ${submitted && errors.gross_weight ? "form-input-error" : ""}`}
                             value={form.gross_weight}
@@ -303,11 +432,13 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <span className="form-error-text">⚠️ {errors.gross_weight}</span>
                         )}
                     </div>
+
                     <div className="form-group">
-                        <label className="form-label">Stone Wt (g)</label>
+                        <label className="form-label">Stone Weight (g)</label>
                         <input
                             type="text"
                             inputMode="decimal"
+                            maxLength={8}
                             placeholder="0.000"
                             className={`form-input ${submitted && errors.stone_weight ? "form-input-error" : ""}`}
                             value={form.stone_weight}
@@ -324,6 +455,30 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <span className="form-error-text">⚠️ {errors.stone_weight}</span>
                         )}
                     </div>
+
+                    <div className="form-group">
+                        <label className="form-label">
+                            {isSilver ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
+                        </label>
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            className="form-input"
+                            value={isSilver ? form.buy_silver_rate : form.buy_gold_rate}
+                            onChange={e => {
+                                const clean = sanitizeDecimal(e.target.value, 2);
+                                setForm(prev => ({
+                                    ...prev,
+                                    [isSilver ? "buy_silver_rate" : "buy_gold_rate"]: clean
+                                }));
+                            }}
+                        />
+                    </div>
+                </div>
+
+                {/* Margins, Rates & Tenure */}
+                <div className="form-grid-4">
                     <div className="form-group">
                         <div className="form-label-wrapper">
                             <label className="form-label">Purity (%)</label>
@@ -376,7 +531,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                                     autoFocus
                                     inputMode="decimal"
                                     maxLength={5}
-                                    placeholder="e.g. 75.0"
+                                    placeholder="e.g. 84.0"
                                     className={`form-input ${submitted && errors.purity_percentage ? "form-input-error" : ""}`}
                                     value={form.purity_percentage}
                                     onChange={e => {
@@ -402,29 +557,14 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <span className="form-error-text">⚠️ {errors.purity_percentage}</span>
                         )}
                     </div>
-                    <div className="form-group">
-                        <label className="form-label">{isSilver ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}</label>
-                        <input
-                            type="text"
-                            inputMode="decimal"
-                            required
-                            className="form-input"
-                            value={isSilver ? form.buy_silver_rate : form.buy_gold_rate}
-                            onChange={e => {
-                                const clean = sanitizeDecimal(e.target.value, 2);
-                                setForm(prev => ({ ...prev, [isSilver ? "buy_silver_rate" : "buy_gold_rate"]: clean }));
-                            }}
-                        />
-                    </div>
-                </div>
 
-                <div className="form-grid-4">
                     <div className="form-group">
                         <label className="form-label">Security Margin (%)</label>
                         <input
                             type="text"
                             inputMode="decimal"
                             required
+                            maxLength={6}
                             placeholder="e.g. 20.0"
                             className={`form-input ${submitted && errors.security_percentage ? "form-input-error" : ""}`}
                             value={form.security_percentage}
@@ -441,13 +581,15 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <span className="form-error-text">⚠️ {errors.security_percentage}</span>
                         )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Monthly Interest (%)</label>
                         <input
                             type="text"
                             inputMode="decimal"
                             required
-                            placeholder="e.g. 2.0"
+                            maxLength={4}
+                            placeholder="e.g. 3.0"
                             className={`form-input ${submitted && errors.monthly_interest_rate ? "form-input-error" : ""}`}
                             value={form.monthly_interest_rate}
                             onChange={e => {
@@ -463,12 +605,14 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <span className="form-error-text">⚠️ {errors.monthly_interest_rate}</span>
                         )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Tenure (Months)</label>
                         <input
                             type="text"
                             inputMode="numeric"
                             required
+                            maxLength={3}
                             placeholder="e.g. 12"
                             className={`form-input ${submitted && errors.months ? "form-input-error" : ""}`}
                             value={form.months}
@@ -485,31 +629,12 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <span className="form-error-text">⚠️ {errors.months}</span>
                         )}
                     </div>
-                    <div className="form-group">
-                        <label className="form-label">Pledge Date</label>
-                        <input
-                            type="date"
-                            required
-                            className={`form-input ${submitted && errors.pledge_date ? "form-input-error" : ""}`}
-                            value={form.pledge_date}
-                            onChange={e => {
-                                const val = e.target.value;
-                                setForm(prev => ({ ...prev, pledge_date: val }));
-                                if (submitted) {
-                                    setErrors(prev => ({ ...prev, pledge_date: val ? null : "Pledge date is required." }));
-                                }
-                            }}
-                        />
-                        {submitted && errors.pledge_date && (
-                            <span className="form-error-text">⚠️ {errors.pledge_date}</span>
-                        )}
-                    </div>
                 </div>
 
                 {/* Live Suggestions Preview Box */}
-                <div className="calc-preview-box" style={{ margin: "1rem 0" }}>
+                <div className="calc-preview-box">
                     <div className="calc-row">
-                        <span className="calc-label">Net {isSilver ? "Silver" : "Gold"} Weight:</span>
+                        <span className="calc-label">Net Weight:</span>
                         <span className="calc-val" style={{ fontWeight: "600" }}>
                             <SplitNumber
                                 value={Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(3)}
@@ -518,9 +643,9 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Pledge {isSilver ? "Silver" : "Gold"} Value (Buy Price):</span>
+                        <span className="calc-label">Pledge {isSilver ? "Silver" : "Gold"} Value:</span>
                         <span className="calc-val calc-gold-value" style={{ color: isSilver ? "#cbd5e1" : "#eab308" }}>
-                            <SplitNumber prefix="₹" value={calc.goldValue} />
+                            <SplitNumber prefix="₹" value={calc.assetValue} />
                         </span>
                     </div>
                     <div className="calc-row">
@@ -535,9 +660,16 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
                         </span>
                     </div>
+                    <div className="calc-row">
+                        <span className="calc-label">Maximum Loan Time:</span>
+                        <span className="calc-val calc-security-value">
+                            <SplitNumber value={calc.maxLoanTime} suffix={" months"} />
+                        </span>
+                    </div>
                 </div>
 
-                <div className="form-grid-2">
+                {/* Actual Loan Given, Locker Location & Pledge Date */}
+                <div className="form-grid-3">
                     <div className="form-group">
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem" }}>
                             <label className="form-label" style={{ marginBottom: 0 }}>Actual Loan Given (₹)</label>
@@ -561,6 +693,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                         <input
                             type="text"
                             inputMode="decimal"
+                            maxLength={10}
                             placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
                             className={`form-input form-input-highlight ${submitted && errors.actual_loan_amount ? "form-input-error" : ""}`}
                             value={form.actual_loan_amount}
@@ -577,6 +710,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <span className="form-error-text">⚠️ {errors.actual_loan_amount}</span>
                         )}
                     </div>
+
                     <div className="form-group">
                         <label className="form-label">Locker Location</label>
                         {lockers.length > 0 ? (
@@ -585,6 +719,9 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                                 value={form.locker}
                                 onChange={e => setForm({ ...form, locker: e.target.value })}
                             >
+                                {form.locker && !lockers.some(l => l.name === form.locker) && (
+                                    <option value={form.locker}>{form.locker}</option>
+                                )}
                                 {lockers.map(l => (
                                     <option key={l.id} value={l.name}>
                                         {l.name}
@@ -595,6 +732,7 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             <input
                                 type="text"
                                 className="form-input"
+                                required
                                 value={form.locker}
                                 onChange={e => {
                                     const clean = sanitizeLockerName(e.target.value);
@@ -603,9 +741,29 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                             />
                         )}
                     </div>
+
+                    <div className="form-group">
+                        <label className="form-label">Pledge Date</label>
+                        <input
+                            type="date"
+                            required
+                            className={`form-input ${submitted && errors.pledge_date ? "form-input-error" : ""}`}
+                            value={form.pledge_date}
+                            onChange={e => {
+                                const val = e.target.value;
+                                setForm(prev => ({ ...prev, pledge_date: val }));
+                                if (submitted) {
+                                    setErrors(prev => ({ ...prev, pledge_date: val ? null : "Pledge date is required." }));
+                                }
+                            }}
+                        />
+                        {submitted && errors.pledge_date && (
+                            <span className="form-error-text">⚠️ {errors.pledge_date}</span>
+                        )}
+                    </div>
                 </div>
 
-                <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "1rem" }}>
+                <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "1rem", marginBottom: "1rem" }}>
                     <input
                         type="checkbox"
                         id="editItemIsPrivet"
@@ -619,9 +777,17 @@ export default function EditItemModal({ item, onClose, onSuccess, isSecureFolder
                     </label>
                 </div>
 
-                <div className="flex space-x-2 pt-4" style={{ display: "flex", gap: "0.5rem" }}>
-                    <button type="submit" className="btn-submit-gold" style={{ flex: 1, marginTop: 0 }}>Update Item</button>
-                    <button type="button" onClick={onClose} className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold" style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}>Cancel</button>
+                <div className="edit-loan-actions">
+                    <button type="submit" className="btn-submit-gold edit-submit-btn">
+                        Update Loan Details
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="btn-cancel-edit"
+                    >
+                        Cancel
+                    </button>
                 </div>
             </form>
         </div>

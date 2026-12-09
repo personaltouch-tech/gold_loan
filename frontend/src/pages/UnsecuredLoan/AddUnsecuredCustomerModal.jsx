@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { createUnsecuredLoanApi } from "../../service/unsecuredLoanService";
+import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 import {
     sanitizeCustomerName,
     sanitizeMobile,
@@ -117,7 +118,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="unsecured-form" noValidate>
+            <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} className="unsecured-form" noValidate>
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">

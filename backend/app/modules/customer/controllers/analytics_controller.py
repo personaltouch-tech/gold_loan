@@ -9,7 +9,8 @@ from app.modules.unsecured_loan.model import UnsecuredLoans, nested_kisht
 from app.modules.auth.models import GoldRate
 from app.calculations.gold_calc import calculate_gold_loan
 from app.calculations.silver_calc import calculate_silver_loan
-from app.calculations.loan_calc import calculate_loan_interest  
+from app.calculations.loan_calc import calculate_loan_interest
+from app.modules.customer.controllers.loan_stack_controller import override_item_calculations_with_loan_stack
 
 def actual_gold_value_calculation(gross_weight: float, stone_weight: float, purity_percentage: float, current_matel_value: float):
     product_weight = gross_weight - stone_weight
@@ -25,95 +26,250 @@ def actual_silver_value_calculation(gross_weight: float, stone_weight: float, pu
     return net_value
 
 
+def _build_risk_loan_breakdown(item, loans: list, today_date: date):
+    """Build per-account loan breakdown (Parent + Child kists) for risk detail view."""
+    active_loans = [ln for ln in (loans or []) if getattr(ln, "is_active", True) is not False]
+    if not active_loans:
+        principal = float(item.actual_loan_amount or 0.0)
+        calc = calculate_loan_interest(
+            outstanding_principal=principal,
+            interest_rate=item.monthly_interest_rate or 2.0,
+            start_date=item.pledge_date or today_date,
+            today_date=today_date,
+        )
+        return [{
+            "id": None,
+            "loan_type": "PARENT",
+            "sequence_no": 0,
+            "principal_amount": round(principal, 2),
+            "outstanding_principal": round(principal, 2),
+            "interest_rate": float(item.monthly_interest_rate or 2.0),
+            "start_date": str(item.pledge_date) if item.pledge_date else None,
+            "status": "OPEN" if principal > 0 else "CLOSED",
+            "days_elapsed": calc.get("days_elapsed", 0),
+            "effective_days": calc.get("effective_days", 15),
+            "completed_years": calc.get("completed_years", 0),
+            "completed_months": calc.get("completed_months", 0),
+            "remaining_days": calc.get("remaining_days", 0),
+            "elapsed_months": calc.get("elapsed_months", 0),
+            "accrued_interest": round(calc.get("total_interest", 0.0), 2),
+            "recoverable_amount": round(calc.get("recoverable_amount", 0.0), 2),
+        }]
+
+    breakdown = []
+    for ln in active_loans:
+        outstanding = float(ln.outstanding_principal or 0.0)
+        has_payments = (outstanding < float(ln.principal_amount or 0.0)) or bool(ln.payments)
+        if ln.status == "OPEN" and outstanding > 0:
+            calc = calculate_loan_interest(
+                outstanding_principal=outstanding,
+                interest_rate=ln.interest_rate,
+                start_date=ln.start_date or item.pledge_date or today_date,
+                today_date=today_date,
+                is_initial_period=not has_payments,
+            )
+            accrued = calc.get("total_interest", 0.0)
+            rec = calc.get("recoverable_amount", outstanding)
+        else:
+            calc = {}
+            accrued = 0.0
+            rec = 0.0
+
+        breakdown.append({
+            "id": ln.id,
+            "loan_type": ln.loan_type,
+            "sequence_no": ln.sequence_no,
+            "principal_amount": round(float(ln.principal_amount or 0.0), 2),
+            "outstanding_principal": round(outstanding, 2),
+            "interest_rate": float(ln.interest_rate or 0.0),
+            "start_date": str(ln.start_date) if ln.start_date else None,
+            "status": ln.status,
+            "days_elapsed": calc.get("days_elapsed", 0),
+            "effective_days": calc.get("effective_days", 0),
+            "completed_years": calc.get("completed_years", 0),
+            "completed_months": calc.get("completed_months", 0),
+            "remaining_days": calc.get("remaining_days", 0),
+            "elapsed_months": calc.get("elapsed_months", 0),
+            "accrued_interest": round(accrued, 2),
+            "recoverable_amount": round(rec, 2),
+        })
+    return breakdown
+
+
+def _evaluate_risk_items(db: Session, items: list, asset_type: str, today_rate: float, today_date: date, loans_by_item: dict):
+    """Evaluate active gold or silver items against market value using loan-stack totals."""
+    is_gold = asset_type == "gold"
+    risky_items = []
+
+    for r in items:
+        item_loans = loans_by_item.get((r.id, asset_type), [])
+        if is_gold:
+            calc = calculate_gold_loan(
+                today_rate_24k=today_rate,
+                buy_gold_rate=r.buy_gold_rate,
+                gross_weight=r.gross_weight,
+                stone_weight=r.stone_weight or 0.0,
+                purity_percentage=r.purity_percentage,
+                security_percentage=r.security_percentage if r.security_percentage is not None else 20.0,
+                monthly_interest_rate=r.monthly_interest_rate or 2.0,
+                pledge_date=r.pledge_date,
+                actual_loan_amount=r.actual_loan_amount,
+                today_date=today_date,
+                pledge_value=getattr(r, "pledge_value", None),
+            )
+        else:
+            buy_silver_rate = getattr(r, "buy_silver_rate", None) or today_rate
+            calc = calculate_silver_loan(
+                today_silver_rate=today_rate,
+                buy_silver_rate=buy_silver_rate,
+                gross_weight=r.gross_weight,
+                stone_weight=r.stone_weight or 0.0,
+                purity_percentage=r.purity_percentage,
+                security_percentage=r.security_percentage if r.security_percentage is not None else 20.0,
+                monthly_interest_rate=r.monthly_interest_rate or 2.0,
+                pledge_date=r.pledge_date,
+                actual_loan_amount=r.actual_loan_amount,
+                today_date=today_date,
+                pledge_value=getattr(r, "pledge_value", None),
+            )
+
+        calc = override_item_calculations_with_loan_stack(
+            db, r.id, asset_type, calc, today_date, preloaded_loans=item_loans
+        )
+
+        # Paid/settled loans carry no risk exposure
+        active_principal = float(calc.get("loan_amount", 0.0) or 0.0)
+        if calc.get("status") == "CLOSED" or active_principal <= 0:
+            continue
+
+        current_value = float(calc.get("current_gold_value" if is_gold else "current_silver_value", 0.0) or 0.0)
+        recoverable_amount = float(calc.get("recoverable_amount", 0.0) or 0.0)
+
+        # Risk condition matches WARNING (>= 90% of current value) and HIGH RISK (> 100%)
+        if recoverable_amount < (current_value * 0.90):
+            continue
+
+        cust = r.customer
+        lck = getattr(r, "locker", None)
+        risk_percentage = round((recoverable_amount / current_value) * 100.0, 2) if current_value > 0 else 0.0
+        risk_level = "HIGH RISK" if recoverable_amount > current_value else "WARNING"
+
+        row = {
+            "id": r.id,
+            "asset_type": asset_type,
+            "customer_id": r.customer_id,
+            "customer_name": cust.name if cust else "N/A",
+            "customer_mobile": cust.mobile if cust else "N/A",
+            "customer_address": cust.address if cust else "N/A",
+            "item_name": r.item_name,
+            "gross_weight": r.gross_weight,
+            "stone_weight": r.stone_weight or 0.0,
+            "net_weight": calc.get("net_weight", round(max(0.0, (r.gross_weight or 0.0) - (r.stone_weight or 0.0)), 3)),
+            "pure_weight": calc.get("pure_gold_weight" if is_gold else "pure_silver_weight", 0.0),
+            "purity_percentage": r.purity_percentage,
+            "security_percentage": r.security_percentage,
+            "monthly_interest_rate": r.monthly_interest_rate,
+            "pledge_date": str(r.pledge_date) if r.pledge_date else None,
+            "months": r.months,
+            "actual_loan_amount": round(active_principal, 2),
+            "original_loan_amount": round(float(r.actual_loan_amount or 0.0), 2),
+            "locker_id": r.locker_id,
+            "locker_name": lck.name if lck else None,
+            "pledge_value": round(float(calc.get("pledge_gold_value" if is_gold else "pledge_silver_value", 0.0) or 0.0), 2),
+            "current_value": round(current_value, 2),
+            "recoverable_amount": round(recoverable_amount, 2),
+            "total_interest": round(float(calc.get("total_interest", 0.0) or 0.0), 2),
+            "monthly_interest": round(float(calc.get("monthly_interest", 0.0) or 0.0), 2),
+            "daily_interest": round(float(calc.get("daily_interest", 0.0) or 0.0), 2),
+            "days_elapsed": calc.get("days_elapsed", 0),
+            "effective_days": calc.get("effective_days", 15),
+            "completed_years": calc.get("completed_years", 0),
+            "completed_months": calc.get("completed_months", 0),
+            "remaining_days": calc.get("remaining_days", 0),
+            "risk_delta": round(recoverable_amount - current_value, 2),
+            "risk_percentage": risk_percentage,
+            "risk_level": risk_level,
+            "is_privet": bool(getattr(r, "is_privet", False)),
+            "loans": _build_risk_loan_breakdown(r, item_loans, today_date),
+        }
+        if is_gold:
+            row["buy_gold_rate"] = r.buy_gold_rate
+            row["today_gold_rate"] = today_rate
+        else:
+            row["buy_silver_rate"] = r.buy_silver_rate
+            row["today_silver_rate"] = today_rate
+
+        risky_items.append(row)
+
+    return risky_items
+
+
 def calculate_risk(db: Session, today_date: date | None = None):
     if today_date is None:
         today_date = date.today()
-        
-    rate_record = db.query(GoldRate).filter(GoldRate.date == today_date).first()
 
+    rate_record = db.query(GoldRate).filter(GoldRate.date == today_date).first()
     if not rate_record:
         rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
-        
-    today_gold_value = rate_record.rate_24k if rate_record and rate_record.rate_24k else 145000.0
-    today_silver_value = rate_record.rate_silver if rate_record and rate_record.rate_silver else 233000.0
-    
-    risky_gold_item = db.query(models.GoldItem).options(
-        joinedload(models.GoldItem.customer)
+
+    today_gold_value = rate_record.rate_24k if (rate_record and rate_record.rate_24k and rate_record.rate_24k > 0) else 145000.0
+    today_silver_value = rate_record.rate_silver if (rate_record and rate_record.rate_silver and rate_record.rate_silver > 0) else 233000.0
+
+    # Evaluate all active items (never pre-filter by buy_rate >= today_rate,
+    # because accrued interest / child loans can push older low-rate pledges into risk)
+    active_gold_items = db.query(models.GoldItem).options(
+        joinedload(models.GoldItem.customer),
+        joinedload(models.GoldItem.locker),
     ).filter(
-        models.GoldItem.buy_gold_rate >= today_gold_value, models.GoldItem.is_active == True
-    ).all()
-    
-    risky_silver_item = db.query(models.SilverItem).options(
-        joinedload(models.SilverItem.customer)
-    ).filter(
-        models.SilverItem.buy_silver_rate >= today_silver_value, models.SilverItem.is_active == True
+        models.GoldItem.is_active == True
     ).all()
 
-    original_risky_gold_item = []
-    original_risky_silver_item = []
-    
-    for r in risky_gold_item:
-        calc_amount = actual_gold_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_gold_value)
-        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date, today_date=today_date)
-        
-        if (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
-            cust = r.customer
+    active_silver_items = db.query(models.SilverItem).options(
+        joinedload(models.SilverItem.customer),
+        joinedload(models.SilverItem.locker),
+    ).filter(
+        models.SilverItem.is_active == True
+    ).all()
 
-            original_risky_gold_item.append({
-                "id": r.id,
-                "customer_id": r.customer_id,
-                "customer_name": cust.name if cust else "N/A",
-                "customer_mobile": cust.mobile if cust else "N/A",
-                "customer_address": cust.address if cust else "N/A",
-                "item_name": r.item_name,
-                "gross_weight": r.gross_weight,
-                "stone_weight": r.stone_weight,
-                "purity_percentage": r.purity_percentage,
-                "security_percentage": r.security_percentage,
-                "monthly_interest_rate": r.monthly_interest_rate,
-                "pledge_date": str(r.pledge_date) if r.pledge_date else None,
-                "months": r.months,
-                "actual_loan_amount": r.actual_loan_amount,
-                "locker_id": r.locker_id,
-                "buy_gold_rate": r.buy_gold_rate,
-                "today_gold_rate": today_gold_value,
-                "current_value": round(calc_amount, 2),
-                "recoverable_amount": round(calc["recoverable_amount"], 2),
-                "risk_delta": round(calc["recoverable_amount"] - calc_amount, 2),
-                "is_privet": r.is_privet
-            })
-            
-    for r in risky_silver_item:
-        calc_amount = actual_silver_value_calculation(r.gross_weight, r.stone_weight, r.purity_percentage, today_silver_value)
-        calc = calculate_loan_interest(r.actual_loan_amount, r.monthly_interest_rate, r.pledge_date, today_date=today_date)
+    # Prefetch loan stack & payments in bulk chunks for accurate debt totals
+    loans_by_item = defaultdict(list)
+    CHUNK_SIZE = 1000
+    gold_ids = [g.id for g in active_gold_items]
+    silver_ids = [s.id for s in active_silver_items]
 
-        if (calc["recoverable_amount"] + (calc["recoverable_amount"] * 0.1)) >= calc_amount:
-            cust = r.customer
+    for i in range(0, len(gold_ids), CHUNK_SIZE):
+        chunk = gold_ids[i:i + CHUNK_SIZE]
+        if chunk:
+            loans = db.query(models.LoanAccount).options(
+                selectinload(models.LoanAccount.payments)
+            ).filter(
+                models.LoanAccount.item_type == "gold",
+                models.LoanAccount.item_id.in_(chunk),
+            ).all()
+            for ln in loans:
+                if getattr(ln, "is_active", True) is not False:
+                    loans_by_item[(ln.item_id, "gold")].append(ln)
 
-            original_risky_silver_item.append({
-                "id": r.id,
-                "customer_id": r.customer_id,
-                "customer_name": cust.name if cust else "N/A",
-                "customer_mobile": cust.mobile if cust else "N/A",
-                "customer_address": cust.address if cust else "N/A",
-                "item_name": r.item_name,
-                "gross_weight": r.gross_weight,
-                "stone_weight": r.stone_weight,
-                "purity_percentage": r.purity_percentage,
-                "security_percentage": r.security_percentage,
-                "monthly_interest_rate": r.monthly_interest_rate,
-                "pledge_date": str(r.pledge_date) if r.pledge_date else None,
-                "months": r.months,
-                "actual_loan_amount": r.actual_loan_amount,
-                "locker_id": r.locker_id,
-                "buy_silver_rate": r.buy_silver_rate,
-                "today_silver_rate": today_silver_value,
-                "current_value": round(calc_amount, 2),
-                "recoverable_amount": round(calc["recoverable_amount"], 2),
-                "risk_delta": round(calc["recoverable_amount"] - calc_amount, 2),
-                "is_privet": r.is_privet
-            })
-            
+    for i in range(0, len(silver_ids), CHUNK_SIZE):
+        chunk = silver_ids[i:i + CHUNK_SIZE]
+        if chunk:
+            loans = db.query(models.LoanAccount).options(
+                selectinload(models.LoanAccount.payments)
+            ).filter(
+                models.LoanAccount.item_type == "silver",
+                models.LoanAccount.item_id.in_(chunk),
+            ).all()
+            for ln in loans:
+                if getattr(ln, "is_active", True) is not False:
+                    loans_by_item[(ln.item_id, "silver")].append(ln)
+
+    original_risky_gold_item = _evaluate_risk_items(
+        db, active_gold_items, "gold", today_gold_value, today_date, loans_by_item
+    )
+    original_risky_silver_item = _evaluate_risk_items(
+        db, active_silver_items, "silver", today_silver_value, today_date, loans_by_item
+    )
+
     return {
         "original_risky_gold_item": original_risky_gold_item,
         "original_risky_silver_item": original_risky_silver_item

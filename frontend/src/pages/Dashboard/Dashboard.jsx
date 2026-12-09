@@ -188,9 +188,10 @@ export default function Dashboard() {
             // =========================
             if (securityTarget.action === "EDIT_ITEM") {
                 const item = securityTarget.item;
+                const customer = securityTarget.customer;
 
                 setSecurityTarget(null);
-                setSelectedItemForEdit(item);
+                setSelectedItemForEdit({ ...item, customer });
                 return;
             }
 
@@ -213,8 +214,9 @@ export default function Dashboard() {
             // =========================
             if (securityTarget.action === "LOAN_SECURITY_VIEW") {
                 const item = securityTarget.item;
+                const customer = securityTarget.customer;
                 setSecurityTarget(null);
-                setActiveLoanItem(item);
+                setActiveLoanItem({ ...item, customer });
                 return;
             }
 
@@ -577,16 +579,14 @@ export default function Dashboard() {
                                                                 <div className="action-buttons-group">
                                                                     <button
                                                                         onClick={() => {
-                                                                            if (!isClosed) {
-                                                                                setSecurityTarget({
-                                                                                    action: "LOAN_SECURITY_VIEW",
-                                                                                    item: item
-                                                                                });
-                                                                            }
+                                                                            setSecurityTarget({
+                                                                                action: "LOAN_SECURITY_VIEW",
+                                                                                item: item,
+                                                                                customer: cust,
+                                                                            });
                                                                         }}
-                                                                        disabled={isClosed}
                                                                         className={`btn-table-action btn-loans ${isClosed ? "paid" : "active"}`}
-                                                                        title={isClosed ? "Loan is closed and settled" : "Manage Loans & Repayments"}
+                                                                        title={isClosed ? "Loan is closed and settled (Open to view or delete)" : "Manage Loans & Repayments"}
                                                                     >
                                                                         {isClosed ? "✓ Loans (Paid)" : " Loans"}
                                                                     </button>
@@ -596,6 +596,7 @@ export default function Dashboard() {
                                                                                 setSecurityTarget({
                                                                                     action: "EDIT_ITEM",
                                                                                     item: item,
+                                                                                    customer: cust,
                                                                                 });
                                                                             }
                                                                         }}
@@ -612,21 +613,6 @@ export default function Dashboard() {
                                                                         title="View Full Transaction History"
                                                                     >
                                                                         History
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => {
-                                                                            if (window.confirm(`Move "${item.item_name}" to History (soft delete)? You can recover it anytime from Customer History.`)) {
-                                                                                setSecurityTarget({
-                                                                                    action: "DELETE_ITEM",
-                                                                                    item: item,
-                                                                                });
-                                                                            }
-                                                                        }}
-                                                                        className="btn-table-action btn-delete"
-                                                                        title="Soft delete item (moves to History)"
-                                                                    >
-                                                                        Delete
                                                                     </button>
                                                                 </div>
                                                             </td>
@@ -780,6 +766,7 @@ export default function Dashboard() {
                         <button onClick={() => setSelectedItemForEdit(null)} className="modal-close-btn">✕</button>
                         <EditItemModal
                             item={selectedItemForEdit}
+                            customer={selectedItemForEdit?.customer}
                             onClose={() => setSelectedItemForEdit(null)}
                             onSuccess={() => { setSelectedItemForEdit(null); fetchDashboardData(); }}
                         />
@@ -793,8 +780,16 @@ export default function Dashboard() {
                         <button onClick={() => setActiveLoanItem(null)} className="modal-close-btn">✕</button>
                         <ManageLoansModal
                             item={activeLoanItem}
+                            customer={activeLoanItem?.customer}
                             onClose={() => setActiveLoanItem(null)}
                             onSuccess={() => { fetchDashboardData(); }}
+                            onDeleteItem={(targetItem) => {
+                                setActiveLoanItem(null);
+                                setSecurityTarget({
+                                    action: "DELETE_ITEM",
+                                    item: targetItem,
+                                });
+                            }}
                         />
                     </div>
                 </div>

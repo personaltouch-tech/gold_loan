@@ -146,8 +146,9 @@ export default function SecureFolder() {
 
       if (securityTarget.action === "EDIT_ITEM") {
         const item = securityTarget.item;
+        const customer = securityTarget.customer;
         setSecurityTarget(null);
-        setSelectedItemForEdit(item);
+        setSelectedItemForEdit({ ...item, customer });
         return;
       }
 
@@ -242,7 +243,7 @@ export default function SecureFolder() {
               🔒
             </div>
 
-            <h2 style={{ fontFamily: "'Playfair Display', serif", color: "var(--text-white)", fontSize: "1.6rem", fontWeight: "500", margin: "0 0 0.5rem 0" }}>
+            <h2 style={{ fontFamily: `'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`, color: "var(--text-white)", fontSize: "1.6rem", fontWeight: "500", margin: "0 0 0.5rem 0" }}>
               Old Customer Folder Protection
             </h2>
             <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: "1.5rem", lineHeight: "1.5" }}>
@@ -324,7 +325,7 @@ export default function SecureFolder() {
         alignItems: "center"
       }}>
         <div>
-          <h2 style={{ margin: 0, color: "var(--text-gold)", fontSize: "1.4rem", display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: "'Playfair Display', serif" }}>
+          <h2 style={{ margin: 0, color: "var(--text-gold)", fontSize: "1.4rem", display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: `'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` }}>
             {t("secureFolder.title")}
           </h2>
           <p style={{ margin: "4px 0 0 0", color: "var(--text-muted)", fontSize: "0.85rem" }}>
@@ -622,11 +623,10 @@ export default function SecureFolder() {
                                 <td className="action-cell">
                                   <button
                                     onClick={() => {
-                                      if (!isClosed) setActiveLoanItem(item);
+                                      setActiveLoanItem({ ...item, customer: cust });
                                     }}
-                                    disabled={isClosed}
                                     className={`btn-action btn-loans-manage ${isClosed ? "paid" : "pending"}`}
-                                    title={isClosed ? "Loan is closed and settled" : "Manage Loans & Repayments"}
+                                    title={isClosed ? "Loan is closed and settled (Open to view or delete)" : "Manage Loans & Repayments"}
                                   >
                                     {isClosed ? "✓ Loans (Paid)" : "⚡ Loans"}
                                   </button>
@@ -637,6 +637,7 @@ export default function SecureFolder() {
                                         setSecurityTarget({
                                           action: "EDIT_ITEM",
                                           item: item,
+                                          customer: cust,
                                         });
                                       }
                                     }}
@@ -657,21 +658,6 @@ export default function SecureFolder() {
                                     title="View Full Transaction History"
                                   >
                                     📜 History
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (window.confirm(`Move "${item.item_name}" to History (soft delete)? You can recover it anytime from Customer History.`)) {
-                                        setSecurityTarget({
-                                          action: "DELETE_ITEM",
-                                          item: item,
-                                        });
-                                      }
-                                    }}
-                                    className="btn-action btn-delete"
-                                    title="Soft delete item (moves to History)"
-                                  >
-                                    Delete
                                   </button>
                                 </td>
                               </tr>
@@ -784,6 +770,7 @@ export default function SecureFolder() {
             <EditItemModal
               isSecureFolder={true}
               item={selectedItemForEdit}
+              customer={selectedItemForEdit?.customer}
               onClose={() => setSelectedItemForEdit(null)}
               onSuccess={() => { setSelectedItemForEdit(null); fetchPrivetDashboardData(); }}
             />
@@ -797,8 +784,16 @@ export default function SecureFolder() {
             <button onClick={() => setActiveLoanItem(null)} className="modal-close-btn">✕</button>
             <ManageLoansModal
               item={activeLoanItem}
+              customer={activeLoanItem?.customer}
               onClose={() => setActiveLoanItem(null)}
               onSuccess={() => { fetchPrivetDashboardData(); }}
+              onDeleteItem={(targetItem) => {
+                setActiveLoanItem(null);
+                setSecurityTarget({
+                  action: "DELETE_ITEM",
+                  item: targetItem,
+                });
+              }}
               isDummyMode={isDummyMode}
             />
           </div>

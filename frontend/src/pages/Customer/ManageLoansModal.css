@@ -48,7 +48,7 @@
   margin: 0 auto;
   border: 1px solid var(--modal-gold-border);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   box-sizing: border-box;
   overflow: hidden;
   transition: background 0.25s ease, color 0.25s ease;
@@ -986,4 +986,33 @@
 .btn-primary-repay:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.btn-delete-item-inside {
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-delete-item-inside:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+[data-theme="light"] .btn-delete-item-inside {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+[data-theme="light"] .btn-delete-item-inside:hover {
+  background: #fecaca;
+  color: #991b1b;
 }
