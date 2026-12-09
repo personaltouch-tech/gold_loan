@@ -468,15 +468,15 @@ export default function RiskAssessment() {
                       <thead>
                         <tr>
                           <th>Item ID</th>
+                          <th>Loan Date</th>
                           <th>Customer</th>
                           <th>Item Name</th>
                           <th>Weight & Purity</th>
                           <th>Rate (Today / Buy)</th>
-                          <th className="text-right">Given Loan</th>
+                          <th className="text-right">Given Loanff</th>
+                          <th className="text-center">Difference</th>
                           <th className="text-right">Total Dues</th>
                           <th className="text-right">Today Value</th>
-                          <th className="text-center">Difference</th>
-                          <th>Loan Date</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -495,6 +495,12 @@ export default function RiskAssessment() {
                             <tr key={`gold-${item.id}`}>
                               <td>
                                 <span className="risk-id-pill">#{item.id}</span>
+                              </td>
+                              <td>
+                                <div className="risk-date-cell">
+                                  <Calendar size={11} />
+                                  <span>{item.pledge_date || "N/A"}</span>
+                                </div>
                               </td>
                               <td>
                                 <div className="risk-cust-name">{item.customer_name || "N/A"}</div>
@@ -533,12 +539,6 @@ export default function RiskAssessment() {
                               <td className="text-right font-bold">
                                 ₹{Math.round(item.actual_loan_amount || 0).toLocaleString("en-IN")}
                               </td>
-                              <td className={`text-right font-bold ${duesColorClass}`}>
-                                ₹{Math.round(item.recoverable_amount || 0).toLocaleString("en-IN")}
-                              </td>
-                              <td className="text-right text-silver">
-                                ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
-                              </td>
                               <td className="text-center">
                                 <span className={`risk-delta-tag ${isDeficit ? "risk-delta-red" : "risk-delta-orange"}`}>
                                   {isDeficit ? (
@@ -558,12 +558,14 @@ export default function RiskAssessment() {
                                   )}
                                 </span>
                               </td>
-                              <td>
-                                <div className="risk-date-cell">
-                                  <Calendar size={11} />
-                                  <span>{item.pledge_date || "N/A"}</span>
-                                </div>
+                              <td className={`text-right font-bold ${duesColorClass}`}>
+                                ₹{Math.round(item.recoverable_amount || 0).toLocaleString("en-IN")}
                               </td>
+                              <td className="text-right text-silver">
+                                ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
+                              </td>
+
+
                             </tr>
                           );
                         })}
@@ -638,15 +640,17 @@ export default function RiskAssessment() {
                       <thead>
                         <tr>
                           <th>Item ID</th>
+                          <th>Loan Date</th>
                           <th>Customer</th>
                           <th>Item Name</th>
                           <th>Weight & Purity</th>
                           <th>Rate (Today / Buy)</th>
                           <th className="text-right">Given Loan</th>
+                          <th className="text-center">Difference</th>
                           <th className="text-right">Total Dues</th>
                           <th className="text-right">Today Value</th>
-                          <th className="text-center">Difference</th>
-                          <th>Loan Date</th>
+
+
                         </tr>
                       </thead>
                       <tbody>
@@ -665,6 +669,12 @@ export default function RiskAssessment() {
                             <tr key={`silver-${item.id}`}>
                               <td>
                                 <span className="risk-id-pill">#{item.id}</span>
+                              </td>
+                              <td>
+                                <div className="risk-date-cell">
+                                  <Calendar size={11} />
+                                  <span>{item.pledge_date || "N/A"}</span>
+                                </div>
                               </td>
                               <td>
                                 <div className="risk-cust-name">{item.customer_name || "N/A"}</div>
@@ -703,12 +713,6 @@ export default function RiskAssessment() {
                               <td className="text-right font-bold">
                                 ₹{Math.round(item.actual_loan_amount || 0).toLocaleString("en-IN")}
                               </td>
-                              <td className={`text-right font-bold ${duesColorClass}`}>
-                                ₹{Math.round(item.recoverable_amount || 0).toLocaleString("en-IN")}
-                              </td>
-                              <td className="text-right text-silver">
-                                ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
-                              </td>
                               <td className="text-center">
                                 <span className={`risk-delta-tag ${isDeficit ? "risk-delta-red" : "risk-delta-orange"}`}>
                                   {isDeficit ? (
@@ -728,12 +732,14 @@ export default function RiskAssessment() {
                                   )}
                                 </span>
                               </td>
-                              <td>
-                                <div className="risk-date-cell">
-                                  <Calendar size={11} />
-                                  <span>{item.pledge_date || "N/A"}</span>
-                                </div>
+                              <td className={`text-right font-bold ${duesColorClass}`}>
+                                ₹{Math.round(item.recoverable_amount || 0).toLocaleString("en-IN")}
                               </td>
+                              <td className="text-right text-silver">
+                                ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
+                              </td>
+
+
                             </tr>
                           );
                         })}
