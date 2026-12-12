@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import SplitNumber from "../Common/SplitNumber";
 import "./InvestmentAnalyticsGraph.css";
 
@@ -7,6 +8,7 @@ export default function InvestmentAnalyticsGraph({
     selectedYear = 0,
     onYearChange
 }) {
+    const { t } = useTranslation();
     const [selectedMetal, setSelectedMetal] = useState("gold"); // "gold", "silver", "gold_silver", or "combined"
     const [activeMonthKey, setActiveMonthKey] = useState(null);
     const [showItemDetails, setShowItemDetails] = useState(false);
@@ -48,10 +50,10 @@ export default function InvestmentAnalyticsGraph({
             <div className="analytics-comp-header">
                 <div className="analytics-comp-title-group">
                     <h2 className="analytics-comp-title">
-                        Investment & Interest Analytics
+                        {t("analyticsPage.title", "Investment & Interest Analytics")}
                     </h2>
                     <p className="analytics-comp-desc">
-                        Track loan disbursements, collected interest, and historical portfolio growth
+                        {t("analyticsPage.subtitle", "Track loan disbursements, collected interest, and historical portfolio growth")}
                     </p>
                 </div>
 
@@ -67,7 +69,7 @@ export default function InvestmentAnalyticsGraph({
                                     setActiveMonthKey(null);
                                 }}
                             >
-                                All Years
+                                {t("analyticsPage.allYears", "All Years")}
                             </button>
                             {availableYears.map(yr => (
                                 <button
@@ -95,7 +97,7 @@ export default function InvestmentAnalyticsGraph({
                                 setActiveMonthKey(null);
                             }}
                         >
-                            Gold
+                            {t("common.gold", "Gold")}
                         </button>
                         <button
                             type="button"
@@ -105,7 +107,7 @@ export default function InvestmentAnalyticsGraph({
                                 setActiveMonthKey(null);
                             }}
                         >
-                            Silver
+                            {t("common.silver", "Silver")}
                         </button>
                         <button
                             type="button"
@@ -115,7 +117,7 @@ export default function InvestmentAnalyticsGraph({
                                 setActiveMonthKey(null);
                             }}
                         >
-                            Gold &amp; Silver
+                            {t("common.goldSilver", "Gold & Silver")}
                         </button>
                         <button
                             type="button"
@@ -125,7 +127,7 @@ export default function InvestmentAnalyticsGraph({
                                 setActiveMonthKey(null);
                             }}
                         >
-                            Combined
+                            {t("analyticsPage.portfolioLabel", "Combined")}
                         </button>
                     </div>
                 </div>
@@ -134,37 +136,37 @@ export default function InvestmentAnalyticsGraph({
             {/* 4 Professional Compact Rectangular Stat Boxes (Matching Project Theme) */}
             <div className="analytics-stats-grid">
                 <div className="analytics-stat-card">
-                    <span className="stat-card-label">Total Loans Given</span>
+                    <span className="stat-card-label">{t("analyticsPage.totalMoneyOut", "Total Loans Given")}</span>
                     <strong className="stat-card-value text-gold">
-                        {overallTotals.totalLoansCount || 0} Loans
+                        {overallTotals.totalLoansCount || 0} {t("analyticsPage.loans", "Loans")}
                     </strong>
                     <span className="stat-card-sub">
-                        {overallTotals.settledLoansCount || 0} Settled / {overallTotals.activeLoansCount || 0} Active
+                        {overallTotals.settledLoansCount || 0} {t("common.settled", "Settled")} / {overallTotals.activeLoansCount || 0} {t("common.active", "Active")}
                     </span>
                 </div>
 
                 <div className="analytics-stat-card">
-                    <span className="stat-card-label">Total Loan Amount</span>
+                    <span className="stat-card-label">{t("dashboard.totalLoan", "Total Loan Amount")}</span>
                     <strong className="stat-card-value text-white">
                         <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(2)} useGrouping={true} />
                     </strong>
-                    <span className="stat-card-sub">Total Principal Disbursed</span>
+                    <span className="stat-card-sub">{t("analyticsPage.loanGivenInMonth", "Total Principal Disbursed")}</span>
                 </div>
 
                 <div className="analytics-stat-card">
-                    <span className="stat-card-label">Collected Interest</span>
+                    <span className="stat-card-label">{t("analyticsPage.collected", "Collected Interest")}</span>
                     <strong className="stat-card-value text-gold">
                         <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestPaid || 0).toFixed(2)} useGrouping={true} />
                     </strong>
-                    <span className="stat-card-sub">Realized Cash Profit</span>
+                    <span className="stat-card-sub">{t("analyticsPage.totalInterestProfit", "Realized Cash Profit")}</span>
                 </div>
 
                 <div className="analytics-stat-card">
-                    <span className="stat-card-label">Running Accrued Interest</span>
+                    <span className="stat-card-label">{t("analyticsPage.accrued", "Running Accrued Interest")}</span>
                     <strong className="stat-card-value text-silver">
                         <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestAccrued || 0).toFixed(2)} useGrouping={true} />
                     </strong>
-                    <span className="stat-card-sub">Live Accumulating Dues</span>
+                    <span className="stat-card-sub">{t("analyticsPage.interestProfit", "Live Accumulating Dues")}</span>
                 </div>
             </div>
 
@@ -173,21 +175,21 @@ export default function InvestmentAnalyticsGraph({
                 <div className="chart-header-row">
                     <div>
                         <div className="chart-title">
-                            Monthly Loan Disbursement
+                            {t("analyticsPage.monthlyTitle", "Monthly Loan Disbursement")}
                         </div>
                         <div className="chart-subtitle">
-                            Click on any month to view loan details and interest profit
+                            {t("analyticsPage.monthlySubtitle", "Click on any month to view loan details and interest profit")}
                         </div>
                     </div>
                     <div className="chart-legend">
                         <span className={`legend-indicator ${isGold ? "legend-gold" : isSilver ? "legend-silver" : "legend-combined"}`}></span>
-                        <span>Loan Amount Given ({isGold ? "Gold" : isSilver ? "Silver" : isGoldSilver ? "Gold & Silver" : "Combined"})</span>
+                        <span>{t("analyticsPage.loanAmountGiven", "Loan Amount Given")} ({isGold ? t("common.gold", "Gold") : isSilver ? t("common.silver", "Silver") : isGoldSilver ? t("common.goldSilver", "Gold & Silver") : t("analyticsPage.portfolioLabel", "Combined")})</span>
                     </div>
                 </div>
 
                 {monthlyData.length === 0 ? (
                     <div className="no-chart-data">
-                        No {isGold ? "gold" : isSilver ? "silver" : isGoldSilver ? "gold & silver" : "loan"} disbursements found for {selectedYear === 0 ? "the selected period" : `year ${selectedYear}`}.
+                        {t("analyticsPage.noData", "No disbursements found for")} {selectedYear === 0 ? t("analyticsPage.selectedPeriod", "the selected period") : `${t("analyticsPage.yearPrefix", "year")} ${selectedYear}`}.
                     </div>
                 ) : (
                     <div className="bars-graph-container">
@@ -205,13 +207,13 @@ export default function InvestmentAnalyticsGraph({
                                         {/* Tooltip on hover */}
                                         <div className="pillar-tooltip">
                                             <div className="tooltip-month">{m.fullLabel}</div>
-                                            <div><strong>Loan Given:</strong> {formatINR(m.loanAmountDisbursed)}</div>
-                                            <div><strong>Total Loans:</strong> {m.totalLoansCount} ({m.settledLoansCount} Settled, {m.activeLoansCount} Active)</div>
-                                            <div><strong>Interest Profit:</strong> +{formatINR(m.totalInterestProfit)}</div>
-                                            <div><span className="tooltip-subtext">(Collected: {formatINR(m.totalInterestPaid)} | Accrued: {formatINR(m.totalInterestAccrued)})</span></div>
-                                            <div><strong>Market Value:</strong> {formatINR(m.marketCollateralValue)}</div>
+                                            <div><strong>{t("analyticsPage.loanGiven", "Loan Given:")}</strong> {formatINR(m.loanAmountDisbursed)}</div>
+                                            <div><strong>{t("analyticsPage.totalLoans", "Total Loans:")}</strong> {m.totalLoansCount} ({m.settledLoansCount} {t("common.settled", "Settled")}, {m.activeLoansCount} {t("common.active", "Active")})</div>
+                                            <div><strong>{t("analyticsPage.interestProfit", "Interest Profit:")}</strong> +{formatINR(m.totalInterestProfit)}</div>
+                                            <div><span className="tooltip-subtext">({t("analyticsPage.collected", "Collected:")} {formatINR(m.totalInterestPaid)} | {t("analyticsPage.accrued", "Accrued:")} {formatINR(m.totalInterestAccrued)})</span></div>
+                                            <div><strong>{t("analyticsPage.marketValue", "Market Value:")}</strong> {formatINR(m.marketCollateralValue)}</div>
                                             {m.pureWeight > 0 && (
-                                                <div><strong>Weight:</strong> {m.pureWeight.toFixed(3)}g</div>
+                                                <div><strong>{t("analyticsPage.weight", "Weight:")}</strong> {m.pureWeight.toFixed(3)}g</div>
                                             )}
                                         </div>
 
@@ -228,7 +230,7 @@ export default function InvestmentAnalyticsGraph({
                                             >
                                                 {/* Loans count badge inside pillar */}
                                                 <span className="pillar-count-badge">
-                                                    {m.totalLoansCount} {m.totalLoansCount === 1 ? 'loan' : 'loans'}
+                                                    {m.totalLoansCount} {m.totalLoansCount === 1 ? t("analyticsPage.loan", "loan") : t("analyticsPage.loans", "loans")}
                                                 </span>
                                             </div>
                                         </div>
@@ -251,10 +253,10 @@ export default function InvestmentAnalyticsGraph({
                     <div className="month-calc-header">
                         <div className="month-calc-title-group">
                             <strong className="month-calc-title">
-                                {activeMonthData.fullLabel} — Monthly Summary
+                                {activeMonthData.fullLabel} — {t("analyticsPage.monthlySummary", "Monthly Summary")}
                             </strong>
                             <span className="month-loan-pill">
-                                {activeMonthData.totalLoansCount} {activeMonthData.totalLoansCount === 1 ? 'Loan' : 'Loans'} ({activeMonthData.settledLoansCount} Settled, {activeMonthData.activeLoansCount} Active)
+                                {activeMonthData.totalLoansCount} {activeMonthData.totalLoansCount === 1 ? t("analyticsPage.loan", "Loan") : t("analyticsPage.loans", "Loans")} ({activeMonthData.settledLoansCount} {t("common.settled", "Settled")}, {activeMonthData.activeLoansCount} {t("common.active", "Active")})
                             </span>
                         </div>
                         <div className="month-header-actions">
@@ -263,7 +265,7 @@ export default function InvestmentAnalyticsGraph({
                                 className="toggle-items-btn"
                                 onClick={() => setShowItemDetails(!showItemDetails)}
                             >
-                                {showItemDetails ? "Hide Loan List" : "View Customer Loans"}
+                                {showItemDetails ? t("analyticsPage.hideLoanList", "Hide Loan List") : t("analyticsPage.viewCustomerLoans", "View Customer Loans")}
                             </button>
                             <button
                                 type="button"
@@ -273,39 +275,39 @@ export default function InvestmentAnalyticsGraph({
                                     setShowItemDetails(false);
                                 }}
                             >
-                                ✕ Close
+                                ✕ {t("common.close", "Close")}
                             </button>
                         </div>
                     </div>
 
                     <div className="month-calc-grid">
                         <div className="calc-item">
-                            <span>Loan Given In Month</span>
+                            <span>{t("analyticsPage.loanGivenInMonth", "Loan Given In Month")}</span>
                             <strong>{formatINR(activeMonthData.loanAmountDisbursed)}</strong>
                         </div>
                         <div className="calc-item">
-                            <span>Total Interest Profit</span>
+                            <span>{t("analyticsPage.totalInterestProfit", "Total Interest Profit")}</span>
                             <strong className="text-gold">+{formatINR(activeMonthData.totalInterestProfit)}</strong>
                             <small className="calc-item-sub">
-                                (Collected: {formatINR(activeMonthData.totalInterestPaid)} | Accrued: {formatINR(activeMonthData.totalInterestAccrued)})
+                                ({t("analyticsPage.collected", "Collected:")} {formatINR(activeMonthData.totalInterestPaid)} | {t("analyticsPage.accrued", "Accrued:")} {formatINR(activeMonthData.totalInterestAccrued)})
                             </small>
                         </div>
                         <div className="calc-item">
-                            <span>Collateral Market Value</span>
+                            <span>{t("analyticsPage.collateralMarketValue", "Collateral Market Value")}</span>
                             <strong className="text-silver">{formatINR(activeMonthData.marketCollateralValue)}</strong>
                             {activeMonthData.pureWeight > 0 && (
                                 <small className="calc-item-sub">
-                                    {activeMonthData.pureWeight.toFixed(3)}g Pure Metal
+                                    {activeMonthData.pureWeight.toFixed(3)}g {t("analyticsPage.pureMetal", "Pure Metal")}
                                 </small>
                             )}
                         </div>
                         <div className="calc-item">
-                            <span>Interest Loss / Deficit</span>
+                            <span>{t("analyticsPage.interestLossDeficit", "Interest Loss / Deficit")}</span>
                             <strong>
-                                {activeMonthData.interestLoss > 0 ? `-${formatINR(activeMonthData.interestLoss)}` : "₹0 (Safe)"}
+                                {activeMonthData.interestLoss > 0 ? `-${formatINR(activeMonthData.interestLoss)}` : t("analyticsPage.safeZero", "₹0 (Safe)")}
                             </strong>
                             <small className="calc-item-sub">
-                                {activeMonthData.interestLoss > 0 ? "Uncovered Portfolio Risk" : "100% Fully Covered"}
+                                {activeMonthData.interestLoss > 0 ? t("analyticsPage.uncoveredRisk", "Uncovered Portfolio Risk") : t("analyticsPage.fullyCovered", "100% Fully Covered")}
                             </small>
                         </div>
                     </div>
@@ -316,13 +318,13 @@ export default function InvestmentAnalyticsGraph({
                             <table className="month-items-table">
                                 <thead>
                                     <tr>
-                                        <th>Customer</th>
-                                        <th>Item Name</th>
-                                        <th className="text-right">Given Loan</th>
-                                        <th className="text-right">Outstanding</th>
-                                        <th className="text-right">Total Interest</th>
-                                        <th className="text-center">Status</th>
-                                        <th>Loan Date</th>
+                                        <th>{t("analyticsPage.colCustomer", "Customer")}</th>
+                                        <th>{t("analyticsPage.colItemName", "Item Name")}</th>
+                                        <th className="text-right">{t("analyticsPage.colGivenLoan", "Given Loan")}</th>
+                                        <th className="text-right">{t("analyticsPage.colOutstanding", "Outstanding")}</th>
+                                        <th className="text-right">{t("analyticsPage.colTotalInterest", "Total Interest")}</th>
+                                        <th className="text-center">{t("analyticsPage.colStatus", "Status")}</th>
+                                        <th>{t("analyticsPage.colLoanDate", "Loan Date")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -341,7 +343,7 @@ export default function InvestmentAnalyticsGraph({
                                             <td className="text-right text-gold font-bold">+{formatINR(it.totalInterest)}</td>
                                             <td className="text-center">
                                                 <span className={`status-badge ${it.status === "CLOSED" ? "badge-settled" : "badge-open"}`}>
-                                                    {it.status === "CLOSED" ? "Settled" : "Active"}
+                                                    {it.status === "CLOSED" ? t("common.settled", "Settled") : t("common.active", "Active")}
                                                 </span>
                                             </td>
                                             <td>{it.pledgeDate}</td>
@@ -359,12 +361,12 @@ export default function InvestmentAnalyticsGraph({
                 <div className="sketch-cell">
                     <span className="sketch-label">
                         {isGold
-                            ? "TOTAL GOLD VALUE"
+                            ? t("analyticsPage.totalGoldVal", "TOTAL GOLD VALUE")
                             : isSilver
-                                ? "TOTAL SILVER VALUE"
+                                ? t("analyticsPage.totalSilverVal", "TOTAL SILVER VALUE")
                                 : isGoldSilver
-                                    ? "TOTAL GOLD & SILVER VALUE"
-                                    : "TOTAL PORTFOLIO VALUE"}
+                                    ? t("analyticsPage.totalGoldSilverVal", "TOTAL GOLD & SILVER VALUE")
+                                    : t("analyticsPage.totalPortfolioVal", "TOTAL PORTFOLIO VALUE")}
                     </span>
                     <strong className="sketch-value text-gold">
                         <SplitNumber prefix="₹" value={Number(overallTotals.totalCollateralValue || 0).toFixed(2)} useGrouping={true} />
@@ -374,31 +376,31 @@ export default function InvestmentAnalyticsGraph({
                 <div className="sketch-divider"></div>
 
                 <div className="sketch-cell">
-                    <span className="sketch-label">TOTAL LOAN GIVEN</span>
+                    <span className="sketch-label">{t("analyticsPage.totalMoneyOut", "TOTAL LOAN GIVEN")}</span>
                     <strong className="sketch-value text-white">
                         <SplitNumber prefix="₹" value={Number(overallTotals.totalLoanGiven || 0).toFixed(2)} useGrouping={true} />
                     </strong>
                     <span className="sketch-sub">
-                        {overallTotals.totalLoansCount || 0} Total Disbursed Loans
+                        {overallTotals.totalLoansCount || 0} {t("analyticsPage.totalLoans", "Total Loans")}
                     </span>
                 </div>
 
                 <div className="sketch-divider"></div>
 
                 <div className="sketch-cell">
-                    <span className="sketch-label">TOTAL INTEREST PROFIT</span>
+                    <span className="sketch-label">{t("analyticsPage.totalInterestEarned", "TOTAL INTEREST PROFIT")}</span>
                     <strong className="sketch-value text-gold">
                         <SplitNumber prefix="+₹" value={Number(overallTotals.totalInterestProfit || 0).toFixed(2)} useGrouping={true} />
                     </strong>
                     <span className="sketch-sub">
-                        Collected: {formatINR(overallTotals.totalInterestPaid, 2)} | Accrued: {formatINR(overallTotals.totalInterestAccrued, 2)}
+                        {t("analyticsPage.collected", "Collected:")} {formatINR(overallTotals.totalInterestPaid, 2)} | {t("analyticsPage.accrued", "Accrued:")} {formatINR(overallTotals.totalInterestAccrued, 2)}
                     </span>
                 </div>
 
                 <div className="sketch-divider"></div>
 
                 <div className="sketch-cell">
-                    <span className="sketch-label">TOTAL UNCOVERED DEFICIT</span>
+                    <span className="sketch-label">{t("analyticsPage.interestLossDeficit", "TOTAL UNCOVERED DEFICIT")}</span>
                     <strong className="sketch-value">
                         <SplitNumber
                             prefix={overallTotals.totalInterestLoss > 0 ? "-₹" : "₹"}
@@ -407,7 +409,7 @@ export default function InvestmentAnalyticsGraph({
                         />
                     </strong>
                     <span className="sketch-sub">
-                        {overallTotals.totalInterestLoss > 0 ? "Portfolio Risk Deficit" : "100% Fully Covered"}
+                        {overallTotals.totalInterestLoss > 0 ? t("analyticsPage.uncoveredRisk", "Portfolio Risk Deficit") : t("analyticsPage.fullyCovered", "100% Fully Covered")}
                     </span>
                 </div>
             </div>

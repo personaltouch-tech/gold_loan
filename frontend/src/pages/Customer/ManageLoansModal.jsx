@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import {
     getLoanStackApi,
@@ -18,6 +19,7 @@ import "./ManageLoansModal.css";
 
 export default function ManageLoansModal({ item, customer, onClose, onSuccess, onDeleteItem, isDummyMode }) {
     const { simulationDate } = useAuth();
+    const { t } = useTranslation();
 
     const [loanStack, setLoanStack] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -102,7 +104,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         setActionSuccess(null);
 
         if (!kistAmount || parseFloat(kistAmount) <= 0) {
-            setActionError("Please enter a valid loan amount.");
+            setActionError(t("loanModal.messages.invalidAmount", "Please enter a valid loan amount."));
             return;
         }
 
@@ -125,7 +127,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     ...prev,
                     loans: [...prev.loans, newChild]
                 }));
-                setActionSuccess("Simulated: Kist / Child loan added successfully!");
+                setActionSuccess(t("loanModal.messages.kistAdded", "Kist / Child loan added successfully!"));
                 setKistAmount("");
                 setActiveTab("view");
             } else {
@@ -136,7 +138,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     interest_rate: parseFloat(kistRate),
                     start_date: kistDate || null
                 });
-                setActionSuccess("Kist / Child loan added successfully!");
+                setActionSuccess(t("loanModal.messages.kistAdded", "Kist / Child loan added successfully!"));
                 setKistAmount("");
                 await fetchLoanStack();
                 setActiveTab("view");
@@ -154,13 +156,13 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         setActionSuccess(null);
 
         if (!payAmount || parseFloat(payAmount) <= 0) {
-            setActionError("Please enter a valid payment amount.");
+            setActionError(t("loanModal.messages.invalidPayAmount", "Please enter a valid payment amount."));
             return;
         }
 
         const targetLoan = loanStack?.loans?.find(l => l.loan_type === "PARENT");
         if (!targetLoan) {
-            setActionError("Parent loan not found in stack to apply payment.");
+            setActionError(t("loanModal.messages.parentNotFound", "Parent loan not found in stack to apply payment."));
             return;
         }
 
@@ -218,17 +220,17 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         setActionSuccess(null);
 
         if (!editPrincipal || parseFloat(editPrincipal) <= 0) {
-            setActionError("Please enter a valid principal amount.");
+            setActionError(t("loanModal.messages.invalidPrincipal", "Please enter a valid principal amount."));
             return;
         }
         if (parseFloat(editOutstanding) < 0) {
-            setActionError("Outstanding principal cannot be negative.");
+            setActionError(t("loanModal.messages.negativeOutstanding", "Outstanding principal cannot be negative."));
             return;
         }
 
         try {
             if (isDummyMode) {
-                setActionSuccess("Simulated: Loan account updated successfully!");
+                setActionSuccess(t("loanModal.messages.updated", "Loan account updated successfully!"));
                 setEditingLoan(null);
                 setLoanStack(prev => {
                     const updatedLoans = prev.loans.map(l => {
@@ -255,7 +257,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     start_date: editStartDate,
                     status: editStatus
                 });
-                setActionSuccess("Loan account updated successfully!");
+                setActionSuccess(t("loanModal.messages.updated", "Loan account updated successfully!"));
                 setEditingLoan(null);
                 await fetchLoanStack();
                 setActiveTab("view");
@@ -268,7 +270,15 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
     };
 
     const handleDeleteChildLoan = async (loan) => {
-        if (!window.confirm(`Move Child Loan #${loan.sequence_no} (₹${Number(loan.principal_amount || 0).toLocaleString("en-IN")}) to History? You can recover it later from Customer History.`)) {
+        const confirmMsg = t(
+            "loanModal.messages.confirmDeleteChild",
+            {
+                seq: loan.sequence_no,
+                amount: Number(loan.principal_amount || 0).toLocaleString("en-IN"),
+                defaultValue: `Move Child Loan #${loan.sequence_no} (₹${Number(loan.principal_amount || 0).toLocaleString("en-IN")}) to History? You can recover it later from Customer History.`
+            }
+        );
+        if (!window.confirm(confirmMsg)) {
             return;
         }
         setActionError(null);
@@ -279,10 +289,10 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     ...prev,
                     loans: prev.loans.filter(l => l.id !== loan.id)
                 }));
-                setActionSuccess(`Simulated: Child Loan #${loan.sequence_no} moved to History.`);
+                setActionSuccess(t("loanModal.messages.childDeleted", { seq: loan.sequence_no, defaultValue: `Child Loan #${loan.sequence_no} moved to History. You can recover it anytime from History.` }));
             } else {
                 await deleteChildLoanApi(loan.id);
-                setActionSuccess(`Child Loan #${loan.sequence_no} moved to History. You can recover it anytime from History.`);
+                setActionSuccess(t("loanModal.messages.childDeleted", { seq: loan.sequence_no, defaultValue: `Child Loan #${loan.sequence_no} moved to History. You can recover it anytime from History.` }));
                 await fetchLoanStack();
                 if (onSuccess) onSuccess();
             }
@@ -298,7 +308,11 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
     const isGoldSilver = item.item_type === "gold_silver";
     const isSilver = item.item_type === "silver";
     const metalSymbol = isSilver ? silverSymbolImg : goldSymbolImg;
-    const metalLabel = isGoldSilver ? "Gold & Silver" : (isSilver ? "Silver" : "Gold");
+    const metalLabel = isGoldSilver
+        ? t("loanModal.goldSilver", "Gold & Silver")
+        : isSilver
+            ? t("loanModal.silver", "Silver")
+            : t("loanModal.gold", "Gold");
     const resolvedCustomer = customer || item.customer || {};
 
     // Live calculation preview for the Edit Loan Account form
@@ -328,7 +342,11 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
 
     const handleDeleteParentItem = () => {
         if (!onDeleteItem) return;
-        if (window.confirm(`Move "${item.item_name}" to History (soft delete)? You can recover it anytime from Customer History.`)) {
+        const confirmMsg = t("loanModal.messages.confirmDeleteParent", {
+            itemName: item.item_name,
+            defaultValue: `Move "${item.item_name}" to History (soft delete)? You can recover it anytime from Customer History.`
+        });
+        if (window.confirm(confirmMsg)) {
             onDeleteItem(item);
         }
     };
@@ -339,7 +357,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
             <div className="manage-loans-header">
                 <div className="manage-loans-title-group">
                     <div className="manage-loans-title-row">
-                        <div className={`manage-loans-metal-avatar ${isSilver ? "silver" : "gold"}`} title={`${metalLabel} Loan`}>
+                        <div className={`manage-loans-metal-avatar ${isSilver ? "silver" : "gold"}`} title={`${metalLabel}`}>
                             <img 
                                 src={metalSymbol} 
                                 alt={`${metalLabel} Symbol`} 
@@ -348,23 +366,32 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                         </div>
                         <div className="manage-loans-title-text-wrap">
                             <h2 className="manage-loans-title">
-                                <span>Loan Management: {item.item_name}</span>
+                                <span>{t("loanModal.title", "Loan Management")}: {item.item_name}</span>
                                 <span className={`item-type-badge ${isSilver ? "silver" : "gold"}`}>
                                     <img 
                                         src={metalSymbol} 
                                         alt="" 
                                         className="item-type-badge-icon" 
                                     />
-                                    {isGoldSilver ? "Gold & Silver Item" : (isSilver ? "Silver Item" : "Gold Item")}
+                                    {isGoldSilver
+                                        ? t("loanModal.goldSilverItem", "Gold & Silver Item")
+                                        : isSilver
+                                            ? t("loanModal.silverItem", "Silver Item")
+                                            : t("loanModal.goldItem", "Gold Item")}
                                 </span>
                             </h2>
                             <p className="manage-loans-desc">
-                                Pledge Account & Sub-Loan (Kist) Stack Ledger • {isGoldSilver ? "Combined Gold & Silver Loan" : (isSilver ? "Silver Collateral Loan" : "Gold Collateral Loan")}
+                                {t("loanModal.subtitlePrefix", "Pledge Account & Sub-Loan (Kist) Stack Ledger")} &bull;{" "}
+                                {isGoldSilver
+                                    ? t("loanModal.goldSilverLoanDesc", "Combined Gold & Silver Loan")
+                                    : isSilver
+                                        ? t("loanModal.silverLoanDesc", "Silver Collateral Loan")
+                                        : t("loanModal.goldLoanDesc", "Gold Collateral Loan")}
                             </p>
                         </div>
                     </div>
                 </div>
-                <button type="button" className="modal-top-close-btn" onClick={onClose} title="Close">
+                <button type="button" className="modal-top-close-btn" onClick={onClose} title={t("loanModal.close", "Close")}>
                     &times;
                 </button>
             </div>
@@ -376,7 +403,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     className={`tab-btn ${activeTab === "view" ? "active" : ""}`}
                     onClick={() => { setActiveTab("view"); setActionError(null); setActionSuccess(null); }}
                 >
-                    View Loan Stack
+                    {t("loanModal.tabs.view", "View Loan Stack")}
                 </button>
                 <button
                     type="button"
@@ -391,7 +418,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     disabled={isClosed || availableAmount <= 0}
                     title={isClosed ? "Loan is closed. Cannot add new kist." : availableAmount <= 0 ? "No available limit for kist" : "Add Kist / Child Loan"}
                 >
-                    + Borrow Additional (Kist) {isClosed ? "(Closed)" : ""}
+                    {t("loanModal.tabs.add", "+ Borrow Additional (Kist)")} {isClosed ? t("loanModal.tabs.closedTag", "(Closed)") : ""}
                 </button>
                 <button
                     type="button"
@@ -406,11 +433,11 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     disabled={totalOutstanding <= 0}
                     title={totalOutstanding <= 0 ? "Loan is already fully repaid" : "Make Repayment"}
                 >
-                    Repay / Payment {totalOutstanding <= 0 ? "(Paid)" : ""}
+                    {t("loanModal.tabs.pay", "Repay / Payment")} {totalOutstanding <= 0 ? t("loanModal.tabs.paidTag", "(Paid)") : ""}
                 </button>
                 {activeTab === "edit" && (
                     <button type="button" className="tab-btn active">
-                        Edit Loan Account
+                        {t("loanModal.tabs.edit", "Edit Loan Account")}
                     </button>
                 )}
             </div>
@@ -436,7 +463,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
 
             {loading ? (
                 <div style={{ display: "flex", justifyContent: "center", padding: "50px" }}>
-                    <span style={{ fontSize: "0.95rem", color: "#c5a059" }}>Loading loan portfolio data...</span>
+                    <span style={{ fontSize: "0.95rem", color: "#c5a059" }}>{t("loanModal.loading", "Loading loan portfolio data...")}</span>
                 </div>
             ) : (
                 <>
@@ -448,72 +475,74 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 {/* Row 1 - Col 1: Total Loan Given */}
                                 <div className="summary-card card-principal">
                                     <div className="summary-card-header">
-                                        <span className="summary-card-label">Total Loan Given</span>
-                                        <span className="summary-card-badge badge-neutral">Given</span>
+                                        <span className="summary-card-label">{t("loanModal.summary.totalGiven", "Total Loan Given")}</span>
+                                        <span className="summary-card-badge badge-neutral">{t("loanModal.summary.givenBadge", "Given")}</span>
                                     </div>
                                     <div className="summary-card-value val-neutral">
                                         <SplitNumber prefix="₹" value={Number(loanStack.total_principal || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
                                     </div>
-                                    <span className="summary-card-sub">Total Disbursed Amount</span>
+                                    <span className="summary-card-sub">{t("loanModal.summary.totalDisbursedSub", "Total Disbursed Amount")}</span>
                                 </div>
 
                                 {/* Row 1 - Col 2: Remaining Loan Amount */}
                                 <div className="summary-card card-outstanding">
                                     <div className="summary-card-header">
-                                        <span className="summary-card-label">Remaining Loan Amount</span>
+                                        <span className="summary-card-label">{t("loanModal.summary.remainingLoan", "Remaining Loan Amount")}</span>
                                         <span className={`summary-card-badge ${loanStack.total_outstanding > 0 ? "badge-pending" : "badge-settled"}`}>
-                                            {loanStack.total_outstanding > 0 ? "Remaining" : "Paid"}
+                                            {loanStack.total_outstanding > 0
+                                                ? t("loanModal.summary.remainingBadge", "Remaining")
+                                                : t("loanModal.summary.paidBadge", "Paid")}
                                         </span>
                                     </div>
                                     <div className="summary-card-value val-neutral">
                                         <SplitNumber prefix="₹" value={Number(loanStack.total_outstanding || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
                                     </div>
-                                    <span className="summary-card-sub">Remaining Principal</span>
+                                    <span className="summary-card-sub">{t("loanModal.summary.remainingPrincipalSub", "Remaining Principal")}</span>
                                 </div>
 
                                 {/* Row 2 - Col 1: Total Interest Due */}
                                 <div className="summary-card card-interest">
                                     <div className="summary-card-header">
-                                        <span className="summary-card-label">Total Interest Due</span>
-                                        <span className="summary-card-badge badge-amber">Interest</span>
+                                        <span className="summary-card-label">{t("loanModal.summary.totalInterest", "Total Interest Due")}</span>
+                                        <span className="summary-card-badge badge-amber">{t("loanModal.summary.interestBadge", "Interest")}</span>
                                     </div>
                                     <div className="summary-card-value val-neutral">
                                         <SplitNumber prefix="₹" value={Number(loanStack.total_interest || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
                                     </div>
-                                    <span className="summary-card-sub">Unpaid Interest Amount</span>
+                                    <span className="summary-card-sub">{t("loanModal.summary.unpaidInterestSub", "Unpaid Interest Amount")}</span>
                                 </div>
 
                                 {/* Row 2 - Col 2: HIGHLIGHTED Final Amount Card */}
                                 <div className="summary-card card-total-highlight">
                                     <div className="summary-card-header">
-                                        <span className="summary-card-label highlight-label">Final Amount</span>
+                                        <span className="summary-card-label highlight-label">{t("loanModal.summary.finalAmount", "Final Amount")}</span>
                                         <span className={`summary-card-badge ${isSilver ? "badge-silver" : "badge-gold"}`}>
                                             <img src={metalSymbol} alt="" className="summary-metal-icon" />
-                                            Total Due
+                                            {t("loanModal.summary.totalDueBadge", "Total Due")}
                                         </span>
                                     </div>
                                     <div className="summary-card-value val-highlight">
                                         <SplitNumber prefix="₹" value={Number(loanStack.total_payable || 0).toFixed(2)} useGrouping={true} padDecimals={2} />
                                     </div>
-                                    <span className="summary-card-sub" style={{ color: "#a1a1aa" }}>Loan + Interest Total</span>
+                                    <span className="summary-card-sub" style={{ color: "#a1a1aa" }}>{t("loanModal.summary.loanPlusInterestSub", "Loan + Interest Total")}</span>
                                 </div>
                             </div>
 
-                            {/* Loans Table (One View - Zero Side Scroll) */}
+                            {/* Loans Table (Scrollable) */}
                             <div className="table-container-card">
                                 <table className="loan-stack-table">
                                     <thead>
                                         <tr>
-                                            <th>Type / Seq</th>
-                                            <th>Loan Given</th>
-                                            <th>Remaining</th>
-                                            <th>Rate</th>
-                                            <th>Start Date</th>
-                                            <th>Elapsed</th>
-                                            <th>Interest</th>
-                                            <th>Final Amount</th>
-                                            <th>Status</th>
-                                            <th style={{ textAlign: "center" }}>Actions</th>
+                                            <th>{t("loanModal.table.typeSeq", "Type / Seq")}</th>
+                                            <th>{t("loanModal.table.loanGiven", "Loan Given")}</th>
+                                            <th>{t("loanModal.table.remaining", "Remaining")}</th>
+                                            <th>{t("loanModal.table.rate", "Rate")}</th>
+                                            <th>{t("loanModal.table.startDate", "Start Date")}</th>
+                                            <th>{t("loanModal.table.elapsed", "Elapsed")}</th>
+                                            <th>{t("loanModal.table.interest", "Interest")}</th>
+                                            <th>{t("loanModal.table.finalAmount", "Final Amount")}</th>
+                                            <th>{t("loanModal.table.status", "Status")}</th>
+                                            <th style={{ textAlign: "center" }}>{t("loanModal.table.actions", "Actions")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -523,7 +552,10 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                                 <tr key={loan.id} className={isLoanClosed ? "row-closed" : ""}>
                                                     <td>
                                                         <span className={`loan-type-tag ${loan.loan_type === "PARENT" ? "parent" : "child"}`}>
-                                                            {loan.loan_type} {loan.sequence_no > 0 ? `#${loan.sequence_no}` : ""}
+                                                            {loan.loan_type === "PARENT"
+                                                                ? t("loanModal.table.parent", "PARENT")
+                                                                : t("loanModal.table.child", "CHILD")}{" "}
+                                                            {loan.sequence_no > 0 ? `#${loan.sequence_no}` : ""}
                                                         </span>
                                                     </td>
                                                     <td className="cell-num">
@@ -548,37 +580,49 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                                     <td>
                                                         <span className={`status-pill ${isLoanClosed ? "paid-closed" : "pending-open"}`}>
                                                             <span className="status-dot"></span>
-                                                            {isLoanClosed ? "PAID" : "PENDING"}
+                                                            {isLoanClosed
+                                                                ? t("loanModal.table.paid", "PAID")
+                                                                : t("loanModal.table.pending", "PENDING")}
                                                         </span>
                                                     </td>
                                                     <td style={{ textAlign: "center" }}>
-                                                        {isLoanClosed ? (
-                                                            <span title="Closed loan cannot be edited" style={{ opacity: 0.4, cursor: "not-allowed" }}>
-                                                                🔒
-                                                            </span>
-                                                        ) : (
-                                                            <div style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
+                                                        <div style={{ display: "inline-flex", gap: "6px", alignItems: "center", justifyContent: "center" }}>
+                                                            {isLoanClosed ? (
+                                                                <span title={t("loanModal.table.closedLockedTitle", "Closed loan cannot be edited")} style={{ opacity: 0.4, cursor: "not-allowed" }}>
+                                                                    🔒
+                                                                </span>
+                                                            ) : (
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleStartEdit(loan)}
                                                                     className="btn-table-edit"
-                                                                    title="Edit Loan Details"
+                                                                    title={t("loanModal.table.editTitle", "Edit Loan Details")}
                                                                 >
-                                                                    Edit
+                                                                    {t("loanModal.table.edit", "Edit")}
                                                                 </button>
-                                                                {loan.loan_type === "CHILD" && (
+                                                            )}
+                                                            {loan.loan_type === "CHILD" ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDeleteChildLoan(loan)}
+                                                                    className="btn-table-delete"
+                                                                    title={t("loanModal.table.deleteChildTitle", "Soft delete child loan (moves to History)")}
+                                                                >
+                                                                    {t("loanModal.table.delete", "Delete")}
+                                                                </button>
+                                                            ) : (
+                                                                onDeleteItem && (
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => handleDeleteChildLoan(loan)}
-                                                                        className="btn-table-edit"
-                                                                        style={{ backgroundColor: "rgba(239, 68, 68, 0.14)", color: "#ef4444", borderColor: "rgba(239, 68, 68, 0.35)" }}
-                                                                        title="Soft delete child loan (moves to History)"
+                                                                        onClick={handleDeleteParentItem}
+                                                                        className="btn-table-delete"
+                                                                        title={t("loanModal.table.deleteParentTitle", "Soft delete parent pledge item & loan stack (moves to History)")}
                                                                     >
-                                                                        Delete
+                                                                        {t("loanModal.table.delete", "Delete")}
                                                                     </button>
-                                                                )}
-                                                            </div>
-                                                        )}
+                                                                )
+                                                            )}
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             );
@@ -594,29 +638,29 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                         <form onSubmit={handleAddKist} onKeyDown={handleFormEnterNavigation} className="manage-form-card">
                             <h3 className="form-header-title kist">
                                 <img src={metalSymbol} alt="" className="form-title-metal-icon" />
-                                Borrow Additional Amount (Kist / Child Loan)
+                                {t("loanModal.addForm.title", "Borrow Additional Amount (Kist / Child Loan)")}
                             </h3>
 
                             {/* Loan Limits Info Banner */}
                             <div className="info-banner" style={{ borderLeft: "4px solid #c5a059" }}>
                                 <div className="info-banner-row">
-                                    <span>Maximum Eligible Loan Limit:</span>
+                                    <span>{t("loanModal.addForm.maxLimit", "Maximum Eligible Loan Limit:")}</span>
                                     <strong style={{ color: "#ffffff" }}>₹{loanStack.max_eligible_loan.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <div className="info-banner-row">
-                                    <span>Remaining Loan Amount:</span>
+                                    <span>{t("loanModal.addForm.remainingLoan", "Remaining Loan Amount:")}</span>
                                     <strong style={{ color: "#ffffff" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <hr style={{ borderColor: "rgba(255,255,255,0.08)", margin: "4px 0" }} />
                                 <div className="info-banner-row">
-                                    <span style={{ fontWeight: "700" }}>Available Additional Limit:</span>
+                                    <span style={{ fontWeight: "700" }}>{t("loanModal.addForm.availableLimit", "Available Additional Limit:")}</span>
                                     <strong style={{ color: "#c5a059", fontSize: "1.05rem" }}>₹{loanStack.available_amount.toLocaleString("en-IN")}</strong>
                                 </div>
                             </div>
 
                             <div className="form-grid-2">
                                 <div className="form-group-custom">
-                                    <label className="form-label-custom">Additional Amount (₹)</label>
+                                    <label className="form-label-custom">{t("loanModal.addForm.additionalAmount", "Additional Amount (₹)")}</label>
                                     <input
                                         type="text"
                                         inputMode="decimal"
@@ -628,7 +672,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                     />
                                 </div>
                                 <div className="form-group-custom">
-                                    <label className="form-label-custom">Monthly Interest Rate (%)</label>
+                                    <label className="form-label-custom">{t("loanModal.addForm.monthlyInterest", "Monthly Interest Rate (%)")}</label>
                                     <input
                                         type="text"
                                         inputMode="decimal"
@@ -642,7 +686,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                             </div>
 
                             <div className="form-group-custom" style={{ marginBottom: "20px" }}>
-                                <label className="form-label-custom">Start Date</label>
+                                <label className="form-label-custom">{t("loanModal.addForm.startDate", "Start Date")}</label>
                                 <input
                                     type="date"
                                     value={kistDate}
@@ -658,14 +702,14 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                     className="btn-secondary-custom"
                                     onClick={() => setActiveTab("view")}
                                 >
-                                    Cancel
+                                    {t("loanModal.addForm.cancel", "Cancel")}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn-primary-kist"
                                     disabled={loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0}
                                 >
-                                    Confirm Kist Loan
+                                    {t("loanModal.addForm.submit", "Confirm Kist Loan")}
                                 </button>
                             </div>
                         </form>
@@ -676,44 +720,44 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                         <form onSubmit={handlePayment} onKeyDown={handleFormEnterNavigation} className="manage-form-card" noValidate>
                             <h3 className="form-header-title repay">
                                 <img src={metalSymbol} alt="" className="form-title-metal-icon" />
-                                Make Loan Repayment
+                                {t("loanModal.payForm.title", "Make Loan Repayment")}
                             </h3>
 
                             {/* Outstanding Debt Info Banner */}
                             <div className="info-banner" style={{ borderLeft: "4px solid #ef4444" }}>
                                 <div className="info-banner-row">
-                                    <span>Total Interest Due (To clear first):</span>
+                                    <span>{t("loanModal.payForm.interestDue", "Total Interest Due (To clear first):")}</span>
                                     <strong style={{ color: "#ffffff" }}>₹{loanStack.total_interest.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <div className="info-banner-row">
-                                    <span>Remaining Loan Amount:</span>
+                                    <span>{t("loanModal.payForm.remainingLoan", "Remaining Loan Amount:")}</span>
                                     <strong style={{ color: "#ffffff" }}>₹{loanStack.total_outstanding.toLocaleString("en-IN")}</strong>
                                 </div>
                                 <hr style={{ borderColor: "rgba(255,255,255,0.08)", margin: "4px 0" }} />
                                 <div className="info-banner-row">
-                                    <span style={{ fontWeight: "700" }}>Final Amount Payable:</span>
+                                    <span style={{ fontWeight: "700" }}>{t("loanModal.payForm.finalPayable", "Final Amount Payable:")}</span>
                                     <strong style={{ color: "#ef4444", fontSize: "1.12rem", fontWeight: "800" }}>₹{loanStack.total_payable.toLocaleString("en-IN")}</strong>
                                 </div>
                             </div>
 
                             <div className="form-grid-2">
                                 <div className="form-group-custom">
-                                    <label className="form-label-custom">Amount to Pay (₹)</label>
+                                    <label className="form-label-custom">{t("loanModal.payForm.amountToPay", "Amount to Pay (₹)")}</label>
                                     <input
                                         type="text"
                                         inputMode="decimal"
-                                        placeholder={`Min: ₹${loanStack.total_interest}`}
+                                        placeholder={`${t("loanModal.payForm.minPrefix", "Min")}: ₹${loanStack.total_interest}`}
                                         value={payAmount}
                                         onChange={(e) => setPayAmount(sanitizeDecimal(e.target.value, 2))}
                                         className="form-input-custom"
                                         required
                                     />
                                     <span style={{ fontSize: "0.78rem", color: "#f59e0b", marginTop: "4px" }}>
-                                        Must clear interest first (₹{loanStack.total_interest.toLocaleString("en-IN")})
+                                        {t("loanModal.payForm.interestHint", "Must clear interest first")} (₹{loanStack.total_interest.toLocaleString("en-IN")})
                                     </span>
                                 </div>
                                 <div className="form-group-custom">
-                                    <label className="form-label-custom">Payment Date</label>
+                                    <label className="form-label-custom">{t("loanModal.payForm.paymentDate", "Payment Date")}</label>
                                     <input
                                         type="date"
                                         value={payDate}
@@ -730,14 +774,14 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                     className="btn-secondary-custom"
                                     onClick={() => setActiveTab("view")}
                                 >
-                                    Cancel
+                                    {t("loanModal.payForm.cancel", "Cancel")}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn-primary-repay"
                                     disabled={loanStack.total_payable <= 0}
                                 >
-                                    Confirm Repayment
+                                    {t("loanModal.payForm.submit", "Confirm Repayment")}
                                 </button>
                             </div>
                         </form>
@@ -748,13 +792,17 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                         <div className="add-customer-container edit-loan-container" style={{ padding: "1.5rem", marginTop: "0.75rem" }}>
                             <div className="edit-loan-header">
                                 <div className="edit-loan-title-row">
-                                    <h2 className="form-title">Edit Loan Account</h2>
+                                    <h2 className="form-title">{t("loanModal.editForm.title", "Edit Loan Account")}</h2>
                                     <span className="edit-mode-badge">
-                                        EDIT MODE &bull; {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""} &bull; #{editingLoan.id}
+                                        {t("loanModal.editForm.editMode", "EDIT MODE")} &bull;{" "}
+                                        {editingLoan.loan_type === "PARENT"
+                                            ? t("loanModal.table.parent", "PARENT")
+                                            : t("loanModal.table.child", "CHILD")}{" "}
+                                        {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""} &bull; #{editingLoan.id}
                                     </span>
                                 </div>
                                 <p className="edit-loan-subtitle">
-                                    Editing individual loan account entry. Customer identity and pledged item details are read-only.
+                                    {t("loanModal.editForm.subtitle", "Editing individual loan account entry. Customer identity and pledged item details are read-only.")}
                                 </p>
                             </div>
 
@@ -763,8 +811,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 <div className="form-grid-2">
                                     <div className="form-group">
                                         <div className="form-label-wrapper">
-                                            <label className="form-label">Customer Name</label>
-                                            <span className="form-locked-hint">Read-only (Cannot change)</span>
+                                            <label className="form-label">{t("loanModal.editForm.customerName", "Customer Name")}</label>
+                                            <span className="form-locked-hint">{t("loanModal.editForm.readOnlyHint", "Read-only (Cannot change)")}</span>
                                         </div>
                                         <input
                                             type="text"
@@ -777,8 +825,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                     </div>
                                     <div className="form-group">
                                         <div className="form-label-wrapper">
-                                            <label className="form-label">Mobile Number (10 Digits)</label>
-                                            <span className="form-locked-hint">Read-only (Cannot change)</span>
+                                            <label className="form-label">{t("loanModal.editForm.mobileNumber", "Mobile Number (10 Digits)")}</label>
+                                            <span className="form-locked-hint">{t("loanModal.editForm.readOnlyHint", "Read-only (Cannot change)")}</span>
                                         </div>
                                         <input
                                             type="tel"
@@ -793,8 +841,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
 
                                 <div className="form-group form-group-full">
                                     <div className="form-label-wrapper">
-                                        <label className="form-label">Address</label>
-                                        <span className="form-locked-hint">Read-only (Cannot change)</span>
+                                        <label className="form-label">{t("loanModal.editForm.address", "Address")}</label>
+                                        <span className="form-locked-hint">{t("loanModal.editForm.readOnlyHint", "Read-only (Cannot change)")}</span>
                                     </div>
                                     <input
                                         type="text"
@@ -809,45 +857,45 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 {/* Asset Type (Visible & Locked) */}
                                 <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
                                     <div className="form-label-wrapper">
-                                        <label className="form-label">Asset Type</label>
-                                        <span className="form-locked-hint">Locked to pledged item</span>
+                                        <label className="form-label">{t("loanModal.editForm.assetType", "Asset Type")}</label>
+                                        <span className="form-locked-hint">{t("loanModal.editForm.lockedToItem", "Locked to pledged item")}</span>
                                     </div>
                                     <div style={{ display: "flex", gap: "1rem", opacity: 0.85 }}>
                                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: !isSilver && !isGoldSilver ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
                                             <input type="radio" name="editLoanAssetType" value="gold" checked={!isSilver && !isGoldSilver} disabled readOnly />
-                                            Gold Loan
+                                            {t("loanModal.editForm.goldLoan", "Gold Loan")}
                                         </label>
                                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: isSilver ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
                                             <input type="radio" name="editLoanAssetType" value="silver" checked={isSilver} disabled readOnly />
-                                            Silver Loan
+                                            {t("loanModal.editForm.silverLoan", "Silver Loan")}
                                         </label>
                                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: isGoldSilver ? "#38bdf8" : "#9ca3af", fontWeight: "600" }}>
                                             <input type="radio" name="editLoanAssetType" value="gold_silver" checked={isGoldSilver} disabled readOnly />
-                                            Gold &amp; Silver
+                                            {t("loanModal.editForm.goldSilver", "Gold & Silver")}
                                         </label>
                                     </div>
                                 </div>
 
                                 <h3 className="form-section-title">
-                                    {metalLabel} Item Summary &amp; Loan Account Details
+                                    {metalLabel} - {t("loanModal.editForm.sectionTitle", "Item Summary & Loan Account Details")}
                                 </h3>
 
                                 {/* Item Reference Row (Locked) */}
                                 <div className="form-grid-4">
                                     <div className="form-group">
-                                        <label className="form-label">Item Name</label>
+                                        <label className="form-label">{t("loanModal.editForm.itemName", "Item Name")}</label>
                                         <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.item_name || "—"} />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Gross Weight (g)</label>
+                                        <label className="form-label">{t("loanModal.editForm.grossWeight", "Gross Weight (g)")}</label>
                                         <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.gross_weight !== undefined ? `${item.gross_weight}g` : "—"} />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Purity (%)</label>
+                                        <label className="form-label">{t("loanModal.editForm.purity", "Purity (%)")}</label>
                                         <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.purity_percentage !== undefined ? `${item.purity_percentage}%` : "—"} />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Locker Location</label>
+                                        <label className="form-label">{t("loanModal.editForm.lockerLocation", "Locker Location")}</label>
                                         <input type="text" readOnly disabled tabIndex={-1} className="form-input form-input-locked" value={item.locker || "Locker A"} />
                                     </div>
                                 </div>
@@ -855,7 +903,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 {/* Editable Loan Account Parameters */}
                                 <div className="form-grid-4">
                                     <div className="form-group">
-                                        <label className="form-label">Principal Amount (₹)</label>
+                                        <label className="form-label">{t("loanModal.editForm.principalAmount", "Principal Amount (₹)")}</label>
                                         <input
                                             type="text"
                                             inputMode="decimal"
@@ -866,7 +914,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Outstanding Principal (₹)</label>
+                                        <label className="form-label">{t("loanModal.editForm.outstandingPrincipal", "Outstanding Principal (₹)")}</label>
                                         <input
                                             type="text"
                                             inputMode="decimal"
@@ -877,7 +925,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Monthly Interest (%)</label>
+                                        <label className="form-label">{t("loanModal.editForm.monthlyInterest", "Monthly Interest (%)")}</label>
                                         <input
                                             type="text"
                                             inputMode="decimal"
@@ -888,7 +936,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Start Date</label>
+                                        <label className="form-label">{t("loanModal.editForm.startDate", "Start Date")}</label>
                                         <input
                                             type="date"
                                             value={editStartDate}
@@ -902,25 +950,28 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 {/* Live Calculations Preview Box (matching Create Customer) */}
                                 <div className="calc-preview-box">
                                     <div className="calc-row">
-                                        <span className="calc-label">Account Entry:</span>
+                                        <span className="calc-label">{t("loanModal.editForm.accountEntry", "Account Entry:")}</span>
                                         <span className="calc-val">
-                                            {editingLoan.loan_type} {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
+                                            {editingLoan.loan_type === "PARENT"
+                                                ? t("loanModal.table.parent", "PARENT")
+                                                : t("loanModal.table.child", "CHILD")}{" "}
+                                            {editingLoan.sequence_no > 0 ? `#${editingLoan.sequence_no}` : ""}
                                         </span>
                                     </div>
                                     <div className="calc-row">
-                                        <span className="calc-label">Monthly Interest ({editRate || 0}%):</span>
+                                        <span className="calc-label">{t("loanModal.editForm.monthlyInterestLabel", "Monthly Interest")} ({editRate || 0}%):</span>
                                         <span className="calc-val calc-gold-value">
                                             <SplitNumber prefix="₹" value={editPreview.monthlyInt} />
                                         </span>
                                     </div>
                                     <div className="calc-row">
-                                        <span className="calc-label">Estimated Accrued Interest ({editPreview.effectiveDays} eff. days):</span>
+                                        <span className="calc-label">{t("loanModal.editForm.accruedInterestLabel", "Estimated Accrued Interest")} ({editPreview.effectiveDays} {t("loanModal.editForm.effDays", "eff. days")}):</span>
                                         <span className="calc-val calc-security-value">
                                             <SplitNumber prefix="₹" value={editPreview.accruedInt} />
                                         </span>
                                     </div>
                                     <div className="calc-row">
-                                        <span className="calc-label">Estimated Total Recoverable:</span>
+                                        <span className="calc-label">{t("loanModal.editForm.recoverableLabel", "Estimated Total Recoverable:")}</span>
                                         <span className="calc-val calc-suggested-value">
                                             <SplitNumber prefix="₹" value={editPreview.recoverable} />
                                         </span>
@@ -928,27 +979,27 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 </div>
 
                                 <div className="form-group form-group-full">
-                                    <label className="form-label">Loan Status</label>
+                                    <label className="form-label">{t("loanModal.editForm.loanStatus", "Loan Status")}</label>
                                     <select
                                         value={editStatus}
                                         onChange={(e) => setEditStatus(e.target.value)}
                                         className="form-input"
                                     >
-                                        <option value="OPEN">OPEN (Pending)</option>
-                                        <option value="CLOSED">CLOSED (Paid &amp; Settled)</option>
+                                        <option value="OPEN">{t("loanModal.editForm.statusOpen", "OPEN (Pending)")}</option>
+                                        <option value="CLOSED">{t("loanModal.editForm.statusClosed", "CLOSED (Paid & Settled)")}</option>
                                     </select>
                                 </div>
 
                                 <div className="edit-loan-actions">
                                     <button type="submit" className="btn-submit-gold edit-submit-btn">
-                                        Update Loan Account
+                                        {t("loanModal.editForm.submit", "Update Loan Account")}
                                     </button>
                                     <button
                                         type="button"
                                         className="btn-cancel-edit"
                                         onClick={() => { setActiveTab("view"); setEditingLoan(null); }}
                                     >
-                                        Cancel
+                                        {t("loanModal.editForm.cancel", "Cancel")}
                                     </button>
                                 </div>
                             </form>
@@ -963,9 +1014,9 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                         type="button"
                         className="btn-delete-item-inside"
                         onClick={handleDeleteParentItem}
-                        title="Soft delete this item and move it to History (Recoverable)"
+                        title={t("loanModal.footer.deleteItemTitle", "Soft delete this item and move it to History (Recoverable)")}
                     >
-                        Delete Item
+                        {t("loanModal.footer.deleteItem", "Delete Item")}
                     </button>
                 )}
                 <button
@@ -973,7 +1024,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                     className="btn-secondary-custom"
                     onClick={onClose}
                 >
-                    Close Window
+                    {t("loanModal.footer.closeWindow", "Close Window")}
                 </button>
             </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
     getSecuritySettingsApi,
     updateSecuritySettingApi,
@@ -26,49 +27,50 @@ import {
 import { sanitizeItemName } from "../../utils/validation";
 import "./Settings.css";
 
-// Clean, Partitioned Section & Action Definitions
-const SETTINGS_SECTIONS = [
-    {
-        id: "customer",
-        title: "Customer Protection",
-        iconType: "users",
-        items: [
-            { action: "ADD_CUSTOMER", name: "Add Customer", iconType: "user-plus" },
-            { action: "EDIT_CUSTOMER", name: "Edit Customer", iconType: "user-edit" },
-            { action: "DELETE_CUSTOMER", name: "Delete Customer", iconType: "user-delete" },
-        ],
-    },
-    {
-        id: "inventory",
-        title: "Gold & Silver Items",
-        iconType: "gem",
-        items: [
-            { action: "ADD_ITEM", name: "Add Collateral Item", iconType: "gem-plus" },
-            { action: "EDIT_ITEM", name: "Edit Valuation & Weight", iconType: "scale" },
-            { action: "LOCKER_OPEN", name: "Safe & Locker Access", iconType: "safe-key" },
-        ],
-    },
-    {
-        id: "loans",
-        title: "Loan Portfolio",
-        iconType: "wallet",
-        items: [
-            { action: "EDIT_UNSECURED_LOAN", name: "Edit Unsecured Loan", iconType: "credit-card" },
-            { action: "DELETE_UNSECURED_LOAN", name: "Delete Unsecured Loan", iconType: "trash-loan" },
-            { action: "UNSECURED_LOAN_VIEW", name: "Unsecured Loan Page Lock", iconType: "shield-lock" },
-            { action: "LOAN_SECURITY_VIEW", name: "View Loan Details Lock", iconType: "eye-lock" },
-        ],
-    },
-    {
-        id: "system",
-        title: "Reports & Analytics",
-        iconType: "chart",
-        items: [
-            { action: "ANALYTICS_VIEW", name: "Analytics Dashboard Lock", iconType: "bar-chart" },
-            { action: "RISK_ASSESSMENT_VIEW", name: "Risk Assessment Lock", iconType: "shield-alert" },
-        ],
-    },
-];
+function getSettingsSections(t) {
+    return [
+        {
+            id: "customer",
+            title: t("settings.sections.customer", "Customer Protection"),
+            iconType: "users",
+            items: [
+                { action: "ADD_CUSTOMER", name: t("settings.actions.ADD_CUSTOMER.label", "Add Customer"), iconType: "user-plus" },
+                { action: "EDIT_CUSTOMER", name: t("settings.actions.EDIT_CUSTOMER.label", "Edit Customer"), iconType: "user-edit" },
+                { action: "DELETE_CUSTOMER", name: t("settings.actions.DELETE_CUSTOMER.label", "Delete Customer"), iconType: "user-delete" },
+            ],
+        },
+        {
+            id: "inventory",
+            title: t("settings.sections.inventory", "Gold & Silver Items"),
+            iconType: "gem",
+            items: [
+                { action: "ADD_ITEM", name: t("settings.actions.ADD_ITEM.label", "Add Collateral Item"), iconType: "gem-plus" },
+                { action: "EDIT_ITEM", name: t("settings.actions.EDIT_ITEM.label", "Edit Valuation & Weight"), iconType: "scale" },
+                { action: "LOCKER_OPEN", name: t("settings.actions.LOCKER_OPEN.label", "Safe & Locker Access"), iconType: "safe-key" },
+            ],
+        },
+        {
+            id: "loans",
+            title: t("settings.sections.loans", "Loan Portfolio"),
+            iconType: "wallet",
+            items: [
+                { action: "EDIT_UNSECURED_LOAN", name: t("settings.actions.EDIT_UNSECURED_LOAN.label", "Edit Unsecured Loan"), iconType: "credit-card" },
+                { action: "DELETE_UNSECURED_LOAN", name: t("settings.actions.DELETE_UNSECURED_LOAN.label", "Delete Unsecured Loan"), iconType: "trash-loan" },
+                { action: "UNSECURED_LOAN_VIEW", name: t("settings.actions.UNSECURED_LOAN_VIEW.label", "Unsecured Loan Page Lock"), iconType: "shield-lock" },
+                { action: "LOAN_SECURITY_VIEW", name: t("settings.actions.LOAN_SECURITY_VIEW.label", "View Loan Details Lock"), iconType: "eye-lock" },
+            ],
+        },
+        {
+            id: "system",
+            title: t("settings.sections.system", "Reports & Analytics"),
+            iconType: "chart",
+            items: [
+                { action: "ANALYTICS_VIEW", name: t("settings.actions.ANALYTICS_VIEW.label", "Analytics Dashboard Lock"), iconType: "bar-chart" },
+                { action: "RISK_ASSESSMENT_VIEW", name: t("settings.actions.RISK_ASSESSMENT_VIEW.label", "Risk Assessment Lock"), iconType: "shield-alert" },
+            ],
+        },
+    ];
+}
 
 // Premium SVG Icon Component (Zero Emojis, Pure Luxury)
 function LuxuryIcon({ name, size = 18 }) {
@@ -243,6 +245,8 @@ function LuxuryIcon({ name, size = 18 }) {
 }
 
 export default function Settings() {
+    const { t } = useTranslation();
+    const SETTINGS_SECTIONS = useMemo(() => getSettingsSections(t), [t]);
     const [settings, setSettings] = useState({});
     const [passwords, setPasswords] = useState({});
     const [editingPasswordFor, setEditingPasswordFor] = useState({});
@@ -529,7 +533,7 @@ export default function Settings() {
     const protectedCount = useMemo(() => {
         const allActions = SETTINGS_SECTIONS.flatMap((s) => s.items);
         return allActions.filter((a) => !!settings[a.action]).length;
-    }, [settings]);
+    }, [SETTINGS_SECTIONS, settings]);
 
     if (loading) {
         return (
@@ -537,7 +541,7 @@ export default function Settings() {
                 <Navbar />
                 <div className="luxury-settings-container loading-state">
                     <span className="gold-loading-spinner"></span>
-                    <p className="loading-label">Loading Settings...</p>
+                    <p className="loading-label">{t("settingsPage.loading", "Loading Settings...")}</p>
                 </div>
             </div>
         );
@@ -561,11 +565,11 @@ export default function Settings() {
                     <div className="header-meta">
                         <div className="header-status-badge">
                             <span className="badge-pulse-dot"></span>
-                            <span>SECURITY SETTINGS</span>
+                            <span>{t("settingsPage.badge", "SECURITY SETTINGS")}</span>
                         </div>
-                        <h1 className="header-heading">System Security & Rates</h1>
+                        <h1 className="header-heading">{t("settingsPage.heading", "System Security & Rates")}</h1>
                         <span className="header-summary-count">
-                            <strong className="text-gold-bright">{protectedCount} of 13</strong> Operations Protected with PIN
+                            <strong className="text-gold-bright">{protectedCount} {t("settingsPage.of13", "of 13")}</strong> {t("settingsPage.opsProtected", "Operations Protected with PIN")}
                         </span>
                     </div>
 
@@ -577,11 +581,11 @@ export default function Settings() {
                             onClick={() => setIsRatesModalOpen(true)}
                         >
                             <LuxuryIcon name="calendar" size={16} />
-                            <span>Update Daily Rates</span>
+                            <span>{t("settingsPage.updateDailyRates", "Update Daily Rates")}</span>
                         </button>
                         <Link to="/secure-folder" className="btn-luxury btn-dark-gold-action">
                             <LuxuryIcon name="vault" size={16} />
-                            <span>Open Secure Vault</span>
+                            <span>{t("settingsPage.openSecureVault", "Open Secure Vault")}</span>
                         </Link>
                         <button
                             type="button"
@@ -589,7 +593,7 @@ export default function Settings() {
                             onClick={() => setIsMasterPinModalOpen(true)}
                         >
                             <LuxuryIcon name="sparkle" size={16} />
-                            <span>Set Master PIN</span>
+                            <span>{t("settingsPage.setMasterPin", "Set Master PIN")}</span>
                         </button>
                     </div>
                 </div>
@@ -612,7 +616,7 @@ export default function Settings() {
                                     </div>
                                     <h2 className="partition-title-label">{section.title}</h2>
                                 </div>
-                                <span className="partition-count-tag">{section.items.length} Options</span>
+                                <span className="partition-count-tag">{section.items.length} {t("settingsPage.options", "Options")}</span>
                             </div>
 
                             <div className="partition-items-list">
@@ -669,7 +673,7 @@ export default function Settings() {
                                                                 onClick={() => handleSavePassword(option)}
                                                                 disabled={isSaving}
                                                             >
-                                                                {isSaving ? "..." : "Save"}
+                                                                {isSaving ? "..." : t("settingsPage.saveBtn", "Save")}
                                                             </button>
                                                             <button
                                                                 type="button"
@@ -684,19 +688,19 @@ export default function Settings() {
                                                         <div className="luxury-pin-saved">
                                                             <span className="saved-pin-indicator">
                                                                 <span className="pin-gold-dot"></span>
-                                                                PIN Protected
+                                                                {t("settingsPage.pinProtected", "PIN Protected")}
                                                             </span>
                                                             <button
                                                                 type="button"
                                                                 className="btn-change-pin"
                                                                 onClick={() => setEditingPasswordFor(prev => ({ ...prev, [option.action]: true }))}
                                                             >
-                                                                Change PIN
+                                                                {t("settingsPage.changePin", "Change PIN")}
                                                             </button>
                                                         </div>
                                                     )
                                                 ) : (
-                                                    <span className="unlocked-status-label">No PIN</span>
+                                                    <span className="unlocked-status-label">{t("settingsPage.noPin", "No PIN")}</span>
                                                 )}
                                             </div>
 
@@ -729,18 +733,18 @@ export default function Settings() {
                             </div>
                             <div>
                                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                                    <h3 className="presets-card-title">Collateral Items & Purity Options</h3>
+                                    <h3 className="presets-card-title">{t("settingsPage.presetsTitle", "Collateral Items & Purity Options")}</h3>
                                     {/* Compact summary badges - clean, professional, no emojis */}
                                     <div className="presets-summary-pills">
-                                        <span className="summary-pill gold-summary">{goldPresets.length} Gold Items</span>
-                                        <span className="summary-pill silver-summary">{silverPresets.length} Silver Items</span>
-                                        <span className="summary-pill purity-summary">{purityPresets.length} Purity Presets</span>
+                                        <span className="summary-pill gold-summary">{goldPresets.length} {t("settingsPage.goldItemsCount", "Gold Items")}</span>
+                                        <span className="summary-pill silver-summary">{silverPresets.length} {t("settingsPage.silverItemsCount", "Silver Items")}</span>
+                                        <span className="summary-pill purity-summary">{purityPresets.length} {t("settingsPage.purityPresetsCount", "Purity Presets")}</span>
                                     </div>
                                 </div>
                                 <p className="presets-card-subtitle">
                                     {isPresetsExpanded
-                                        ? "Configure custom Gold/Silver products and purity options for loan calculations."
-                                        : "Click to expand and customize Gold/Silver items and purity percentages."}
+                                        ? t("settingsPage.presetsExpandedDesc", "Configure custom Gold/Silver products and purity options for loan calculations.")
+                                        : t("settingsPage.presetsCollapsedDesc", "Click to expand and customize Gold/Silver items and purity percentages.")}
                                 </p>
                             </div>
                         </div>
@@ -753,7 +757,7 @@ export default function Settings() {
                                     onClick={handleResetPresets}
                                     title="Reset presets to standard defaults"
                                 >
-                                    Reset Defaults
+                                    {t("settingsPage.resetDefaults", "Reset Defaults")}
                                 </button>
                             )}
                             <button
@@ -761,7 +765,7 @@ export default function Settings() {
                                 className={`btn-presets-toggle ${isPresetsExpanded ? "btn-expanded" : ""}`}
                                 onClick={() => setIsPresetsExpanded(!isPresetsExpanded)}
                             >
-                                {isPresetsExpanded ? "Collapse" : "Manage Items"}
+                                {isPresetsExpanded ? t("settingsPage.collapse", "Collapse") : t("settingsPage.manageItems", "Manage Items")}
                             </button>
                         </div>
                     </div>
@@ -774,7 +778,7 @@ export default function Settings() {
                                 <div className="preset-column-box">
                                     <div className="preset-col-head">
                                         <span className="preset-col-accent-bar gold-bar"></span>
-                                        <h4 className="preset-col-title">Gold Items</h4>
+                                        <h4 className="preset-col-title">{t("settingsPage.goldItems", "Gold Items")}</h4>
                                         <span className="partition-count-tag">{goldPresets.length}</span>
                                     </div>
                                     <p className="preset-col-desc">Shown when Asset Type is set to "Gold Loan"</p>
@@ -813,7 +817,7 @@ export default function Settings() {
                                 <div className="preset-column-box">
                                     <div className="preset-col-head">
                                         <span className="preset-col-accent-bar silver-bar"></span>
-                                        <h4 className="preset-col-title">Silver Items</h4>
+                                        <h4 className="preset-col-title">{t("settingsPage.silverItems", "Silver Items")}</h4>
                                         <span className="partition-count-tag">{silverPresets.length}</span>
                                     </div>
                                     <p className="preset-col-desc">Shown when Asset Type is set to "Silver Loan"</p>
@@ -852,7 +856,7 @@ export default function Settings() {
                                 <div className="preset-column-box">
                                     <div className="preset-col-head">
                                         <span className="preset-col-accent-bar purity-bar"></span>
-                                        <h4 className="preset-col-title">Purity Presets</h4>
+                                        <h4 className="preset-col-title">{t("settingsPage.purityPresets", "Purity Presets")}</h4>
                                         <span className="partition-count-tag">{purityPresets.length}</span>
                                     </div>
                                     <p className="preset-col-desc">Purity % options for loan valuation</p>
@@ -898,7 +902,7 @@ export default function Settings() {
                                     className="btn-presets-collapse-bottom"
                                     onClick={() => setIsPresetsExpanded(false)}
                                 >
-                                    Done Editing (Collapse Section)
+                                    {t("settingsPage.doneEditing", "Done Editing (Collapse Section)")}
                                 </button>
                             </div>
                         </div>
@@ -916,8 +920,8 @@ export default function Settings() {
                                 <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
                             <div>
-                                <h3 className="danger-zone-title">Danger Zone</h3>
-                                <p className="danger-zone-subtitle">Permanently delete customers and all their data. This action cannot be undone.</p>
+                                <h3 className="danger-zone-title">{t("settingsPage.dangerZoneTitle", "Danger Zone")}</h3>
+                                <p className="danger-zone-subtitle">{t("settingsPage.dangerZoneSub", "Permanently delete customers and all their data. This action cannot be undone.")}</p>
                             </div>
                         </div>
                         <button
@@ -925,7 +929,7 @@ export default function Settings() {
                             className="btn-danger-zone-toggle"
                             onClick={handleOpenDangerZone}
                         >
-                            Open Danger Zone
+                            {t("settingsPage.openDangerZone", "Open Danger Zone")}
                         </button>
                     </div>
                 </div>
@@ -947,7 +951,7 @@ export default function Settings() {
                         <div className="modal-card-header">
                             <div className="modal-title-group">
                                 <LuxuryIcon name="sparkle" size={18} />
-                                <h3 className="modal-card-title">Set Master Security PIN</h3>
+                                <h3 className="modal-card-title">{t("settingsPage.masterPinTitle", "Set Master Security PIN")}</h3>
                             </div>
                             <button
                                 type="button"
@@ -958,12 +962,12 @@ export default function Settings() {
                             </button>
                         </div>
                         <p className="modal-card-desc">
-                            Applies this security PIN across all 13 operations instantly.
+                            {t("settingsPage.masterPinDesc", "Applies this security PIN across all 13 operations instantly.")}
                         </p>
 
                         <form onSubmit={handleApplyMasterPin} className="modal-pin-form">
                             <div className="form-field-group">
-                                <label className="form-field-label">New Security PIN / Password</label>
+                                <label className="form-field-label">{t("settingsPage.newPinLabel", "New Security PIN / Password")}</label>
                                 <input
                                     type="text"
                                     placeholder="Enter 4-digit PIN (e.g. 1234)"
@@ -982,14 +986,14 @@ export default function Settings() {
                                     onClick={() => setIsMasterPinModalOpen(false)}
                                     disabled={masterPinLoading}
                                 >
-                                    Cancel
+                                    {t("common.cancel", "Cancel")}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn-modal-apply"
                                     disabled={masterPinLoading}
                                 >
-                                    {masterPinLoading ? "Saving..." : "Apply to All"}
+                                    {masterPinLoading ? t("settingsPage.saving", "Saving...") : t("settingsPage.applyToAll", "Apply to All")}
                                 </button>
                             </div>
                         </form>
@@ -1008,7 +1012,7 @@ export default function Settings() {
                                     <line x1="12" y1="8" x2="12" y2="12" />
                                     <line x1="12" y1="16" x2="12.01" y2="16" />
                                 </svg>
-                                <h3 className="modal-card-title" style={{ color: "#ef4444" }}>Confirm Permanent Delete</h3>
+                                <h3 className="modal-card-title" style={{ color: "#ef4444" }}>{t("settingsPage.confirmDeleteTitle", "Confirm Permanent Delete")}</h3>
                             </div>
                             <button
                                 type="button"
@@ -1020,7 +1024,7 @@ export default function Settings() {
                             </button>
                         </div>
                         <p className="modal-card-desc">
-                            You are about to <strong style={{ color: "#ef4444" }}>permanently delete</strong> the customer:
+                            {t("settingsPage.confirmDeleteDesc", "You are about to permanently delete the customer:")}
                         </p>
                         <div className="confirm-delete-customer-name">
                             <span className="dz-avatar" style={{ width: 36, height: 36, fontSize: 16 }}>
@@ -1029,7 +1033,7 @@ export default function Settings() {
                             <span>{confirmDelete.name}</span>
                         </div>
                         <p className="confirm-delete-warning">
-                            All gold items, silver items, loan accounts, and payment records for this customer will be removed. <strong>This cannot be undone.</strong>
+                            {t("settingsPage.confirmDeleteWarn", "All gold items, silver items, loan accounts, and payment records for this customer will be removed. This cannot be undone.")}
                         </p>
                         <div className="modal-form-actions">
                             <button
@@ -1038,7 +1042,7 @@ export default function Settings() {
                                 onClick={() => setConfirmDelete(null)}
                                 disabled={deleteLoading}
                             >
-                                Cancel
+                                {t("common.cancel", "Cancel")}
                             </button>
                             <button
                                 type="button"
@@ -1046,7 +1050,7 @@ export default function Settings() {
                                 onClick={handleHardDelete}
                                 disabled={deleteLoading}
                             >
-                                {deleteLoading ? "Deleting..." : "Yes, Delete Permanently"}
+                                {deleteLoading ? t("settingsPage.deleting", "Deleting...") : t("settingsPage.yesDeletePerm", "Yes, Delete Permanently")}
                             </button>
                         </div>
                     </div>
@@ -1068,8 +1072,8 @@ export default function Settings() {
                                     <line x1="12" y1="16" x2="12.01" y2="16" />
                                 </svg>
                                 <div>
-                                    <h2 className="dz-modal-title">Danger Zone — Permanent Delete</h2>
-                                    <p className="dz-modal-subtitle">All deletions are permanent and cannot be undone.</p>
+                                    <h2 className="dz-modal-title">{t("settingsPage.dzModalTitle", "Danger Zone — Permanent Delete")}</h2>
+                                    <p className="dz-modal-subtitle">{t("settingsPage.dzModalSub", "All deletions are permanent and cannot be undone.")}</p>
                                 </div>
                             </div>
                             <button className="modal-close-cross dz-modal-close" onClick={() => setIsDangerZoneOpen(false)}>&times;</button>
@@ -1085,7 +1089,7 @@ export default function Settings() {
                                 <input
                                     type="text"
                                     className="dz-search-input"
-                                    placeholder="Search by name or contact number..."
+                                    placeholder={t("settingsPage.dzSearchPlaceholder", "Search by name or contact number...")}
                                     title="Search (Alt + R)"
                                     value={dangerSearch}
                                     onChange={(e) => setDangerSearch(e.target.value)}
@@ -1104,7 +1108,7 @@ export default function Settings() {
                                     value={dangerLockerFilter}
                                     onChange={(e) => setDangerLockerFilter(e.target.value)}
                                 >
-                                    <option value="all">All Lockers</option>
+                                    <option value="all">{t("settingsPage.allLockers", "All Lockers")}</option>
                                     {lockers.map((lk) => (
                                         <option key={lk.id} value={lk.id}>{lk.name}</option>
                                     ))}
@@ -1120,7 +1124,7 @@ export default function Settings() {
                             {dangerLoading ? (
                                 <div className="dz-loading-state">
                                     <span className="gold-loading-spinner"></span>
-                                    <p>Loading customers...</p>
+                                    <p>{t("settingsPage.loadingCustomers", "Loading customers...")}</p>
                                 </div>
                             ) : filteredDangerCustomers.length === 0 ? (
                                 <div className="dz-empty-state">
@@ -1129,7 +1133,7 @@ export default function Settings() {
                                         <circle cx="9" cy="7" r="4" />
                                         <line x1="23" y1="11" x2="17" y2="11" />
                                     </svg>
-                                    <p>No customers found</p>
+                                    <p>{t("settingsPage.noCustomersFound", "No customers found")}</p>
                                 </div>
                             ) : (
                                 <div className="dz-table-wrapper">
@@ -1137,11 +1141,11 @@ export default function Settings() {
                                         <thead>
                                             <tr>
                                                 <th>#</th>
-                                                <th>Customer Name</th>
-                                                <th>Contact Number</th>
-                                                <th>Active Loans</th>
-                                                <th>Completed Loans</th>
-                                                <th>Action</th>
+                                                <th>{t("settingsPage.colCustName", "Customer Name")}</th>
+                                                <th>{t("settingsPage.colContact", "Contact Number")}</th>
+                                                <th>{t("settingsPage.colActiveLoans", "Active Loans")}</th>
+                                                <th>{t("settingsPage.colCompletedLoans", "Completed Loans")}</th>
+                                                <th>{t("settingsPage.colAction", "Action")}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1178,7 +1182,7 @@ export default function Settings() {
                                                                     <polyline points="3 6 5 6 21 6" />
                                                                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                                                                 </svg>
-                                                                Delete
+                                                                {t("common.delete", "Delete")}
                                                             </button>
                                                         </td>
                                                     </tr>

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { verifySecurityApi, getSecuritySettingsApi } from "../../service/securityApi";
 import { dataCache } from "../../service/dataCache";
 import "./SecurityPopup.css";
@@ -14,11 +15,14 @@ const getCachedActionStatus = (actionName) => {
 export default function SecurityPopup({
   isOpen,
   action,
-  title = "Security Verification",
-  message = "Enter your security password to continue.",
+  title,
+  message,
   onSuccess,
   onCancel,
 }) {
+  const { t } = useTranslation();
+  const resolvedTitle = title || t("modals.securityPopup.defaultTitle", "Security Verification");
+  const resolvedMessage = message || t("modals.securityPopup.defaultMessage", "Enter your security password to continue.");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -74,13 +78,13 @@ export default function SecurityPopup({
         }
         setError(
           err.response?.data?.detail ||
-            "Failed to verify security configuration."
+            t("modals.securityPopup.errConfig", "Failed to verify security configuration.")
         );
       }
     } finally {
       setCheckingProtection(false);
     }
-  }, [action, onSuccess]);
+  }, [action, onSuccess, t]);
 
   useEffect(() => {
     if (!isOpen || !action) {
@@ -97,7 +101,7 @@ export default function SecurityPopup({
 
     if (!password.trim()) {
       setError(
-        "Please enter the security password."
+        t("modals.securityPopup.errEmpty", "Please enter the security password.")
       );
       return;
     }
@@ -121,7 +125,7 @@ export default function SecurityPopup({
 
       setError(
         err.response?.data?.detail ||
-        "Invalid security password."
+        t("modals.securityPopup.errInvalid", "Invalid security password.")
       );
 
     } finally {
@@ -159,11 +163,11 @@ export default function SecurityPopup({
         </div>
 
         <h3 className="security-popup-title">
-          {title}
+          {resolvedTitle}
         </h3>
 
         <p className="security-popup-message">
-          {message}
+          {resolvedMessage}
         </p>
 
         <div className="security-popup-input-container">
@@ -180,7 +184,7 @@ export default function SecurityPopup({
                 handleVerify();
               }
             }}
-            placeholder="Enter security password"
+            placeholder={t("modals.securityPopup.placeholder", "Enter security password")}
             className={`security-popup-input ${error ? "error" : ""}`}
           />
           <button
@@ -188,7 +192,7 @@ export default function SecurityPopup({
             className="security-popup-toggle-password"
             onClick={() => setShowPassword((prev) => !prev)}
           >
-            {showPassword ? "view" : "hide"}
+            {showPassword ? t("modals.securityPopup.view", "view") : t("modals.securityPopup.hide", "hide")}
           </button>
         </div>
 
@@ -212,7 +216,7 @@ export default function SecurityPopup({
             disabled={loading}
             className="security-popup-btn security-popup-btn-verify"
           >
-            {loading ? "Checking..." : "Verify"}
+            {loading ? t("modals.securityPopup.checking", "Checking...") : t("modals.securityPopup.verify", "Verify")}
           </button>
           <button
             type="button"
@@ -220,7 +224,7 @@ export default function SecurityPopup({
             disabled={loading}
             className="security-popup-btn security-popup-btn-cancel"
           >
-            Cancel
+            {t("common.cancel", "Cancel")}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   getCustomerHistoryApi,
   recoverGoldItemApi,
@@ -34,6 +35,7 @@ const formatDate = (dateStr) => {
 };
 
 export default function CustomerLedgerDetail({ customer, onBack, onRecoverSuccess }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("overview");
   const [historyData, setHistoryData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -305,7 +307,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
           onClick={onBack}
         >
           <ArrowLeft size={15} />
-          <span>Back to Customer History</span>
+          <span>{t("historyPage.backToHistory", "Back to History")}</span>
         </button>
 
         <div className="header-right-action-buttons">
@@ -315,7 +317,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
             onClick={handleExportCustomerCSV}
           >
             <FileDown size={14} />
-            <span>Export CSV</span>
+            <span>{t("historyPage.exportBtn", "Export CSV")}</span>
           </button>
           <button
             type="button"
@@ -323,7 +325,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
             onClick={handlePrint}
           >
             <Printer size={14} />
-            <span>Print Statement</span>
+            <span>{t("historyPage.printBtn", "Print Statement")}</span>
           </button>
         </div>
       </div>
@@ -367,39 +369,39 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
       <section className="summary-cards-container" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
         <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
           <div className="stat-content-wrapper">
-            <span className="stat-card-label">Gold Records</span>
+            <span className="stat-card-label">{t("historyPage.goldRecords", "Gold Records")}</span>
             <span className="stat-card-number">{metrics.totalGold}</span>
           </div>
         </div>
         <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
           <div className="stat-content-wrapper">
-            <span className="stat-card-label">Silver Records</span>
+            <span className="stat-card-label">{t("historyPage.silverRecords", "Silver Records")}</span>
             <span className="stat-card-number">{metrics.totalSilver}</span>
           </div>
         </div>
         {metrics.totalGoldSilver > 0 && (
           <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
             <div className="stat-content-wrapper">
-              <span className="stat-card-label">Gold &amp; Silver</span>
+              <span className="stat-card-label">{t("historyPage.goldSilverRecords", "Gold & Silver")}</span>
               <span className="stat-card-number">{metrics.totalGoldSilver}</span>
             </div>
           </div>
         )}
         <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
           <div className="stat-content-wrapper">
-            <span className="stat-card-label">Historical Loan</span>
+            <span className="stat-card-label">{t("historyPage.historicalLoan", "Historical Loan")}</span>
             <span className="stat-card-number">{formatINR(metrics.totalLoan)}</span>
           </div>
         </div>
         <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
           <div className="stat-content-wrapper">
-            <span className="stat-card-label">Payments Recorded</span>
+            <span className="stat-card-label">{t("historyPage.paymentsRecorded", "Payments Recorded")}</span>
             <span className="stat-card-number">{formatINR(metrics.paymentsSum)}</span>
           </div>
         </div>
         <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
           <div className="stat-content-wrapper">
-            <span className="stat-card-label">Recoverable Amount</span>
+            <span className="stat-card-label">{t("historyPage.recoverableAmount", "Recoverable Amount")}</span>
             <span className="stat-card-number" style={{ color: "var(--text-primary)" }}>{formatINR(metrics.totalRecoverable)}</span>
           </div>
         </div>
@@ -414,7 +416,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
             style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
             onClick={() => setActiveTab("overview")}
           >
-            Overview
+            {t("historyPage.overviewTab", "Overview")}
           </button>
           <button
             type="button"
@@ -422,7 +424,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
             style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
             onClick={() => setActiveTab("gold")}
           >
-            Gold History ({goldItems.length})
+            {t("historyPage.goldHistoryTab", "Gold History")} ({goldItems.length})
           </button>
           <button
             type="button"
@@ -430,7 +432,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
             style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
             onClick={() => setActiveTab("silver")}
           >
-            Silver History ({silverItems.length})
+            {t("historyPage.silverHistoryTab", "Silver History")} ({silverItems.length})
           </button>
           {goldSilverItems.length > 0 && (
             <button
@@ -439,7 +441,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
               style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
               onClick={() => setActiveTab("gold_silver")}
             >
-              Gold &amp; Silver ({goldSilverItems.length})
+              {t("historyPage.goldSilverHistoryTab", "Gold & Silver")} ({goldSilverItems.length})
             </button>
           )}
           {unsecuredItems.length > 0 && (
@@ -449,7 +451,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
               style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
               onClick={() => setActiveTab("unsecured")}
             >
-              Unsecured Loans ({unsecuredItems.length})
+              {t("historyPage.unsecuredTab", "Unsecured Loans")} ({unsecuredItems.length})
             </button>
           )}
           {deletedChildLoans.length > 0 && (
@@ -459,7 +461,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
               style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
               onClick={() => setActiveTab("deleted_children")}
             >
-              Deleted Child Loans ({deletedChildLoans.length})
+              {t("historyPage.deletedChildrenTab", "Deleted Child Loans")} ({deletedChildLoans.length})
             </button>
           )}
         </div>
@@ -497,22 +499,22 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
         {/* TAB 1: OVERVIEW */}
         {!loading && activeTab === "overview" && (
           <div>
-            <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "14px" }}>Pledged Items Summary</h3>
+            <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "14px" }}>{t("historyPage.pledgedItemsSummary", "Pledged Items Summary")}</h3>
             {allItems.length === 0 ? (
               <p style={{ color: "#64748b", fontSize: "13px" }}>No items recorded for this customer.</p>
             ) : (
               <table className="exact-data-table">
                 <thead>
                   <tr>
-                    <th>Metal</th>
-                    <th>Item Name</th>
-                    <th>Pledge Date</th>
-                    <th className="text-right">Net Wt</th>
-                    <th className="text-right">Loan Disbursed</th>
-                    <th className="text-right">Recoverable</th>
-                    <th>Locker</th>
-                    <th>Status</th>
-                    <th className="text-right no-print">Recover</th>
+                    <th>{t("historyPage.colMetal", "Metal")}</th>
+                    <th>{t("historyPage.colItemName", "Item Name")}</th>
+                    <th>{t("historyPage.colPledgeDate", "Pledge Date")}</th>
+                    <th className="text-right">{t("historyPage.colNetWt", "Net Wt")}</th>
+                    <th className="text-right">{t("historyPage.colDisbursed", "Loan Disbursed")}</th>
+                    <th className="text-right">{t("historyPage.colRecoverable", "Recoverable")}</th>
+                    <th>{t("historyPage.colLocker", "Locker")}</th>
+                    <th>{t("common.status", "Status")}</th>
+                    <th className="text-right no-print">{t("historyPage.recover", "Recover")}</th>
                   </tr>
                 </thead>
                 <tbody>

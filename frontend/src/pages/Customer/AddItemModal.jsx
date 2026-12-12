@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { addItemToCustomerApi, getLockersApi } from "../../service/customerService";
 import { getGoldItemPresets, getSilverItemPresets, getPurityPresets, getPurityLabel } from "../../service/presetService";
@@ -31,6 +32,7 @@ const getLocalTodayStr = () => {
 
 export default function AddItemModal({ customerId, onClose, onSuccess, isSecureFolder = false }) {
     const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
+    const { t } = useTranslation();
     const [lockers, setLockers] = useState([]);
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver" | "gold_silver"
@@ -252,12 +254,12 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
 
     return (
         <div className="add-customer-container" style={{ padding: "1.5rem", maxHeight: "85vh", overflowY: "auto" }}>
-            <h3 className="form-title">Add Additional Item</h3>
+            <h3 className="form-title">{t("collateralForm.addItemTitle", "Add Additional Item")}</h3>
             <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} noValidate>
 
                 {/* Asset Type Selector */}
                 <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
-                    <label className="form-label">Asset Type</label>
+                    <label className="form-label">{t("collateralForm.assetType", "Asset Type")}</label>
                     <div style={{ display: "flex", gap: "1rem" }}>
                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "gold" ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
                             <input
@@ -267,7 +269,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                 checked={assetType === "gold"}
                                 onChange={() => setAssetType("gold")}
                             />
-                            Gold Item
+                            {t("collateralForm.goldItemOpt", "Gold Item")}
                         </label>
                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "silver" ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
                             <input
@@ -277,7 +279,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                 checked={assetType === "silver"}
                                 onChange={() => setAssetType("silver")}
                             />
-                            Silver Item
+                            {t("collateralForm.silverItemOpt", "Silver Item")}
                         </label>
                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "gold_silver" ? "#38bdf8" : "#9ca3af", fontWeight: "600" }}>
                             <input
@@ -287,7 +289,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                 checked={assetType === "gold_silver"}
                                 onChange={() => setAssetType("gold_silver")}
                             />
-                            Gold &amp; Silver
+                            {t("collateralForm.goldSilver", "Gold & Silver")}
                         </label>
                     </div>
                 </div>
@@ -307,7 +309,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                             rateEditable={false}
                         />
                         <div className="form-group form-group-full">
-                            <label className="form-label">Pledge Date</label>
+                            <label className="form-label">{t("collateralForm.pledgeDate", "Pledge Date")}</label>
                             <input
                                 type="date"
                                 required
@@ -331,13 +333,13 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
 
                 <div className="form-group form-group-full">
                     <div className="form-label-wrapper">
-                        <label className="form-label">Item Name</label>
+                        <label className="form-label">{t("collateralForm.itemName", "Item Name")}</label>
                         <button
                             type="button"
                             className="preset-mode-toggle-link"
                             onClick={() => setIsCustomItemName(prev => !prev)}
                         >
-                            {isCustomItemName ? "📋 Select List ▾" : "✍️ Type Custom"}
+                            {isCustomItemName ? t("collateralForm.selectList", "📋 Select List ▾") : t("collateralForm.typeCustom", "✍️ Type Custom")}
                         </button>
                     </div>
 
@@ -359,13 +361,13 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                 }
                             }}
                         >
-                            <option value="">-- Select {assetType === "silver" ? "Silver" : "Gold"} Item --</option>
+                            <option value="">{t("collateralForm.selectItem", { metal: assetType === "silver" ? t("common.silver", "Silver") : t("common.gold", "Gold"), defaultValue: `-- Select ${assetType === "silver" ? "Silver" : "Gold"} Item --` })}</option>
                             {(assetType === "silver" ? silverPresets : goldPresets).map(preset => (
                                 <option key={preset} value={preset}>
                                     {preset}
                                 </option>
                             ))}
-                            <option value="__custom__">✍️ + Other (Type custom item)...</option>
+                            <option value="__custom__">{t("collateralForm.otherCustom", "✍️ + Other (Type custom)...")}</option>
                         </select>
                     ) : (
                         <div className="custom-input-wrap">
@@ -446,13 +448,13 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                     </div>
                     <div className="form-group">
                         <div className="form-label-wrapper">
-                            <label className="form-label">Purity (%)</label>
+                            <label className="form-label">{t("collateralForm.purity", "Purity (%)")}</label>
                             <button
                                 type="button"
                                 className="preset-mode-toggle-link"
                                 onClick={() => setIsCustomPurity(prev => !prev)}
                             >
-                                {isCustomPurity ? "📋 Select % ▾" : "✍️ Custom %"}
+                                {isCustomPurity ? t("collateralForm.selectPct", "📋 Select % ▾") : t("collateralForm.customPct", "✍️ Custom %")}
                             </button>
                         </div>
 
@@ -478,7 +480,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                     }
                                 }}
                             >
-                                <option value="">-- Select Purity % --</option>
+                                <option value="">{t("collateralForm.selectPurity", "-- Select Purity % --")}</option>
                                 {purityPresets.map(p => {
                                     const label = getPurityLabel(p);
                                     return (
@@ -487,7 +489,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                         </option>
                                     );
                                 })}
-                                <option value="__custom__">✍️ + Custom Purity %...</option>
+                                <option value="__custom__">{t("collateralForm.customPurity", "✍️ + Custom Purity %...")}</option>
                             </select>
                         ) : (
                             <div className="custom-input-wrap">
@@ -524,7 +526,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                     </div>
                     <div className="form-group">
                         <label className="form-label">
-                            {assetType === "silver" ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
+                            {assetType === "silver" ? t("collateralForm.buySilverRate", "Buy Silver Rate (₹/1kg)") : t("collateralForm.buyGoldRate", "Buy Gold Rate (₹/10g)")}
                         </label>
                         <input
                             type="text"
@@ -539,7 +541,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
 
                 <div className="form-grid-4">
                     <div className="form-group">
-                        <label className="form-label">Security Margin (%)</label>
+                        <label className="form-label">{t("collateralForm.securityMargin", "Security Margin (%)")}</label>
                         <input
                             type="text"
                             inputMode="decimal"
@@ -561,7 +563,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         )}
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Monthly Interest (%)</label>
+                        <label className="form-label">{t("collateralForm.monthlyInterest", "Monthly Interest (%)")}</label>
                         <input
                             type="text"
                             inputMode="decimal"
@@ -583,7 +585,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         )}
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Tenure (Months)</label>
+                        <label className="form-label">{t("collateralForm.tenureMonths", "Tenure (Months)")}</label>
                         <input
                             type="text"
                             inputMode="numeric"
@@ -605,7 +607,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         )}
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Pledge Date</label>
+                        <label className="form-label">{t("collateralForm.pledgeDate", "Pledge Date")}</label>
                         <input
                             type="date"
                             required
@@ -628,7 +630,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 {/* Live Suggestions Preview Box */}
                 <div className="calc-preview-box" style={{ margin: "1rem 0" }}>
                     <div className="calc-row">
-                        <span className="calc-label">Net Weight:</span>
+                        <span className="calc-label">{t("collateralForm.netWeight", "Net Weight:")}</span>
                         <span className="calc-val" style={{ fontWeight: "600" }}>
                             <SplitNumber
                                 value={Math.max(0, (parseFloat(item.gross_weight) || 0) - (parseFloat(item.stone_weight) || 0)).toFixed(3)}
@@ -637,19 +639,19 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Pledge {assetType === "silver" ? "Silver" : "Gold"} Value:</span>
+                        <span className="calc-label">{t("collateralForm.pledgeValueMetal", { metal: assetType === "silver" ? t("common.silver", "Silver") : t("common.gold", "Gold"), defaultValue: `Pledge ${assetType === "silver" ? "Silver" : "Gold"} Value:` })}</span>
                         <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>
                             <SplitNumber prefix="₹" value={calc.assetValue} />
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Security Amount ({item.security_percentage}%):</span>
+                        <span className="calc-label">{t("collateralForm.securityAmount", { pct: item.security_percentage, defaultValue: `Security Amount (${item.security_percentage}%):` })}</span>
                         <span className="calc-val calc-security-value">
                             <SplitNumber prefix="-₹" value={calc.securityAmount} />
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Suggested Max Loan:</span>
+                        <span className="calc-label">{t("collateralForm.suggestedMaxLoan", "Suggested Max Loan:")}</span>
                         <span className="calc-val calc-suggested-value">
                             <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
                         </span>
@@ -661,7 +663,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 <div className="form-grid-2">
                     <div className="form-group">
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem" }}>
-                            <label className="form-label" style={{ marginBottom: 0 }}>Actual Loan Given (₹)</label>
+                            <label className="form-label" style={{ marginBottom: 0 }}>{t("collateralForm.actualLoanGiven", "Actual Loan Given (₹)")}</label>
                             <button
                                 type="button"
                                 onClick={() => setItem(prev => ({ ...prev, actual_loan_amount: calc.suggestedMaxLoan }))}
@@ -676,13 +678,13 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                                     fontWeight: "600"
                                 }}
                             >
-                                Apply Suggested
+                                {t("collateralForm.applySuggested", "Apply Suggested")}
                             </button>
                         </div>
                         <input
                             type="text"
                             inputMode="decimal"
-                            placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
+                            placeholder={`${t("collateralForm.suggestedPrefix", "Suggested: ₹")}${calc.suggestedMaxLoan}`}
                             className={`form-input form-input-highlight ${submitted && errors.actual_loan_amount ? "form-input-error" : ""}`}
                             value={item.actual_loan_amount}
                             onChange={e => {
@@ -699,7 +701,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         )}
                     </div>
                     <div className="form-group">
-                        <label className="form-label">Locker Location</label>
+                        <label className="form-label">{t("collateralForm.lockerLocation", "Locker Location")}</label>
                         {lockers.length > 0 ? (
                             <select
                                 className="form-input"
@@ -736,13 +738,13 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                         style={{ width: "18px", height: "18px", cursor: isSecureFolder ? "default" : "pointer" }}
                     />
                     <label htmlFor="addItemIsPrivet" className="form-label" style={{ marginBottom: 0, cursor: isSecureFolder ? "default" : "pointer" }}>
-                        Is old Customer {isSecureFolder && <span style={{ color: "#7c3aed", fontWeight: "bold" }}>(Private Record — Secure Folder)</span>}
+                        {t("collateralForm.isOldCustomer", "Is old Customer")} {isSecureFolder && <span style={{ color: "#7c3aed", fontWeight: "bold" }}>{t("collateralForm.privateRecordTag", "(Private Record — Secure Folder)")}</span>}
                     </label>
                 </div>
 
                 <div className="flex space-x-2 pt-4" style={{ display: "flex", gap: "0.5rem" }}>
-                    <button type="submit" className="btn-submit-gold" style={{ flex: 1, marginTop: 0 }}>Save Item</button>
-                    <button type="button" onClick={onClose} className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold" style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}>Cancel</button>
+                    <button type="submit" className="btn-submit-gold" style={{ flex: 1, marginTop: 0 }}>{t("collateralForm.saveItem", "Save Item")}</button>
+                    <button type="button" onClick={onClose} className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold" style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}>{t("common.cancel", "Cancel")}</button>
                 </div>
             </form>
         </div>

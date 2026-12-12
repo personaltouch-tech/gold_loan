@@ -364,7 +364,7 @@ export default function Dashboard() {
                     <option value="all">{t("dashboard.allAssets")}</option>
                     <option value="gold">{t("dashboard.goldOnly")}</option>
                     <option value="silver">{t("dashboard.silverOnly")}</option>
-                    <option value="gold_silver">Gold &amp; Silver Only</option>
+                    <option value="gold_silver">{t("common.goldSilver", "Gold & Silver")}</option>
                 </select>
                 <select
                     className="asset-filter-select"
@@ -431,7 +431,7 @@ export default function Dashboard() {
                                         </span>
                                     ) : cust.totals?.total_loan === 0 ? (
                                         <span className="settled-loans-badge">
-                                            ✓ All Loans Settled
+                                            {t("unsecuredExtra.allSettled", "✓ All Loans Settled")}
                                         </span>
                                     ) : null}
 
@@ -485,7 +485,7 @@ export default function Dashboard() {
                                                     className={`filter-btn ${custFilter === "gold_silver" ? "active" : ""}`}
                                                     onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold_silver" }))}
                                                 >
-                                                    Gold &amp; Silver
+                                                    {t("common.goldSilver", "Gold & Silver")}
                                                 </button>
                                             </div>
                                             <button

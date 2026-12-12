@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { createUnsecuredLoanApi } from "../../service/unsecuredLoanService";
 import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
@@ -15,6 +16,7 @@ import {
 
 export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
     const { simulationDate } = useAuth();
+    const { t } = useTranslation();
     const todayStr = simulationDate || new Date().toISOString().split("T")[0];
 
     const [formData, setFormData] = useState({
@@ -66,7 +68,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
 
         const loan = parseFloat(formData.loan_amount);
         if (!formData.loan_amount || isNaN(loan) || loan <= 0) {
-            errs.loan_amount = "Loan amount must be greater than 0.";
+            errs.loan_amount = t("unsecuredModals.addCustomer.errLoan", "Loan amount must be greater than 0.");
         }
 
         const rateErr = validateInterestRate(formData.monthly_interest_rate);
@@ -98,7 +100,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
             setLoading(false);
             console.error("Failed to add unsecured loan:", err);
             setError(
-                err.response?.data?.detail || "Failed to create unsecured loan. Please check inputs."
+                err.response?.data?.detail || t("unsecuredModals.addCustomer.errFailed", "Failed to create unsecured loan. Please check inputs.")
             );
         }
     };
@@ -106,10 +108,10 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
     return (
         <div className="add-unsecured-modal">
             <h2 className="unsecured-modal-title">
-                Add Unsecured Loan / Customer
+                {t("unsecuredModals.addCustomer.title", "Add Unsecured Loan / Customer")}
             </h2>
             <p className="unsecured-modal-subtitle">
-                Fill in customer information and loan parameters below.
+                {t("unsecuredModals.addCustomer.subtitle", "Fill in customer information and loan parameters below.")}
             </p>
 
             {error && (
@@ -122,14 +124,14 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Customer Name * (Letters only)
+                            {t("unsecuredModals.addCustomer.customerName", "Customer Name * (Letters only)")}
                         </label>
                         <input
                             type="text"
                             name="customer_name"
                             value={formData.customer_name}
                             onChange={handleNameChange}
-                            placeholder="e.g. Ramesh Kumar"
+                            placeholder={t("unsecuredModals.addCustomer.namePlaceholder", "e.g. Ramesh Kumar")}
                             required
                             className={`unsecured-form-input ${fieldErrors.customer_name ? "form-input-error" : ""}`}
                         />
@@ -140,7 +142,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
 
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Mobile Number * ({formData.customer_mobile_number.length}/10 digits)
+                            {t("unsecuredModals.addCustomer.mobileNumber", "Mobile Number *")} ({formData.customer_mobile_number.length}/10 {t("unsecuredModals.addCustomer.digitsSuffix", "digits")})
                         </label>
                         <input
                             type="tel"
@@ -160,14 +162,14 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
 
                 <div className="unsecured-form-group">
                     <label className="unsecured-form-label">
-                        Address *
+                        {t("unsecuredModals.addCustomer.address", "Address *")}
                     </label>
                     <input
                         type="text"
                         name="customer_address"
                         value={formData.customer_address}
                         onChange={handleAddressChange}
-                        placeholder="e.g. Main Market, City"
+                        placeholder={t("unsecuredModals.addCustomer.addressPlaceholder", "e.g. Main Market, City")}
                         required
                         className={`unsecured-form-input ${fieldErrors.customer_address ? "form-input-error" : ""}`}
                     />
@@ -179,7 +181,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Loan Amount (₹) *
+                            {t("unsecuredModals.addCustomer.loanAmount", "Loan Amount (₹) *")}
                         </label>
                         <input
                             type="text"
@@ -198,7 +200,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
 
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Monthly Interest Rate (%) *
+                            {t("unsecuredModals.addCustomer.monthlyInterestRate", "Monthly Interest Rate (%) *")}
                         </label>
                         <input
                             type="text"
@@ -219,7 +221,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Pledge Date *
+                            {t("unsecuredModals.addCustomer.pledgeDate", "Pledge Date *")}
                         </label>
                         <input
                             type="date"
@@ -233,7 +235,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
 
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Calculation Date (Today)
+                            {t("unsecuredModals.addCustomer.calcDate", "Calculation Date (Today)")}
                         </label>
                         <input
                             type="date"
@@ -251,14 +253,14 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
                         onClick={onClose}
                         className="btn-unsecured-cancel"
                     >
-                        Cancel
+                        {t("common.cancel", "Cancel")}
                     </button>
                     <button
                         type="submit"
                         disabled={loading}
                         className="btn-unsecured-submit"
                     >
-                        {loading ? "Saving..." : "Add Unsecured Loan"}
+                        {loading ? t("unsecuredModals.addCustomer.saving", "Saving...") : t("unsecuredModals.addCustomer.submitBtn", "Add Unsecured Loan")}
                     </button>
                 </div>
             </form>

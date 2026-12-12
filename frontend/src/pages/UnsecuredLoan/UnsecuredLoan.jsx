@@ -318,11 +318,11 @@ export default function UnsecuredLoan() {
                       <span className="customer-mobile-tag">({cust.mobile || "N/A"})</span>
                       {allSettled ? (
                         <span className="settled-loans-badge" style={{ marginLeft: "12px", fontSize: "0.74rem" }}>
-                          ✓ All Loans Settled
+                          {t("unsecuredExtra.allSettled", "✓ All Loans Settled")}
                         </span>
                       ) : activeLoans.length > 0 ? (
                         <span className="active-loans-badge" style={{ marginLeft: "12px" }}>
-                          ● {activeLoans.length} Active {activeLoans.length === 1 ? "Loan" : "Loans"}
+                          ● {activeLoans.length} {t("unsecuredExtra.activeCount", "Active")} {activeLoans.length === 1 ? t("unsecuredExtra.loanSingular", "Loan") : t("unsecuredExtra.loanPlural", "Loans")}
                         </span>
                       ) : null}
                     </h3>
@@ -362,7 +362,7 @@ export default function UnsecuredLoan() {
                           title="Add a new loan for this customer"
                         >
                           <PlusIcon />
-                          <span>Add Loan</span>
+                          <span>{t("unsecuredExtra.addLoanBtn", "Add Loan")}</span>
                         </button>
                         <button
                           type="button"
@@ -375,7 +375,7 @@ export default function UnsecuredLoan() {
                           title="Delete this customer"
                         >
                           <TrashIcon />
-                          <span>Delete Customer</span>
+                          <span>{t("unsecuredExtra.deleteCustomerBtn", "Delete Customer")}</span>
                         </button>
                       </>
                     )}
@@ -406,7 +406,7 @@ export default function UnsecuredLoan() {
                           {custLoans.length === 0 ? (
                             <tr>
                               <td colSpan="11" style={{ textAlign: "center", padding: "1.5rem", color: "var(--text-muted)" }}>
-                                No loans recorded for this customer.
+                                {t("unsecuredExtra.noLoansRow", "No loans recorded for this customer.")}
                               </td>
                             </tr>
                           ) : (
@@ -423,7 +423,7 @@ export default function UnsecuredLoan() {
                                       <span className="unsec-loan-amount">₹{Math.round(loan.loan_amount).toLocaleString("en-IN")}</span>
                                     </td>
                                     <td>
-                                      <span style={{ fontWeight: 600 }}>{loan.monthly_interest_rate}% / mo</span>
+                                      <span style={{ fontWeight: 600 }}>{loan.monthly_interest_rate}% {t("unsecuredExtra.perMo", "/ mo")}</span>
                                     </td>
                                     <td>
                                       <span className="unsec-date-val">{loan.pledge_date || "N/A"}</span>
@@ -445,7 +445,7 @@ export default function UnsecuredLoan() {
                                     </td>
                                     <td>
                                       <span className={`unsec-remaining-val ${isCompleted ? 'settled' : ''}`}>
-                                        {isCompleted ? '✓ Settled' : `₹${Math.round(loan.remaining_amount || 0).toLocaleString("en-IN")}`}
+                                        {isCompleted ? t("unsecuredExtra.settledTag", "✓ Settled") : `₹${Math.round(loan.remaining_amount || 0).toLocaleString("en-IN")}`}
                                       </span>
                                     </td>
                                     <td>
@@ -455,14 +455,14 @@ export default function UnsecuredLoan() {
                                         </span>
                                         {loan.kisht_history && loan.kisht_history.length > 0 && (
                                           <span className="unsec-repaid-sub">
-                                            ({loan.kisht_history.length} {loan.kisht_history.length === 1 ? 'kisht' : 'kishts'})
+                                            ({loan.kisht_history.length} {loan.kisht_history.length === 1 ? t("unsecuredExtra.kishtSingular", "kisht") : t("unsecuredExtra.kishtPlural", "kishts")})
                                           </span>
                                         )}
                                       </div>
                                     </td>
                                     <td style={{ textAlign: "center" }}>
                                       <span className={`unsec-status-pill ${isCompleted ? 'completed' : 'active'}`}>
-                                        {isCompleted ? '✓ Completed' : '● Active'}
+                                        {isCompleted ? t("unsecuredExtra.completedBadge", "✓ Completed") : t("unsecuredExtra.activeBadge", "● Active")}
                                       </span>
                                     </td>
                                     <td style={{ textAlign: "center" }}>
@@ -475,7 +475,7 @@ export default function UnsecuredLoan() {
                                             title="Pay monthly interest kisht"
                                           >
                                             <CreditCardIcon />
-                                            <span>Pay Kisht</span>
+                                            <span>{t("unsecuredExtra.payKishtBtn", "Pay Kisht")}</span>
                                           </button>
                                         )}
                                         <button
@@ -490,7 +490,7 @@ export default function UnsecuredLoan() {
                                           title={isCompleted ? "Completed loans cannot be edited" : "Edit loan details"}
                                         >
                                           <EditIcon />
-                                          <span>Edit</span>
+                                          <span>{t("unsecuredExtra.editBtn", "Edit")}</span>
                                         </button>
                                         <button
                                           type="button"
@@ -503,7 +503,7 @@ export default function UnsecuredLoan() {
                                           title="Delete this loan"
                                         >
                                           <TrashIcon />
-                                          <span>Delete</span>
+                                          <span>{t("unsecuredExtra.deleteBtn", "Delete")}</span>
                                         </button>
                                       </div>
                                     </td>
@@ -514,13 +514,13 @@ export default function UnsecuredLoan() {
                                         <div className="kisht-history-panel">
                                           <div className="kisht-history-header">
                                             <span className="kisht-history-title">
-                                              <span>Installments Paid</span>
+                                              <span>{t("unsecuredExtra.installmentsPaid", "Installments Paid")}</span>
                                               <span className="kisht-history-count-badge">
                                                 {loan.kisht_history.length}
                                               </span>
                                             </span>
                                             <span className="unsec-repaid-sub" style={{ fontWeight: 600 }}>
-                                              Total Repaid: <strong style={{ color: "#10b981", marginLeft: "4px" }}>₹{Math.round(totalKishtPaid).toLocaleString("en-IN")}</strong>
+                                              {t("unsecuredExtra.totalRepaid", "Total Repaid:")} <strong style={{ color: "#10b981", marginLeft: "4px" }}>₹{Math.round(totalKishtPaid).toLocaleString("en-IN")}</strong>
                                             </span>
                                           </div>
                                           <div className="kisht-history-chips-grid">
@@ -535,11 +535,11 @@ export default function UnsecuredLoan() {
                                                   <span className={`unsec-kisht-chip-amount ${isPrincipal ? "red" : "green"}`}>
                                                     +{Math.round(k.amount).toLocaleString("en-IN")}
                                                     <span style={{ fontSize: "0.7rem", opacity: 0.85, marginLeft: "3px" }}>
-                                                      ({isPrincipal ? "Principal" : "Interest"})
+                                                      ({isPrincipal ? t("unsecuredExtra.principalTag", "Principal") : t("unsecuredExtra.interestTag", "Interest")})
                                                     </span>
                                                   </span>
                                                   <span className="unsec-kisht-chip-bal">
-                                                    Bal: ₹{Math.round(k.pending_amount || 0).toLocaleString("en-IN")}
+                                                    {t("unsecuredExtra.balPrefix", "Bal:")} ₹{Math.round(k.pending_amount || 0).toLocaleString("en-IN")}
                                                   </span>
                                                 </div>
                                               );
@@ -561,28 +561,28 @@ export default function UnsecuredLoan() {
                     <div className="combined-summary-footer">
                       <div className="unsec-summary-stat">
                         <div className="unsec-stat-content">
-                          <span className="unsec-stat-label">Total Loans Given</span>
+                          <span className="unsec-stat-label">{t("unsecuredExtra.totalLoansGiven", "Total Loans Given")}</span>
                           <strong className="unsec-stat-value text-white">₹{Math.round(custTotalLoan).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
 
                       <div className="unsec-summary-stat">
                         <div className="unsec-stat-content">
-                          <span className="unsec-stat-label">Total Interest</span>
+                          <span className="unsec-stat-label">{t("unsecuredExtra.totalInterest", "Total Interest")}</span>
                           <strong className="unsec-stat-value text-red">₹{Math.round(custTotalInterest).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
 
                       <div className="unsec-summary-stat">
                         <div className="unsec-stat-content">
-                          <span className="unsec-stat-label">Total Paid (Kisht)</span>
+                          <span className="unsec-stat-label">{t("unsecuredExtra.totalPaidKisht", "Total Paid (Kisht)")}</span>
                           <strong className="unsec-stat-value text-white">₹{Math.round(custTotalKishtPaid).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
 
                       <div className="unsec-summary-stat">
                         <div className="unsec-stat-content">
-                          <span className="unsec-stat-label">Total Payable</span>
+                          <span className="unsec-stat-label">{t("unsecuredExtra.totalPayable", "Total Payable")}</span>
                           <strong className="unsec-stat-value text-gold">₹{Math.round(custTotalPayable).toLocaleString("en-IN")}</strong>
                         </div>
                       </div>
@@ -659,7 +659,7 @@ export default function UnsecuredLoan() {
       {/* Modals */}
       {showAddModal && (
         <div className="modal-backdrop">
-          <div className="modal-container">
+          <div className="modal-container unsec-modal-shell">
             <button onClick={() => setShowAddModal(false)} className="modal-close-btn">✕</button>
             <AddUnsecuredCustomerModal
               onClose={() => setShowAddModal(false)}
@@ -674,7 +674,7 @@ export default function UnsecuredLoan() {
 
       {selectedCustomerForNewLoan && (
         <div className="modal-backdrop">
-          <div className="modal-container">
+          <div className="modal-container unsec-modal-shell">
             <button onClick={() => setSelectedCustomerForNewLoan(null)} className="modal-close-btn">✕</button>
             <AddUnsecuredLoanModal
               customer={selectedCustomerForNewLoan}
@@ -690,7 +690,7 @@ export default function UnsecuredLoan() {
 
       {selectedLoanForEdit && (
         <div className="modal-backdrop">
-          <div className="modal-container">
+          <div className="modal-container unsec-modal-shell">
             <button onClick={() => setSelectedLoanForEdit(null)} className="modal-close-btn">✕</button>
             <EditUnsecuredLoanModal
               loan={selectedLoanForEdit}
@@ -726,7 +726,7 @@ export default function UnsecuredLoan() {
 
       {selectedLoanForKisht && (
         <div className="modal-backdrop">
-          <div className="modal-container">
+          <div className="modal-container unsec-modal-shell">
             <button onClick={() => setSelectedLoanForKisht(null)} className="modal-close-btn">✕</button>
             <AddKishtModal
               loan={selectedLoanForKisht.loan}

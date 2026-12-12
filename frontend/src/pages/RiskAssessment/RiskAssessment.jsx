@@ -331,10 +331,10 @@ export default function RiskAssessment() {
             role="button"
             tabIndex={0}
           >
-            <div className="risk-stat-label">Risky Gold &amp; Silver</div>
+            <div className="risk-stat-label">{t("common.goldSilver", "Gold & Silver")}</div>
             <div className="risk-stat-value text-gold">{totalGoldSilverRisky}</div>
             <div className="risk-stat-subtext">
-              Total: ₹{Math.round(totalGoldSilverLoanAtRisk).toLocaleString("en-IN")}
+              {t("dashboard.totalLoanLabel", "Total")}: ₹{Math.round(totalGoldSilverLoanAtRisk).toLocaleString("en-IN")}
             </div>
           </div>
 
@@ -372,7 +372,7 @@ export default function RiskAssessment() {
               onClick={() => setActiveAssetFilter("GOLD")}
             >
               <Coins size={14} />
-              <span>Gold</span>
+              <span>{t("common.gold", "Gold")}</span>
               <span className="risk-tab-badge">{totalGoldRisky}</span>
             </button>
 
@@ -383,7 +383,7 @@ export default function RiskAssessment() {
               onClick={() => setActiveAssetFilter("SILVER")}
             >
               <CircleDot size={14} />
-              <span>Silver</span>
+              <span>{t("common.silver", "Silver")}</span>
               <span className="risk-tab-badge">{totalSilverRisky}</span>
             </button>
 
@@ -394,7 +394,7 @@ export default function RiskAssessment() {
               onClick={() => setActiveAssetFilter("GOLD_SILVER")}
             >
               <Layers size={14} />
-              <span>Gold &amp; Silver</span>
+              <span>{t("common.goldSilver", "Gold & Silver")}</span>
               <span className="risk-tab-badge">{totalGoldSilverRisky}</span>
             </button>
           </div>

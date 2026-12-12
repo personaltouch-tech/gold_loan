@@ -1,10 +1,13 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { updateUnsecuredLoanApi } from "../../service/unsecuredLoanService";
 import { sanitizeDecimal, validateInterestRate } from "../../utils/validation";
+import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 
 export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSuccess }) {
     const { simulationDate } = useAuth();
+    const { t } = useTranslation();
     const todayStr = simulationDate || new Date().toISOString().split("T")[0];
 
     const [formData, setFormData] = useState({
@@ -29,7 +32,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
 
         const loanAmount = parseFloat(formData.loan_amount);
         if (!formData.loan_amount || isNaN(loanAmount) || loanAmount <= 0) {
-            setError("Loan amount must be greater than 0.");
+            setError(t("unsecuredModals.editLoan.errLoan", "Loan amount must be greater than 0."));
             return;
         }
 
@@ -57,7 +60,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
             setLoading(false);
             console.error("Failed to update unsecured loan:", err);
             setError(
-                err.response?.data?.detail || "Failed to update unsecured loan. Please check inputs."
+                err.response?.data?.detail || t("unsecuredModals.editLoan.errFailed", "Failed to update unsecured loan. Please check inputs.")
             );
         }
     };
@@ -65,7 +68,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
     return (
         <div className="add-unsecured-modal">
             <h2 className="unsecured-modal-title">
-                Edit Unsecured Loan #{loan.id}
+                {t("unsecuredModals.editLoan.title", { id: loan.id, defaultValue: `Edit Unsecured Loan #${loan.id}` })}
             </h2>
 
             {error && (
@@ -74,11 +77,11 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="unsecured-form" noValidate>
+            <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} className="unsecured-form" noValidate>
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Loan Amount (₹) *
+                            {t("unsecuredModals.editLoan.loanAmount", "Loan Amount (₹) *")}
                         </label>
                         <input
                             type="text"
@@ -94,7 +97,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
 
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Monthly Interest Rate (%) *
+                            {t("unsecuredModals.editLoan.monthlyInterestRate", "Monthly Interest Rate (%) *")}
                         </label>
                         <input
                             type="text"
@@ -112,7 +115,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                 <div className="unsecured-form-grid-2">
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Pledge Date *
+                            {t("unsecuredModals.editLoan.pledgeDate", "Pledge Date *")}
                         </label>
                         <input
                             type="date"
@@ -126,7 +129,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
 
                     <div className="unsecured-form-group">
                         <label className="unsecured-form-label">
-                            Calculation Date (Today)
+                            {t("unsecuredModals.editLoan.calcDate", "Calculation Date (Today)")}
                         </label>
                         <input
                             type="date"
@@ -144,14 +147,14 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
                         onClick={onClose}
                         className="btn-unsecured-cancel"
                     >
-                        Cancel
+                        {t("common.cancel", "Cancel")}
                     </button>
                     <button
                         type="submit"
                         disabled={loading}
                         className="btn-unsecured-submit"
                     >
-                        {loading ? "Updating..." : "Save Changes"}
+                        {loading ? t("unsecuredModals.editLoan.updating", "Updating...") : t("unsecuredModals.editLoan.submitBtn", "Save Changes")}
                     </button>
                 </div>
             </form>

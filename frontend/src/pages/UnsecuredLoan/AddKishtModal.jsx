@@ -1,20 +1,35 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { addKishtApi } from "../../service/unsecuredLoanService";
 import { useAuth } from "../../context/AuthContext";
 import { sanitizeDecimal } from "../../utils/validation";
+import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 
 export default function AddKishtModal({ loan, customer, initialPaymentType = "interest", onClose, onSuccess }) {
     const { simulationDate } = useAuth();
+    const { t } = useTranslation();
     const today = simulationDate || new Date().toISOString().split("T")[0];
 
     const totalPayable = loan?.total_payable_amount ?? ((loan?.loan_amount || 0) + (loan?.total_interest || 0));
     const totalKishtPaid = (loan?.kisht_history || []).reduce((sum, k) => sum + (k.amount || 0), 0);
     const currentPending = loan?.remaining_amount !== undefined ? loan.remaining_amount : Math.max(0, totalPayable - totalKishtPaid);
+    const remainingPrincipal = loan?.calculation_amount ?? loan?.loan_amount ?? 0;
 
     const [paymentType, setPaymentType] = useState(initialPaymentType); // "interest" or "principal"
     const [amount, setAmount] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        const handleEsc = (e) => {
+            if (e.key === "Escape" && !loading && onClose) onClose();
+        };
+        window.addEventListener("keydown", handleEsc);
+        return () => window.removeEventListener("keydown", handleEsc);
+    }, [loading, onClose]);
+
+    const maxAllowed = paymentType === "principal" ? remainingPrincipal : currentPending;
+    const interestDueVal = Math.max(0, Number(loan?.total_interest || 0));
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -22,14 +37,20 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
 
         const numAmount = parseFloat(amount);
         if (isNaN(numAmount) || numAmount <= 0) {
-            setError("Please enter a valid amount greater than 0.");
+            setError(t("unsecuredModals.payKisht.errInvalidAmount", "Please enter a valid amount greater than 0."));
             return;
         }
-        const remainingPrincipal = loan?.calculation_amount ?? loan?.loan_amount ?? 0;
-        const maxAllowed = paymentType === "principal" ? remainingPrincipal : currentPending;
         if (numAmount > maxAllowed + 0.01) {
-            const limitLabel = paymentType === "principal" ? "remaining principal balance" : "remaining pending amount";
-            setError(`Payment amount cannot exceed ${limitLabel} (₹${Math.round(maxAllowed).toLocaleString("en-IN")}).`);
+            const limitLabel = paymentType === "principal"
+                ? t("unsecuredModals.payKisht.limitPrincipal", "remaining principal balance")
+                : t("unsecuredModals.payKisht.limitPending", "remaining pending amount");
+            setError(
+                t("unsecuredModals.payKisht.errExceedsLimit", {
+                    limitLabel,
+                    amount: Math.round(maxAllowed).toLocaleString("en-IN"),
+                    defaultValue: `Payment amount cannot exceed ${limitLabel} (₹${Math.round(maxAllowed).toLocaleString("en-IN")}).`
+                })
+            );
             return;
         }
 
@@ -54,19 +75,25 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             }
         } catch (err) {
             console.error("Failed to process payment:", err);
-            setError(err.response?.data?.detail || "Failed to process payment.");
+            setError(err.response?.data?.detail || t("unsecuredModals.payKisht.errFailed", "Failed to process payment."));
         } finally {
             setLoading(false);
         }
     };
 
+    const quickFillValue = paymentType === "principal"
+        ? remainingPrincipal
+        : (interestDueVal > 0 && interestDueVal <= currentPending ? interestDueVal : currentPending);
+
     return (
         <div className="pay-kisht-modal">
             <h2 className="unsecured-modal-title">
-                {paymentType === "principal" ? "Pay Loan Amount (Principal)" : "Pay Kisht (Interest)"}
+                {paymentType === "principal"
+                    ? t("unsecuredModals.payKisht.titlePrincipal", "Pay Loan Amount (Principal)")
+                    : t("unsecuredModals.payKisht.titleInterest", "Pay Kisht (Interest)")}
             </h2>
             <p className="unsecured-modal-subtitle">
-                Loan #{loan.id} &bull; <strong>{customer?.name}</strong>
+                {t("unsecuredModals.payKisht.loanTag", "Loan")} #{loan.id} &bull; <strong>{customer?.name}</strong>
             </p>
 
             {/* Payment Type Selection Tabs */}
@@ -79,7 +106,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         setError("");
                     }}
                 >
-                    Pay Kisht (Interest Only)
+                    {t("unsecuredModals.payKisht.tabInterest", "Pay Kisht (Interest Only)")}
                 </button>
                 <button
                     type="button"
@@ -89,7 +116,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         setError("");
                     }}
                 >
-                    Pay Principal (Reduce Loan)
+                    {t("unsecuredModals.payKisht.tabPrincipal", "Pay Principal (Reduce Loan)")}
                 </button>
             </div>
 
@@ -102,43 +129,63 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             {/* Metrics Breakdown Grid */}
             <div className="unsecured-metrics-grid">
                 <div className="unsecured-metric-box">
-                    <span className="unsecured-metric-label">Remaining Principal</span>
+                    <span className="unsecured-metric-label">{t("unsecuredModals.payKisht.remainingPrincipal", "Remaining Principal")}</span>
                     <strong className="unsecured-metric-value" style={{ color: "#ef4444" }}>
-                        ₹{Math.round(loan?.calculation_amount ?? loan?.loan_amount ?? 0).toLocaleString("en-IN")}
+                        ₹{Math.round(remainingPrincipal).toLocaleString("en-IN")}
                     </strong>
                 </div>
 
                 <div className="unsecured-metric-box">
-                    <span className="unsecured-metric-label">Interest Rate</span>
+                    <span className="unsecured-metric-label">{t("unsecuredModals.payKisht.interestRate", "Interest Rate")}</span>
                     <strong className="unsecured-metric-value highlight-gold">
-                        {loan.monthly_interest_rate ?? 0}% / month
+                        {loan.monthly_interest_rate ?? 0}% / {t("unsecuredModals.payKisht.perMonth", "month")}
                     </strong>
                 </div>
 
                 <div className="unsecured-metric-box">
-                    <span className="unsecured-metric-label">Current Interest Due</span>
+                    <span className="unsecured-metric-label">{t("unsecuredModals.payKisht.currentInterestDue", "Current Interest Due")}</span>
                     <strong className="unsecured-metric-value highlight-gold">
                         ₹{Math.round(loan.total_interest || 0).toLocaleString("en-IN")}
                     </strong>
                 </div>
 
                 <div className="unsecured-metric-box">
-                    <span className="unsecured-metric-label">Current Pending Dues</span>
+                    <span className="unsecured-metric-label">{t("unsecuredModals.payKisht.currentPendingDues", "Current Pending Dues")}</span>
                     <strong className="unsecured-metric-value highlight-green">
                         ₹{Math.round(currentPending).toLocaleString("en-IN")}
                     </strong>
                 </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="unsecured-form" noValidate>
+            <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} className="unsecured-form" noValidate>
                 <div className="unsecured-form-group">
-                    <label className="unsecured-form-label">
-                        {paymentType === "principal" ? "Principal Paid Amount (₹) *" : "Interest Kisht Amount (₹) *"}
-                    </label>
+                    <div className="kisht-label-row">
+                        <label className="unsecured-form-label">
+                            {paymentType === "principal"
+                                ? t("unsecuredModals.payKisht.labelPrincipalAmt", "Principal Paid Amount (₹) *")
+                                : t("unsecuredModals.payKisht.labelInterestAmt", "Interest Kisht Amount (₹) *")}
+                        </label>
+                        {quickFillValue > 0 && (
+                            <button
+                                type="button"
+                                className="kisht-quick-fill-btn"
+                                onClick={() => {
+                                    setAmount(String(Math.round(quickFillValue * 100) / 100));
+                                    setError("");
+                                }}
+                            >
+                                {paymentType === "principal"
+                                    ? t("unsecuredModals.payKisht.fillFullPrincipal", { amount: Math.round(quickFillValue).toLocaleString("en-IN"), defaultValue: `Fill Full: ₹${Math.round(quickFillValue).toLocaleString("en-IN")}` })
+                                    : t("unsecuredModals.payKisht.fillInterest", { amount: Math.round(quickFillValue).toLocaleString("en-IN"), defaultValue: `Fill Due: ₹${Math.round(quickFillValue).toLocaleString("en-IN")}` })}
+                            </button>
+                        )}
+                    </div>
                     <input
                         type="text"
                         inputMode="decimal"
-                        placeholder={paymentType === "principal" ? "Enter principal amount to reduce" : "Enter interest amount to pay"}
+                        placeholder={paymentType === "principal"
+                            ? t("unsecuredModals.payKisht.placeholderPrincipal", "Enter principal amount to reduce")
+                            : t("unsecuredModals.payKisht.placeholderInterest", "Enter interest amount to pay")}
                         value={amount}
                         onChange={(e) => {
                             setAmount(sanitizeDecimal(e.target.value, 2));
@@ -148,16 +195,16 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         required
                         className="unsecured-form-input"
                     />
-                    <small style={{ color: "var(--text-muted)", fontSize: "0.75rem", marginTop: "4px" }}>
+                    <span className="kisht-helper-note">
                         {paymentType === "principal"
-                            ? "This amount will reduce the principal loan amount directly and recalculate future interest on remaining balance."
-                            : " This amount pays interest dues without affecting the principal loan amount."}
-                    </small>
+                            ? t("unsecuredModals.payKisht.hintPrincipal", "This amount will reduce the principal loan amount directly and recalculate future interest on remaining balance.")
+                            : t("unsecuredModals.payKisht.hintInterest", "This amount pays interest dues without affecting the principal loan amount.")}
+                    </span>
                 </div>
 
                 <div className="unsecured-form-group">
                     <label className="unsecured-form-label">
-                        Payment Date
+                        {t("unsecuredModals.payKisht.paymentDate", "Payment Date")}
                     </label>
                     <input
                         type="date"
@@ -174,14 +221,18 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                         disabled={loading}
                         className="btn-unsecured-cancel"
                     >
-                        Cancel
+                        {t("common.cancel", "Cancel")}
                     </button>
                     <button
                         type="submit"
                         disabled={loading}
                         className={`btn-unsecured-submit ${paymentType === "principal" ? "btn-principal" : "btn-interest"}`}
                     >
-                        {loading ? "Processing..." : paymentType === "principal" ? "Pay Principal Amount" : "Pay Kisht Interest"}
+                        {loading
+                            ? t("unsecuredModals.payKisht.processing", "Processing...")
+                            : paymentType === "principal"
+                                ? t("unsecuredModals.payKisht.submitPrincipal", "Pay Principal Amount")
+                                : t("unsecuredModals.payKisht.submitInterest", "Pay Kisht Interest")}
                     </button>
                 </div>
             </form>

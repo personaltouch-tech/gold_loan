@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { getCustomerHistoryApi } from "../../service/customerService";
 import "./CustomerHistoryModal.css";
 
 export default function CustomerHistoryModal({ customer, onClose }) {
+    const { t } = useTranslation();
     const [history, setHistory] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -212,7 +214,7 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                 {/* Print Title Bar (Only visible when printed) */}
                 <div className="pb-print-header">
                     <h2>MAHAKALI JEWELLERS</h2>
-                    <p>Customer Loan Passbook Statement</p>
+                    <p>{t("modals.customerHistory.statementTitle", "Customer Loan Passbook Statement")}</p>
                 </div>
 
                 {/* Header */}
@@ -221,25 +223,27 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                         <div className="pb-cust-name-row">
                             <h2 className="pb-cust-name">{history?.customer_name || customer.name}</h2>
                             <span className={`pb-status-tag ${isPaid ? "cleared" : "pending"}`}>
-                                {isPaid ? "✓ Paid & Settled" : "● Payment Pending"}
+                                {isPaid
+                                    ? t("modals.customerHistory.paidSettled", "✓ Paid & Settled")
+                                    : t("modals.customerHistory.paymentPending", "● Payment Pending")}
                             </span>
                         </div>
                         <div className="pb-cust-details">
                             {(history?.mobile || customer.mobile) && (
-                                <span>Mobile: <strong>{history?.mobile || customer.mobile}</strong></span>
+                                <span>{t("modals.customerHistory.mobile", "Mobile:")} <strong>{history?.mobile || customer.mobile}</strong></span>
                             )}
                             {history?.address && (
-                                <span>Address: <strong>{history.address}</strong></span>
+                                <span>{t("modals.customerHistory.address", "Address:")} <strong>{history.address}</strong></span>
                             )}
                             {itemsText && (
-                                <span>Pledged: <strong>{itemsText}</strong></span>
+                                <span>{t("modals.customerHistory.pledged", "Pledged:")} <strong>{itemsText}</strong></span>
                             )}
                         </div>
                     </div>
 
                     <div className="pb-actions no-print">
                         <button className="pb-btn-print" onClick={handlePrint} type="button">
-                            🖨️ Print Passbook
+                            {t("modals.customerHistory.printPassbook", "🖨️ Print Passbook")}
                         </button>
                         <button className="pb-btn-close" onClick={onClose} type="button">
                             ✕
@@ -251,7 +255,7 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                 <div className="pb-body">
                     {loading && (
                         <div className="pb-message">
-                            Loading passbook history...
+                            {t("modals.customerHistory.loading", "Loading passbook history...")}
                         </div>
                     )}
 
@@ -266,17 +270,17 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                             {/* 3 Simple Big Numbers */}
                             <div className="pb-cards-grid">
                                 <div className="pb-card">
-                                    <span className="pb-card-label">Total Loan Amount</span>
+                                    <span className="pb-card-label">{t("modals.customerHistory.totalLoanAmount", "Total Loan Amount")}</span>
                                     <span className="pb-card-value loan">₹{fmt(totalLoan)}</span>
                                 </div>
                                 <div className="pb-card">
-                                    <span className="pb-card-label">Total Amount Paid</span>
+                                    <span className="pb-card-label">{t("modals.customerHistory.totalAmountPaid", "Total Amount Paid")}</span>
                                     <span className="pb-card-value paid">₹{fmt(totalPaid)}</span>
                                 </div>
                                 <div className={`pb-card ${isPaid ? "card-cleared" : "card-due"}`}>
-                                    <span className="pb-card-label">Remaining Balance</span>
+                                    <span className="pb-card-label">{t("modals.customerHistory.remainingBalance", "Remaining Balance")}</span>
                                     <span className="pb-card-value balance">
-                                        {isPaid ? "₹0.00 (Cleared)" : `₹${fmt(totalBalance)}`}
+                                        {isPaid ? t("modals.customerHistory.clearedZero", "₹0.00 (Cleared)") : `₹${fmt(totalBalance)}`}
                                     </span>
                                 </div>
                             </div>
@@ -285,18 +289,18 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                             <div className="pb-table-wrap">
                                 {paymentsList.length === 0 ? (
                                     <div className="pb-empty">
-                                        No payments recorded yet.
+                                        {t("modals.customerHistory.noPayments", "No payments recorded yet.")}
                                     </div>
                                 ) : (
                                     <table className="pb-table">
                                         <thead>
                                             <tr>
                                                 <th style={{ width: "50px" }}>#</th>
-                                                <th style={{ width: "130px" }}>Payment Date</th>
-                                                <th className="align-right">Paid Amount (Cash)</th>
-                                                <th className="align-right">Interest Included</th>
-                                                <th className="align-right">Remaining Balance</th>
-                                                <th className="align-center" style={{ width: "90px" }}>Status</th>
+                                                <th style={{ width: "130px" }}>{t("modals.customerHistory.paymentDate", "Payment Date")}</th>
+                                                <th className="align-right">{t("modals.customerHistory.paidCash", "Paid Amount (Cash)")}</th>
+                                                <th className="align-right">{t("modals.customerHistory.interestIncluded", "Interest Included")}</th>
+                                                <th className="align-right">{t("modals.customerHistory.remainingBalance", "Remaining Balance")}</th>
+                                                <th className="align-center" style={{ width: "90px" }}>{t("modals.customerHistory.status", "Status")}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -318,14 +322,14 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                                                         {p.balanceAfter <= 0 ? "₹0.00" : `₹${fmt(p.balanceAfter)}`}
                                                     </td>
                                                     <td className="align-center">
-                                                        <span className="pb-tag-paid">Paid</span>
+                                                        <span className="pb-tag-paid">{t("modals.customerHistory.paidTag", "Paid")}</span>
                                                     </td>
                                                 </tr>
                                             ))}
                                         </tbody>
                                         <tfoot>
                                             <tr className="pb-total-row">
-                                                <td colSpan={2} className="pb-total-label">Total</td>
+                                                <td colSpan={2} className="pb-total-label">{t("modals.customerHistory.total", "Total")}</td>
                                                 <td className="align-right pb-total-amount">₹{fmt(totalPaid)}</td>
                                                 <td className="align-right pb-total-interest">₹{fmt(totalInterest)}</td>
                                                 <td className="align-right pb-total-balance">
@@ -333,7 +337,7 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                                                 </td>
                                                 <td className="align-center">
                                                     <span className={`pb-status-badge ${isPaid ? "cleared" : "pending"}`}>
-                                                        {isPaid ? "Cleared" : "Active"}
+                                                        {isPaid ? t("modals.customerHistory.clearedTag", "Cleared") : t("modals.customerHistory.activeTag", "Active")}
                                                     </span>
                                                 </td>
                                             </tr>
@@ -348,13 +352,15 @@ export default function CustomerHistoryModal({ customer, onClose }) {
                 {/* Footer */}
                 <div className="pb-footer no-print">
                     <div className="pb-footer-status">
-                        Account Status: &nbsp;
+                        {t("modals.customerHistory.accountStatus", "Account Status:")} &nbsp;
                         <strong className={isPaid ? "text-cleared" : "text-pending"}>
-                            {isPaid ? "Fully Paid & Account Cleared" : `Payment Pending: ₹${fmt(totalBalance)} Due`}
+                            {isPaid
+                                ? t("modals.customerHistory.fullyPaid", "Fully Paid & Account Cleared")
+                                : `${t("modals.customerHistory.paymentPendingAmt", "Payment Pending:")} ₹${fmt(totalBalance)} ${t("modals.customerHistory.dueSuffix", "Due")}`}
                         </strong>
                     </div>
                     <button className="pb-btn-close-footer" onClick={onClose} type="button">
-                        Close
+                        {t("common.close", "Close")}
                     </button>
                 </div>
             </div>

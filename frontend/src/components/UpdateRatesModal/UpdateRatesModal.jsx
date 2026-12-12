@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { dataCache } from "../../service/dataCache";
 import { useAuth } from "../../context/AuthContext";
 import { updateRatesApi } from "../../service/api";
@@ -7,6 +8,7 @@ import "./UpdateRatesModal.css";
 
 export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { todayGoldRate, todaySilverRate, simulationDate, updateAuthRates } = useAuth();
 
   const [dateVal, setDateVal] = useState("");
@@ -38,15 +40,15 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
     const parsedSilver = parseFloat(silverRateVal);
 
     if (!dateVal) {
-      setError("Please select a valid date.");
+      setError(t("modals.updateRates.errDate", "Please select a valid date."));
       return;
     }
     if (isNaN(parsedGold) || parsedGold <= 0) {
-      setError("Please enter a valid Gold price.");
+      setError(t("modals.updateRates.errGold", "Please enter a valid Gold price."));
       return;
     }
     if (isNaN(parsedSilver) || parsedSilver <= 0) {
-      setError("Please enter a valid Silver price.");
+      setError(t("modals.updateRates.errSilver", "Please enter a valid Silver price."));
       return;
     }
 
@@ -73,7 +75,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
       }
 
       if (onSuccess) {
-        onSuccess("Date, Gold & Silver prices updated successfully in database!");
+        onSuccess(t("modals.updateRates.success", "Date, Gold & Silver prices updated successfully in database!"));
       }
 
       onClose();
@@ -82,7 +84,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
       console.error("Failed to update rates & date:", err);
       setError(
         err.response?.data?.detail ||
-        "Failed to update rates and date in database. Please check your backend connection."
+        t("modals.updateRates.errSave", "Failed to update rates and date in database. Please check your backend connection.")
       );
     } finally {
       setLoading(false);
@@ -115,9 +117,9 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
             </svg>
           </div>
           <div>
-            <h3 className="rates-modal-title">Update Date & Market Rates</h3>
+            <h3 className="rates-modal-title">{t("modals.updateRates.title", "Update Date & Market Rates")}</h3>
             <p className="rates-modal-subtitle">
-              Modify today's business date and live gold/silver prices stored in database.
+              {t("modals.updateRates.subtitle", "Modify today's business date and live gold/silver prices stored in database.")}
             </p>
           </div>
           <button
@@ -165,7 +167,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
                 <line x1="8" y1="2" x2="8" y2="6" />
                 <line x1="3" y1="10" x2="21" y2="10" />
               </svg>
-              Today's / Simulation Date
+              {t("modals.updateRates.dateLabel", "Today's / Simulation Date")}
             </label>
             <input
               type="date"
@@ -191,7 +193,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 6v12M6 12h12" />
                 </svg>
-                Gold Rate (₹ / 24K)
+                {t("modals.updateRates.goldRateLabel", "Gold Rate (₹ / 24K)")}
               </label>
               <input
                 type="number"
@@ -218,7 +220,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 6v12M6 12h12" />
                 </svg>
-                Silver Rate (₹ / 1Kg)
+                {t("modals.updateRates.silverRateLabel", "Silver Rate (₹ / 1Kg)")}
               </label>
               <input
                 type="number"
@@ -239,7 +241,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
               onClick={onClose}
               disabled={loading}
             >
-              Cancel
+              {t("common.cancel", "Cancel")}
             </button>
             <button
               type="submit"
@@ -248,10 +250,10 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
             >
               {loading ? (
                 <>
-                  <span className="rates-spinner"></span> Updating DB...
+                  <span className="rates-spinner"></span> {t("modals.updateRates.updating", "Updating DB...")}
                 </>
               ) : (
-                "Save & Update DB"
+                t("modals.updateRates.saveBtn", "Save & Update DB")
               )}
             </button>
           </div>

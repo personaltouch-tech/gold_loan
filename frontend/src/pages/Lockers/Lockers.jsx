@@ -255,7 +255,7 @@ export default function Lockers() {
             disabled={refreshing}
           >
             <RefreshCw size={15} className={refreshing ? "spin-icon" : ""} />
-            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+            <span>{refreshing ? t("common.refreshing", "Refreshing...") : t("common.refresh", "Refresh")}</span>
           </button>
 
           <button
@@ -336,11 +336,11 @@ export default function Lockers() {
         <div className="lockers-filter-group">
           <div className="lockers-pill-tabs">
             {[
-              { id: "all", label: "All Lockers" },
-              { id: "gold", label: "Gold Available" },
-              { id: "silver", label: "Silver Available" },
-              { id: "gold_silver", label: "Gold & Silver" },
-              { id: "empty", label: "Empty Lockers" }
+              { id: "all", label: t("dashboard.allLockers", "All Lockers") },
+              { id: "gold", label: t("common.gold", "Gold") },
+              { id: "silver", label: t("common.silver", "Silver") },
+              { id: "gold_silver", label: t("common.goldSilver", "Gold & Silver") },
+              { id: "empty", label: t("lockers.emptyLockers", "Empty Lockers") }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -520,10 +520,10 @@ export default function Lockers() {
                                     className={`locker-asset-tag ${item.item_type}`}
                                   >
                                     {item.item_type === "gold_silver"
-                                      ? "Gold & Silver"
+                                      ? t("common.goldSilver", "Gold & Silver")
                                       : item.item_type === "gold"
-                                        ? "Gold"
-                                        : "Silver"}
+                                        ? t("common.gold", "Gold")
+                                        : t("common.silver", "Silver")}
                                   </span>
                                 </td>
                                 <td style={{ fontWeight: 600 }}>

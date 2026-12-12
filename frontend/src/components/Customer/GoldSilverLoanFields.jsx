@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import SplitNumber from "../Common/SplitNumber";
 import {
     sanitizeItemName,
@@ -82,6 +83,7 @@ export default function GoldSilverLoanFields({
     calc,
     rateEditable = false
 }) {
+    const { t } = useTranslation();
     const [customGoldName, setCustomGoldName] = useState(
         () => Boolean(form.gold_item_name) && !goldPresets.includes(form.gold_item_name)
     );
@@ -113,18 +115,26 @@ export default function GoldSilverLoanFields({
     }) => (
         <div className="gs-metal-subcard" style={{ borderLeft: `3px solid ${accentColor}` }}>
             <div className="gs-metal-subcard-title" style={{ color: accentColor }}>
-                {metalLabel} Item Details
+                {metalLabel === "Gold"
+                    ? t("collateralForm.goldDetails", "Gold Item Details")
+                    : t("collateralForm.silverDetails", "Silver Item Details")}
             </div>
             <div className="form-grid-4">
                 <div className="form-group">
                     <div className="form-label-wrapper">
-                        <label className="form-label">{metalLabel} Item</label>
+                        <label className="form-label">
+                            {metalLabel === "Gold"
+                                ? t("collateralForm.goldItem", "Gold Item")
+                                : t("collateralForm.silverItem", "Silver Item")}
+                        </label>
                         <button
                             type="button"
                             className="preset-mode-toggle-link"
                             onClick={() => setIsCustomName(prev => !prev)}
                         >
-                            {isCustomName ? "📋 Select List ▾" : "✍️ Type Custom"}
+                            {isCustomName
+                                ? t("collateralForm.selectList", "📋 Select List ▾")
+                                : t("collateralForm.typeCustom", "✍️ Type Custom")}
                         </button>
                     </div>
                     {!isCustomName ? (
@@ -144,11 +154,11 @@ export default function GoldSilverLoanFields({
                                 }
                             }}
                         >
-                            <option value="">-- Select {metalLabel} Item --</option>
+                            <option value="">{t("collateralForm.selectItem", { metal: metalLabel === "Gold" ? t("common.gold", "Gold") : t("common.silver", "Silver"), defaultValue: `-- Select ${metalLabel} Item --` })}</option>
                             {presets.map(preset => (
                                 <option key={preset} value={preset}>{preset}</option>
                             ))}
-                            <option value="__custom__">✍️ + Other (Type custom)...</option>
+                            <option value="__custom__">{t("collateralForm.otherCustom", "✍️ + Other (Type custom)...")}</option>
                         </select>
                     ) : (
                         <div className="custom-input-wrap">
@@ -183,7 +193,7 @@ export default function GoldSilverLoanFields({
                 </div>
 
                 <div className="form-group">
-                    <label className="form-label">Gross Weight (g)</label>
+                    <label className="form-label">{t("collateralForm.grossWeight", "Gross Weight (g)")}</label>
                     <input
                         type="text"
                         inputMode="decimal"
@@ -206,7 +216,7 @@ export default function GoldSilverLoanFields({
                 </div>
 
                 <div className="form-group">
-                    <label className="form-label">Stone Weight (g)</label>
+                    <label className="form-label">{t("collateralForm.stoneWeight", "Stone Weight (g)")}</label>
                     <input
                         type="text"
                         inputMode="decimal"
@@ -229,13 +239,15 @@ export default function GoldSilverLoanFields({
 
                 <div className="form-group">
                     <div className="form-label-wrapper">
-                        <label className="form-label">Purity (%)</label>
+                        <label className="form-label">{t("collateralForm.purity", "Purity (%)")}</label>
                         <button
                             type="button"
                             className="preset-mode-toggle-link"
                             onClick={() => setIsCustomPurity(prev => !prev)}
                         >
-                            {isCustomPurity ? "📋 Select % ▾" : "✍️ Custom %"}
+                            {isCustomPurity
+                                ? t("collateralForm.selectPct", "📋 Select % ▾")
+                                : t("collateralForm.customPct", "✍️ Custom %")}
                         </button>
                     </div>
                     {!isCustomPurity ? (
@@ -259,11 +271,11 @@ export default function GoldSilverLoanFields({
                                 }
                             }}
                         >
-                            <option value="">-- Select Purity % --</option>
+                            <option value="">{t("collateralForm.selectPurity", "-- Select Purity % --")}</option>
                             {purityPresets.map(p => (
                                 <option key={p} value={p}>{p}% {getPurityLabel(p)}</option>
                             ))}
-                            <option value="__custom__">✍️ + Custom Purity %...</option>
+                            <option value="__custom__">{t("collateralForm.customPurity", "✍️ + Custom Purity %...")}</option>
                         </select>
                     ) : (
                         <div className="custom-input-wrap">
@@ -326,7 +338,7 @@ export default function GoldSilverLoanFields({
                 stoneField: "gold_stone_weight",
                 purityField: "gold_purity_percentage",
                 rateField: "buy_gold_rate",
-                rateLabel: "Buy Gold Rate (₹/10g)",
+                rateLabel: t("collateralForm.buyGoldRate", "Buy Gold Rate (₹/10g)"),
                 presets: goldPresets,
                 isCustomName: customGoldName,
                 setIsCustomName: setCustomGoldName,
@@ -343,7 +355,7 @@ export default function GoldSilverLoanFields({
                 stoneField: "silver_stone_weight",
                 purityField: "silver_purity_percentage",
                 rateField: "buy_silver_rate",
-                rateLabel: "Buy Silver Rate (₹/1kg)",
+                rateLabel: t("collateralForm.buySilverRate", "Buy Silver Rate (₹/1kg)"),
                 presets: silverPresets,
                 isCustomName: customSilverName,
                 setIsCustomName: setCustomSilverName,
@@ -355,7 +367,7 @@ export default function GoldSilverLoanFields({
             {/* Shared Loan Parameters */}
             <div className="form-grid-3">
                 <div className="form-group">
-                    <label className="form-label">Security Margin (%)</label>
+                    <label className="form-label">{t("collateralForm.securityMargin", "Security Margin (%)")}</label>
                     <input
                         type="text"
                         inputMode="decimal"
@@ -378,7 +390,7 @@ export default function GoldSilverLoanFields({
                 </div>
 
                 <div className="form-group">
-                    <label className="form-label">Monthly Interest (%)</label>
+                    <label className="form-label">{t("collateralForm.monthlyInterest", "Monthly Interest (%)")}</label>
                     <input
                         type="text"
                         inputMode="decimal"
@@ -401,7 +413,7 @@ export default function GoldSilverLoanFields({
                 </div>
 
                 <div className="form-group">
-                    <label className="form-label">Tenure (Months)</label>
+                    <label className="form-label">{t("collateralForm.tenureMonths", "Tenure (Months)")}</label>
                     <input
                         type="text"
                         inputMode="numeric"
@@ -427,41 +439,41 @@ export default function GoldSilverLoanFields({
             {/* Live Combined Calculations Preview Box */}
             <div className="calc-preview-box">
                 <div className="calc-row">
-                    <span className="calc-label">Gold Net Weight &amp; Pledge Value:</span>
+                    <span className="calc-label">{t("collateralForm.goldNetValue", "Gold Net Weight & Pledge Value:")}</span>
                     <span className="calc-val calc-gold-value">
                         <span>{calc.goldNetWeight} g &bull;&nbsp;</span>
                         <SplitNumber prefix="₹" value={calc.pledgeGoldValue} />
                     </span>
                 </div>
                 <div className="calc-row">
-                    <span className="calc-label">Silver Net Weight &amp; Pledge Value:</span>
+                    <span className="calc-label">{t("collateralForm.silverNetValue", "Silver Net Weight & Pledge Value:")}</span>
                     <span className="calc-val" style={{ color: "#cbd5e1" }}>
                         <span>{calc.silverNetWeight} g &bull;&nbsp;</span>
                         <SplitNumber prefix="₹" value={calc.pledgeSilverValue} />
                     </span>
                 </div>
                 <div className="calc-row">
-                    <span className="calc-label">Combined Pledge Value (Gold + Silver):</span>
+                    <span className="calc-label">{t("collateralForm.combinedPledgeValue", "Combined Pledge Value (Gold + Silver):")}</span>
                     <span className="calc-val calc-gold-value">
                         <SplitNumber prefix="₹" value={calc.assetValue} />
                     </span>
                 </div>
                 <div className="calc-row">
-                    <span className="calc-label">Security Amount ({form.security_percentage}%):</span>
+                    <span className="calc-label">{t("collateralForm.securityAmount", { pct: form.security_percentage, defaultValue: `Security Amount (${form.security_percentage}%):` })}</span>
                     <span className="calc-val calc-security-value">
                         <SplitNumber prefix="-₹" value={calc.securityAmount} />
                     </span>
                 </div>
                 <div className="calc-row">
-                    <span className="calc-label">Suggested Max Loan:</span>
+                    <span className="calc-label">{t("collateralForm.suggestedMaxLoan", "Suggested Max Loan:")}</span>
                     <span className="calc-val calc-suggested-value">
                         <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
                     </span>
                 </div>
                 <div className="calc-row">
-                    <span className="calc-label">Maximum Loan Time:</span>
+                    <span className="calc-label">{t("collateralForm.maxLoanTime", "Maximum Loan Time:")}</span>
                     <span className="calc-val calc-security-value">
-                        <SplitNumber value={calc.maxLoanTime} suffix=" months" />
+                        <SplitNumber value={calc.maxLoanTime} suffix={` ${t("common.months", "months")}`} />
                     </span>
                 </div>
             </div>

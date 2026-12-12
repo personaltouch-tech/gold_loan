@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createLockerApi } from "../../service/customerService";
 import { sanitizeLockerName, validateLockerName } from "../../utils/validation";
 
 export default function CreateLockerModal({ onClose, onSuccess }) {
+  const { t } = useTranslation();
   const [lockerName, setLockerName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -29,22 +31,22 @@ export default function CreateLockerModal({ onClose, onSuccess }) {
       if (onClose) onClose();
     } catch (err) {
       setLoading(false);
-      setError(err.response?.data?.detail || "Failed to create locker");
+      setError(err.response?.data?.detail || t("modals.createLocker.errFailed", "Failed to create locker"));
     }
   };
 
   return (
     <div className="add-customer-container" style={{ padding: "1.5rem" }}>
-      <h3 className="form-title">Create New Locker</h3>
+      <h3 className="form-title">{t("modals.createLocker.title", "Create New Locker")}</h3>
       {error && <p style={{ color: "#ef4444", marginBottom: "1rem", fontWeight: "600" }}>⚠️ {error}</p>}
       <form onSubmit={handleSubmit} noValidate>
         <div className="form-group form-group-full">
-          <label className="form-label">Locker Name / Number</label>
+          <label className="form-label">{t("modals.createLocker.nameLabel", "Locker Name / Number")}</label>
           <input
             type="text"
             required
             maxLength={10}
-            placeholder="e.g. Locker A, Locker 101"
+            placeholder={t("modals.createLocker.placeholder", "e.g. Locker A, Locker 101")}
             className="form-input"
             value={lockerName}
             onChange={(e) => setLockerName(sanitizeLockerName(e.target.value))}
@@ -58,7 +60,7 @@ export default function CreateLockerModal({ onClose, onSuccess }) {
             className="btn-submit-gold"
             style={{ flex: 1, marginTop: 0 }}
           >
-            {loading ? "Creating..." : "Create Locker"}
+            {loading ? t("modals.createLocker.creating", "Creating...") : t("modals.createLocker.createBtn", "Create Locker")}
           </button>
           <button
             type="button"
@@ -66,7 +68,7 @@ export default function CreateLockerModal({ onClose, onSuccess }) {
             className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold"
             style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}
           >
-            Cancel
+            {t("common.cancel", "Cancel")}
           </button>
         </div>
       </form>

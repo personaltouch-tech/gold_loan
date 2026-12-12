@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { createCustomerApi, getLockersApi } from "../../service/customerService";
 import SplitNumber from "../../components/Common/SplitNumber";
@@ -43,6 +44,7 @@ const getLocalTodayStr = () => {
 export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     const [lockers, setLockers] = useState([]);
     const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
+    const { t } = useTranslation();
 
     const [assetType, setAssetType] = useState("gold"); // "gold" | "silver" | "gold_silver"
     const [goldPresets, setGoldPresets] = useState([]);
@@ -283,15 +285,15 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
 
     return (
         <div className="add-customer-container">
-            <h2 className="form-title">Add Customer & Loan</h2>
+            <h2 className="form-title">{t("collateralForm.addCustomerTitle", "Add Customer & Loan")}</h2>
             <form onSubmit={handleSubmit} onKeyDown={handleFormEnterNavigation} noValidate>
 
                 {/* Customer Basic Details */}
                 <div className="form-grid-2">
                     <div className="form-group">
                         <div className="form-label-wrapper">
-                            <label className="form-label">Customer Name</label>
-                            <span className="form-field-hint">Letters & spaces only</span>
+                            <label className="form-label">{t("collateralForm.customerName", "Customer Name")}</label>
+                            <span className="form-field-hint">{t("collateralForm.lettersSpacesHint", "Letters & spaces only")}</span>
                         </div>
                         <input
                             type="text"
@@ -316,8 +318,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
 
                     <div className="form-group">
                         <div className="form-label-wrapper">
-                            <label className="form-label">Mobile Number (10 Digits)</label>
-                            <span className="form-field-hint">{form.mobile.length}/10 digits</span>
+                            <label className="form-label">{t("collateralForm.mobileNumber", "Mobile Number (10 Digits)")}</label>
+                            <span className="form-field-hint">{form.mobile.length}/10 {t("collateralForm.digitsCount", "digits")}</span>
                         </div>
                         <input
                             type="tel"
@@ -343,8 +345,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
 
                 <div className="form-group form-group-full">
                     <div className="form-label-wrapper">
-                        <label className="form-label">Address</label>
-                        <span className="form-field-hint">No symbols like ` ' ; &lt; &gt;</span>
+                        <label className="form-label">{t("collateralForm.address", "Address")}</label>
+                        <span className="form-field-hint">{t("collateralForm.addressHint", "No symbols like ` ' ; < >")}</span>
                     </div>
                     <input
                         type="text"
@@ -369,7 +371,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
 
                 {/* Asset Type Selector */}
                 <div className="form-group form-group-full" style={{ marginBottom: "1rem" }}>
-                    <label className="form-label">Asset Type</label>
+                    <label className="form-label">{t("collateralForm.assetType", "Asset Type")}</label>
                     <div style={{ display: "flex", gap: "1rem" }}>
                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "gold" ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
                             <input
@@ -379,7 +381,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                 checked={assetType === "gold"}
                                 onChange={() => setAssetType("gold")}
                             />
-                            Gold Loan
+                            {t("collateralForm.goldLoan", "Gold Loan")}
                         </label>
                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "silver" ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
                             <input
@@ -389,7 +391,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                 checked={assetType === "silver"}
                                 onChange={() => setAssetType("silver")}
                             />
-                            Silver Loan
+                            {t("collateralForm.silverLoan", "Silver Loan")}
                         </label>
                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "gold_silver" ? "#38bdf8" : "#9ca3af", fontWeight: "600" }}>
                             <input
@@ -399,13 +401,16 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                 checked={assetType === "gold_silver"}
                                 onChange={() => setAssetType("gold_silver")}
                             />
-                            Gold &amp; Silver
+                            {t("collateralForm.goldSilver", "Gold & Silver")}
                         </label>
                     </div>
                 </div>
 
                 <h3 className="form-section-title">
-                    {assetType === "gold_silver" ? "Gold & Silver" : assetType === "silver" ? "Silver" : "Gold"} Details &amp; Live Calculations
+                    {t("collateralForm.detailsCalcTitle", {
+                        metal: assetType === "gold_silver" ? t("common.goldSilver", "Gold & Silver") : assetType === "silver" ? t("common.silver", "Silver") : t("common.gold", "Gold"),
+                        defaultValue: `${assetType === "gold_silver" ? "Gold & Silver" : assetType === "silver" ? "Silver" : "Gold"} Details & Live Calculations`
+                    })}
                 </h3>
 
                 {assetType === "gold_silver" ? (
@@ -428,13 +433,13 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 <div className="form-grid-4">
                     <div className="form-group">
                         <div className="form-label-wrapper">
-                            <label className="form-label">Item Name</label>
+                            <label className="form-label">{t("collateralForm.itemName", "Item Name")}</label>
                             <button
                                 type="button"
                                 className="preset-mode-toggle-link"
                                 onClick={() => setIsCustomItemName(prev => !prev)}
                             >
-                                {isCustomItemName ? "📋 Select List ▾" : "✍️ Type Custom"}
+                                {isCustomItemName ? t("collateralForm.selectList", "📋 Select List ▾") : t("collateralForm.typeCustom", "✍️ Type Custom")}
                             </button>
                         </div>
 
@@ -456,13 +461,13 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                     }
                                 }}
                             >
-                                <option value="">-- Select {assetType === "silver" ? "Silver" : "Gold"} Item --</option>
+                                <option value="">{t("collateralForm.selectItem", { metal: assetType === "silver" ? t("common.silver", "Silver") : t("common.gold", "Gold"), defaultValue: `-- Select ${assetType === "silver" ? "Silver" : "Gold"} Item --` })}</option>
                                 {currentItemPresets.map(preset => (
                                     <option key={preset} value={preset}>
                                         {preset}
                                     </option>
                                 ))}
-                                <option value="__custom__">✍️ + Other (Type custom item)...</option>
+                                <option value="__custom__">{t("collateralForm.otherCustom", "✍️ + Other (Type custom)...")}</option>
                             </select>
                         ) : (
                             <div className="custom-input-wrap">
@@ -498,7 +503,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
 
                     <div className="form-group">
-                        <label className="form-label">Gross Weight (g)</label>
+                        <label className="form-label">{t("collateralForm.grossWeight", "Gross Weight (g)")}</label>
                         <input
                             type="text"
                             inputMode="decimal"
@@ -522,7 +527,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
 
                     <div className="form-group">
-                        <label className="form-label">Stone Weight (g)</label>
+                        <label className="form-label">{t("collateralForm.stoneWeight", "Stone Weight (g)")}</label>
                         <input
                             type="text"
                             inputMode="decimal"
@@ -546,7 +551,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
 
                     <div className="form-group">
                         <label className="form-label">
-                            {assetType === "silver" ? "Buy Silver Rate (₹/1kg)" : "Buy Gold Rate (₹/10g)"}
+                            {assetType === "silver" ? t("collateralForm.buySilverRate", "Buy Silver Rate (₹/1kg)") : t("collateralForm.buyGoldRate", "Buy Gold Rate (₹/10g)")}
                         </label>
                         <input
                             type="text"
@@ -571,13 +576,13 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 <div className="form-grid-4">
                     <div className="form-group">
                         <div className="form-label-wrapper">
-                            <label className="form-label">Purity (%)</label>
+                            <label className="form-label">{t("collateralForm.purity", "Purity (%)")}</label>
                             <button
                                 type="button"
                                 className="preset-mode-toggle-link"
                                 onClick={() => setIsCustomPurity(prev => !prev)}
                             >
-                                {isCustomPurity ? "📋 Select % ▾" : "✍️ Custom %"}
+                                {isCustomPurity ? t("collateralForm.selectPct", "📋 Select % ▾") : t("collateralForm.customPct", "✍️ Custom %")}
                             </button>
                         </div>
 
@@ -603,7 +608,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                     }
                                 }}
                             >
-                                <option value="">-- Select Purity % --</option>
+                                <option value="">{t("collateralForm.selectPurity", "-- Select Purity % --")}</option>
                                 {purityPresets.map(p => {
                                     const label = getPurityLabel(p);
                                     return (
@@ -612,7 +617,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                         </option>
                                     );
                                 })}
-                                <option value="__custom__">✍️ + Custom Purity %...</option>
+                                <option value="__custom__">{t("collateralForm.customPurity", "✍️ + Custom Purity %...")}</option>
                             </select>
                         ) : (
                             <div className="custom-input-wrap">
@@ -649,7 +654,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
 
                     <div className="form-group">
-                        <label className="form-label">Security Margin (%)</label>
+                        <label className="form-label">{t("collateralForm.securityMargin", "Security Margin (%)")}</label>
                         <input
                             type="text"
                             inputMode="decimal"
@@ -673,7 +678,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
 
                     <div className="form-group">
-                        <label className="form-label">Monthly Interest (%)</label>
+                        <label className="form-label">{t("collateralForm.monthlyInterest", "Monthly Interest (%)")}</label>
                         <input
                             type="text"
                             inputMode="decimal"
@@ -697,7 +702,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
 
                     <div className="form-group">
-                        <label className="form-label">Tenure (Months)</label>
+                        <label className="form-label">{t("collateralForm.tenureMonths", "Tenure (Months)")}</label>
                         <input
                             type="text"
                             inputMode="numeric"
@@ -724,7 +729,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 {/* Live Suggestions Preview Box */}
                 <div className="calc-preview-box">
                     <div className="calc-row">
-                        <span className="calc-label">Net Weight:</span>
+                        <span className="calc-label">{t("collateralForm.netWeight", "Net Weight:")}</span>
                         <span className="calc-val" style={{ fontWeight: "600" }}>
                             <SplitNumber
                                 value={Math.max(0, (parseFloat(form.gross_weight) || 0) - (parseFloat(form.stone_weight) || 0)).toFixed(3)}
@@ -733,27 +738,27 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Pledge {assetType === "silver" ? "Silver" : "Gold"} Value:</span>
+                        <span className="calc-label">{t("collateralForm.pledgeValueMetal", { metal: assetType === "silver" ? t("common.silver", "Silver") : t("common.gold", "Gold"), defaultValue: `Pledge ${assetType === "silver" ? "Silver" : "Gold"} Value:` })}</span>
                         <span className="calc-val calc-gold-value" style={{ color: assetType === "silver" ? "#cbd5e1" : "#eab308" }}>
                             <SplitNumber prefix="₹" value={calc.assetValue} />
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Security Amount ({form.security_percentage}%):</span>
+                        <span className="calc-label">{t("collateralForm.securityAmount", { pct: form.security_percentage, defaultValue: `Security Amount (${form.security_percentage}%):` })}</span>
                         <span className="calc-val calc-security-value">
                             <SplitNumber prefix="-₹" value={calc.securityAmount} />
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Suggested Max Loan:</span>
+                        <span className="calc-label">{t("collateralForm.suggestedMaxLoan", "Suggested Max Loan:")}</span>
                         <span className="calc-val calc-suggested-value">
                             <SplitNumber prefix="₹" value={calc.suggestedMaxLoan} />
                         </span>
                     </div>
                     <div className="calc-row">
-                        <span className="calc-label">Maximum Loan Time:</span>
+                        <span className="calc-label">{t("collateralForm.maxLoanTime", "Maximum Loan Time:")}</span>
                         <span className="calc-val calc-security-value">
-                            <SplitNumber value={calc.maxLoanTime} suffix={" months"} />
+                            <SplitNumber value={calc.maxLoanTime} suffix={` ${t("common.months", "months")}`} />
                         </span>
                     </div>
                 </div>
@@ -764,7 +769,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                 <div className="form-grid-3">
                     <div className="form-group">
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem" }}>
-                            <label className="form-label" style={{ marginBottom: 0 }}>Actual Loan Given (₹)</label>
+                            <label className="form-label" style={{ marginBottom: 0 }}>{t("collateralForm.actualLoanGiven", "Actual Loan Given (₹)")}</label>
                             <button
                                 type="button"
                                 onClick={() => setForm(prev => ({ ...prev, actual_loan_amount: calc.suggestedMaxLoan }))}
@@ -779,14 +784,14 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                                     fontWeight: "600"
                                 }}
                             >
-                                Apply Suggested
+                                {t("collateralForm.applySuggested", "Apply Suggested")}
                             </button>
                         </div>
                         <input
                             type="text"
                             inputMode="decimal"
                             maxLength={10}
-                            placeholder={`Suggested: ₹${calc.suggestedMaxLoan}`}
+                            placeholder={`${t("collateralForm.suggestedPrefix", "Suggested: ₹")}${calc.suggestedMaxLoan}`}
                             className={`form-input form-input-highlight ${submitted && errors.actual_loan_amount ? "form-input-error" : ""}`}
                             value={form.actual_loan_amount}
                             onChange={e => {
@@ -804,7 +809,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
 
                     <div className="form-group">
-                        <label className="form-label">Locker Location</label>
+                        <label className="form-label">{t("collateralForm.lockerLocation", "Locker Location")}</label>
                         {lockers.length > 0 ? (
                             <select
                                 className="form-input"
@@ -832,7 +837,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </div>
 
                     <div className="form-group">
-                        <label className="form-label">Pledge Date</label>
+                        <label className="form-label">{t("collateralForm.pledgeDate", "Pledge Date")}</label>
                         <input
                             type="date"
                             required
@@ -862,12 +867,12 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         style={{ width: "18px", height: "18px", cursor: isSecureFolder ? "default" : "pointer" }}
                     />
                     <label htmlFor="addCustomerIsPrivet" className="form-label" style={{ marginBottom: 0, cursor: isSecureFolder ? "default" : "pointer" }}>
-                        Is old Customer {isSecureFolder && <span style={{ color: "#7c3aed", fontWeight: "bold" }}>(Private Record — Secure Folder)</span>}
+                        {t("collateralForm.isOldCustomer", "Is old Customer")} {isSecureFolder && <span style={{ color: "#7c3aed", fontWeight: "bold" }}>{t("collateralForm.privateRecordTag", "(Private Record — Secure Folder)")}</span>}
                     </label>
                 </div>
 
                 <button type="submit" className="btn-submit-gold">
-                    Save Customer & Item
+                    {t("collateralForm.saveCustomerItem", "Save Customer & Item")}
                 </button>
             </form>
         </div>

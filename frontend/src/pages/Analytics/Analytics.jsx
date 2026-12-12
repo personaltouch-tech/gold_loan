@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -10,6 +11,7 @@ import SecurityPopup from "../../components/SecurityPopup/SecurityPopup";
 
 export default function Analytics() {
   const { todayGoldRate, simulationDate } = useAuth();
+  const { t } = useTranslation();
   const [isUnlocked, setIsUnlocked] = useState(() => {
     const cachedSettings = dataCache.get("security_settings");
     if (!Array.isArray(cachedSettings)) return false;
@@ -67,8 +69,8 @@ export default function Analytics() {
       <SecurityPopup
         isOpen={true}
         action="ANALYTICS_VIEW"
-        title="Analytics Security"
-        message="Enter security password to view Analytics."
+        title={t("analyticsPage.securityTitle", "Analytics Security")}
+        message={t("analyticsPage.securityMessage", "Enter security password to view Analytics.")}
         onSuccess={() => setIsUnlocked(true)}
         onCancel={() => window.history.back()}
       />
@@ -83,7 +85,7 @@ export default function Analytics() {
         {loading && !data ? (
           <div className="analytics-loading-card">
             <div className="spinner"></div>
-            <p>Loading portfolio & historical loan analytics...</p>
+            <p>{t("analyticsPage.loading", "Loading portfolio & historical loan analytics...")}</p>
           </div>
         ) : (
           <div className="analytics-content-wrapper">

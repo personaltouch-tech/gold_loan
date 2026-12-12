@@ -24,7 +24,7 @@ export default function Navbar({
         try {
             const cached = dataCache.get(`daily_snapshot_${simulationDate || "default"}`);
             if (cached) {
-                return (cached.original_risky_gold_item?.length || 0) + (cached.original_risky_silver_item?.length || 0);
+                return (cached.original_risky_gold_item?.length || 0) + (cached.original_risky_silver_item?.length || 0) + (cached.original_risky_gold_silver_item?.length || 0);
             }
         } catch {
             // ignore cache error
@@ -41,7 +41,8 @@ export default function Navbar({
                 if (isMounted && data) {
                     const goldCount = data.original_risky_gold_item?.length || 0;
                     const silverCount = data.original_risky_silver_item?.length || 0;
-                    setRiskyCount(goldCount + silverCount);
+                    const goldSilverCount = data.original_risky_gold_silver_item?.length || 0;
+                    setRiskyCount(goldCount + silverCount + goldSilverCount);
                 }
             } catch (err) {
                 console.error("Failed to fetch risky count for navbar badge:", err);

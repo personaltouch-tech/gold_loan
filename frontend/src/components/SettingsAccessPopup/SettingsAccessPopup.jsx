@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { verifySettingsAccessApi } from "../../service/securityApi";
 import { useAuth } from "../../context/AuthContext";
 import "./SettingsAccessPopup.css";
@@ -9,6 +10,7 @@ export default function SettingsAccessPopup({
     onSuccess,
     onCancel,
 }) {
+    const { t } = useTranslation();
     const { todayGoldRate: authGoldRate, simulationDate: authSimDate } = useAuth();
     const [goldRate, setGoldRate] = useState("");
     const [showRate, setShowRate] = useState(false);
@@ -30,7 +32,7 @@ export default function SettingsAccessPopup({
     const handleVerify = async () => {
         const numericRate = parseFloat(goldRate);
         if (!goldRate.trim() || isNaN(numericRate)) {
-            setError("Please enter the password.");
+            setError(t("modals.settingsAccess.errEmpty", "Please enter the password."));
             return;
         }
 
@@ -56,7 +58,7 @@ export default function SettingsAccessPopup({
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
-                "Incorrect Password."
+                t("modals.settingsAccess.errInvalid", "Incorrect Password.")
             );
         } finally {
             setLoading(false);
@@ -74,11 +76,11 @@ export default function SettingsAccessPopup({
                 </div>
 
                 <h3 className="security-popup-title">
-                    Enter Gold Rate
+                    {t("modals.settingsAccess.title", "Enter Gold Rate")}
                 </h3>
 
                 <p className="security-popup-message">
-                    Enter password to open Settings.
+                    {t("modals.settingsAccess.message", "Enter password to open Settings.")}
                 </p>
 
                 <div className="security-popup-input-container">
@@ -94,7 +96,7 @@ export default function SettingsAccessPopup({
                                 handleVerify();
                             }
                         }}
-                        placeholder="Enter Password"
+                        placeholder={t("modals.settingsAccess.placeholder", "Enter Password")}
                         autoFocus
                         className={`security-popup-input ${error ? "error" : ""}`}
                     />
@@ -128,7 +130,7 @@ export default function SettingsAccessPopup({
                         disabled={loading}
                         className="security-popup-btn security-popup-btn-verify"
                     >
-                        {loading ? "Checking..." : "Verify"}
+                        {loading ? t("modals.settingsAccess.checking", "Checking...") : t("modals.settingsAccess.verify", "Verify")}
                     </button>
 
                     <button
@@ -137,7 +139,7 @@ export default function SettingsAccessPopup({
                         disabled={loading}
                         className="security-popup-btn security-popup-btn-cancel"
                     >
-                        Cancel
+                        {t("common.cancel", "Cancel")}
                     </button>
                 </div>
             </div>

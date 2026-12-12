@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import {
   getAllRecordsPaginatedApi,
@@ -50,6 +51,7 @@ const formatDate = (dateStr) => {
 export default function AllRecords() {
   const navigate = useNavigate();
   const { simulationDate } = useAuth();
+  const { t } = useTranslation();
 
   // Filter input states
   const [searchInput, setSearchInput] = useState("");
@@ -664,9 +666,9 @@ export default function AllRecords() {
         <header className="page-header-row no-print">
           <div className="header-left-title-box">
             <div className="header-text-block">
-              <h1 className="header-main-heading">Customer History & Ledger</h1>
+              <h1 className="header-main-heading">{t("historyPage.title", "Customer History & Archives")}</h1>
               <p className="header-sub-heading">
-                Search and review customer records, previous loans, payments and archived items.
+                {t("historyPage.subtitle", "Complete record of all customers, loans, old records, and soft-deleted items")}
               </p>
             </div>
           </div>
@@ -682,7 +684,7 @@ export default function AllRecords() {
               disabled={refreshing}
             >
               <RotateCcw size={14} className={refreshing ? "spin-icon" : ""} />
-              <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+              <span>{refreshing ? t("common.refreshing", "Refreshing...") : t("common.refresh", "Refresh")}</span>
             </button>
 
             <button
@@ -692,7 +694,7 @@ export default function AllRecords() {
               disabled={exporting || loading}
             >
               <FileDown size={14} />
-              <span>{exporting ? "Exporting..." : "Export CSV"}</span>
+              <span>{exporting ? t("historyPage.exporting", "Exporting...") : t("historyPage.exportBtn", "Export CSV")}</span>
             </button>
 
             <button
@@ -701,58 +703,58 @@ export default function AllRecords() {
               onClick={handlePrint}
             >
               <Printer size={14} />
-              <span>Print</span>
+              <span>{t("historyPage.printBtn", "Print Ledger")}</span>
             </button>
           </div>
         </header>
 
-        {/* 5 Summary Cards (Including Unsecured Loans) */}
+        {/* Summary Cards */}
         <section className="summary-cards-container no-print" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
           <div className="stat-summary-card">
             <div className="stat-content-wrapper">
-              <span className="stat-card-label">Total Customers</span>
+              <span className="stat-card-label">{t("historyPage.totalCustomers", "Total Customers")}</span>
               <span className="stat-card-number">{loading ? "—" : archiveMetrics.totalCustomers.toLocaleString("en-IN")}</span>
-              <span className="stat-card-sub">All records</span>
+              <span className="stat-card-sub">{t("historyPage.allRecordsSub", "All records")}</span>
             </div>
           </div>
 
           <div className="stat-summary-card">
             <div className="stat-content-wrapper">
-              <span className="stat-card-label">Gold Records</span>
+              <span className="stat-card-label">{t("historyPage.goldRecords", "Gold Records")}</span>
               <span className="stat-card-number">{loading ? "—" : archiveMetrics.goldRecords.toLocaleString("en-IN")}</span>
-              <span className="stat-card-sub">Gold item records</span>
+              <span className="stat-card-sub">{t("historyPage.goldRecordsSub", "Gold item records")}</span>
             </div>
           </div>
 
           <div className="stat-summary-card">
             <div className="stat-content-wrapper">
-              <span className="stat-card-label">Silver Records</span>
+              <span className="stat-card-label">{t("historyPage.silverRecords", "Silver Records")}</span>
               <span className="stat-card-number">{loading ? "—" : archiveMetrics.silverRecords.toLocaleString("en-IN")}</span>
-              <span className="stat-card-sub">Silver item records</span>
+              <span className="stat-card-sub">{t("historyPage.silverRecordsSub", "Silver item records")}</span>
             </div>
           </div>
 
           <div className="stat-summary-card">
             <div className="stat-content-wrapper">
-              <span className="stat-card-label">Gold &amp; Silver</span>
+              <span className="stat-card-label">{t("historyPage.goldSilverRecords", "Gold & Silver")}</span>
               <span className="stat-card-number">{loading ? "—" : archiveMetrics.goldSilverRecords.toLocaleString("en-IN")}</span>
-              <span className="stat-card-sub">Combined metal loans</span>
+              <span className="stat-card-sub">{t("historyPage.goldSilverRecordsSub", "Combined metal loans")}</span>
             </div>
           </div>
 
           <div className="stat-summary-card">
             <div className="stat-content-wrapper">
-              <span className="stat-card-label">Unsecured Loans</span>
+              <span className="stat-card-label">{t("historyPage.unsecuredLoans", "Unsecured Loans")}</span>
               <span className="stat-card-number">{loading ? "—" : archiveMetrics.unsecuredRecords.toLocaleString("en-IN")}</span>
-              <span className="stat-card-sub">Personal / Unsecured</span>
+              <span className="stat-card-sub">{t("historyPage.unsecuredSub", "Personal / Unsecured")}</span>
             </div>
           </div>
 
           <div className="stat-summary-card">
             <div className="stat-content-wrapper">
-              <span className="stat-card-label">Archived Records</span>
+              <span className="stat-card-label">{t("historyPage.archivedRecords", "Archived Records")}</span>
               <span className="stat-card-number">{loading ? "—" : archiveMetrics.archivedRecords.toLocaleString("en-IN")}</span>
-              <span className="stat-card-sub">Old / Private / Deleted</span>
+              <span className="stat-card-sub">{t("historyPage.archivedSub", "Old / Private / Deleted")}</span>
             </div>
           </div>
         </section>
@@ -764,7 +766,7 @@ export default function AllRecords() {
             <input
               type="text"
               className="filter-search-field ledger-search-input"
-              placeholder="Search customer name, mobile, address, loan ID, or locker..."
+              placeholder={t("historyPage.searchPlaceholder", "Search customer name, mobile, address, loan ID, or locker...")}
               title="Search (Alt + R)"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -785,44 +787,44 @@ export default function AllRecords() {
 
           <div className="filter-selectors-row">
             <div className="filter-select-column">
-              <label className="filter-select-label">Loan Type / Metal</label>
+              <label className="filter-select-label">{t("historyPage.loanTypeMetal", "Loan Type / Metal")}</label>
               <select
                 className="filter-select-dropdown"
                 value={metalFilter}
                 onChange={(e) => setMetalFilter(e.target.value)}
               >
-                <option value="all">All Loans (Gold, Silver, Combined, Unsecured)</option>
-                <option value="gold">Gold Loan</option>
-                <option value="silver">Silver Loan</option>
-                <option value="gold_silver">Gold &amp; Silver Loan</option>
-                <option value="unsecured">Unsecured Loan</option>
+                <option value="all">{t("historyPage.allLoansOpt", "All Loans (Gold, Silver, Combined, Unsecured)")}</option>
+                <option value="gold">{t("historyPage.goldLoanOpt", "Gold Loan")}</option>
+                <option value="silver">{t("historyPage.silverLoanOpt", "Silver Loan")}</option>
+                <option value="gold_silver">{t("historyPage.goldSilverLoanOpt", "Gold & Silver Loan")}</option>
+                <option value="unsecured">{t("historyPage.unsecuredLoanOpt", "Unsecured Loan")}</option>
               </select>
             </div>
 
             <div className="filter-select-column">
-              <label className="filter-select-label">Record Category</label>
+              <label className="filter-select-label">{t("historyPage.recordCategory", "Record Category")}</label>
               <select
                 className="filter-select-dropdown"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
               >
-                <option value="all">All Records</option>
-                <option value="public">Public</option>
-                <option value="old_customer">Old / Private</option>
-                <option value="deleted">Deleted</option>
+                <option value="all">{t("historyPage.allRecordsOpt", "All Records")}</option>
+                <option value="public">{t("historyPage.publicOpt", "Public Loans")}</option>
+                <option value="old_customer">{t("historyPage.oldCustomerOpt", "Old / Private Records")}</option>
+                <option value="deleted">{t("historyPage.deletedOpt", "Soft-Deleted Records")}</option>
               </select>
             </div>
 
             <div className="filter-select-column">
-              <label className="filter-select-label">Loan Status</label>
+              <label className="filter-select-label">{t("historyPage.loanStatus", "Loan Status")}</label>
               <select
                 className="filter-select-dropdown"
                 value={loanStatusFilter}
                 onChange={(e) => setLoanStatusFilter(e.target.value)}
               >
-                <option value="all">All Loans</option>
-                <option value="open">Active (Open)</option>
-                <option value="closed">Settled (Closed)</option>
+                <option value="all">{t("historyPage.allStatusesOpt", "All Statuses")}</option>
+                <option value="open">{t("historyPage.openPendingOpt", "Open / Pending")}</option>
+                <option value="closed">{t("historyPage.closedSettledOpt", "Closed / Settled")}</option>
               </select>
             </div>
 
@@ -833,7 +835,7 @@ export default function AllRecords() {
                 onClick={handleApplyFilters}
               >
                 <Filter size={14} />
-                <span>Apply Filters</span>
+                <span>{t("historyPage.applyBtn", "Apply")}</span>
               </button>
 
               <button
@@ -842,7 +844,7 @@ export default function AllRecords() {
                 onClick={handleResetFilters}
               >
                 <RotateCcw size={14} />
-                <span>Reset</span>
+                <span>{t("historyPage.resetBtn", "Reset")}</span>
               </button>
             </div>
           </div>
@@ -962,17 +964,17 @@ export default function AllRecords() {
                   <thead>
                     <tr>
                       <th style={{ width: "40px" }}>#</th>
-                      <th>Customer</th>
-                      <th>Mobile</th>
-                      <th className="text-center">Gold Records</th>
-                      <th className="text-center">Silver Records</th>
-                      <th className="text-center">Gold &amp; Silver</th>
-                      <th className="text-center">Unsecured Loans</th>
-                      <th className="text-right">Total Loan Amount</th>
-                      <th className="text-right">Recoverable Amount</th>
-                      <th className="text-center">Record Category</th>
-                      <th className="text-center">Latest Activity</th>
-                      <th className="text-right no-print">Actions</th>
+                      <th>{t("historyPage.colCustomer", "Customer")}</th>
+                      <th>{t("historyPage.colMobile", "Mobile")}</th>
+                      <th className="text-center">{t("historyPage.colGold", "Gold Records")}</th>
+                      <th className="text-center">{t("historyPage.colSilver", "Silver Records")}</th>
+                      <th className="text-center">{t("historyPage.colGoldSilver", "Gold & Silver")}</th>
+                      <th className="text-center">{t("historyPage.colUnsecured", "Unsecured Loans")}</th>
+                      <th className="text-right">{t("historyPage.colTotalLoan", "Total Loan Amount")}</th>
+                      <th className="text-right">{t("historyPage.colRecoverable", "Recoverable Amount")}</th>
+                      <th className="text-center">{t("historyPage.colCategory", "Record Category")}</th>
+                      <th className="text-center">{t("historyPage.colLatestActivity", "Latest Activity")}</th>
+                      <th className="text-right no-print">{t("historyPage.colActions", "Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1062,7 +1064,7 @@ export default function AllRecords() {
                                   title="Recover soft-deleted items or child loans"
                                 >
                                   <RotateCcw size={13} />
-                                  <span>Recover ({getDeletedRecordsForCustomer(cust).length})</span>
+                                  <span>{t("historyPage.recover", "Recover")} ({getDeletedRecordsForCustomer(cust).length})</span>
                                 </button>
                               )}
 
@@ -1072,7 +1074,7 @@ export default function AllRecords() {
                                 onClick={() => setSelectedCustomerForDetail(cust)}
                                 title="Open complete customer ledger"
                               >
-                                View Ledger
+                                {t("historyPage.viewLedger", "View Ledger")}
                               </button>
 
                               <button
@@ -1248,9 +1250,9 @@ export default function AllRecords() {
             >
               <div className="recover-modal-header">
                 <div>
-                  <h3 className="recover-modal-title">Recover Soft-Deleted Records</h3>
+                  <h3 className="recover-modal-title">{t("historyPage.recoverModalTitle", "Recover Soft-Deleted Records")}</h3>
                   <p className="recover-modal-subtitle">
-                    {recoverModalCustomer.name} (ID: #{recoverModalCustomer.id}) &bull; Restores back to original locker &amp; ledger
+                    {recoverModalCustomer.name} (ID: #{recoverModalCustomer.id}) &bull; {t("historyPage.recoverModalSub", "Restores back to original locker & ledger")}
                   </p>
                 </div>
                 <button
@@ -1284,11 +1286,11 @@ export default function AllRecords() {
                       <div className="recover-modal-row-info">
                         <div className="recover-modal-row-top">
                           <span className={`exact-category-badge ${isChild ? "badge-deleted" : rec.item_type === "silver" ? "badge-settled" : "badge-private"}`}>
-                            {isChild ? "Child Loan" : rec.item_type === "gold_silver" ? "Gold & Silver" : rec.item_type === "silver" ? "Silver" : "Gold"}
+                            {isChild ? t("historyPage.childLoanTag", "Child Loan") : rec.item_type === "gold_silver" ? t("common.goldSilver", "Gold & Silver") : rec.item_type === "silver" ? t("common.silver", "Silver") : t("common.gold", "Gold")}
                           </span>
                           <strong className="recover-modal-row-name">{rec.item_name}</strong>
                           {rec.is_privet && (
-                            <span className="exact-category-badge badge-private">Old / Private</span>
+                            <span className="exact-category-badge badge-private">{t("common.private", "Old / Private")}</span>
                           )}
                         </div>
                         <div className="recover-modal-row-meta">
@@ -1297,7 +1299,7 @@ export default function AllRecords() {
                           <span>&bull; Locker: {rec.locker || "Locker A"}</span>
                           {parentDeleted && (
                             <span className="recover-parent-warn">
-                              &bull; Recover parent item ({rec.parent_item_name}) first
+                              &bull; {t("historyPage.recoverParentWarn", { name: rec.parent_item_name, defaultValue: `Recover parent item (${rec.parent_item_name}) first` })}
                             </span>
                           )}
                         </div>
@@ -1309,7 +1311,7 @@ export default function AllRecords() {
                         onClick={() => handleModalRecoverRecord(recoverModalCustomer.id, rec)}
                       >
                         <RotateCcw size={13} />
-                        {isBusy ? "Recovering..." : "Recover"}
+                        {isBusy ? t("historyPage.recovering", "Recovering...") : t("historyPage.recover", "Recover")}
                       </button>
                     </div>
                   );
