@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -46,9 +46,14 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
 
     // Active sub-tab: 'view' | 'add' | 'pay' | 'edit'
     const [activeTab, setActiveTab] = useState("view");
+    const [submitting, setSubmitting] = useState(false);
+    const [deletingLoanId, setDeletingLoanId] = useState(null);
+    const submitLockRef = useRef(false);
 
-    const fetchLoanStack = useCallback(async () => {
-        setLoading(true);
+    const fetchLoanStack = useCallback(async ({ silent = false, targetDateOverride = null } = {}) => {
+        if (!silent) {
+            setLoading(true);
+        }
         setError(null);
         try {
             if (isDummyMode) {
@@ -74,7 +79,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                 };
                 setLoanStack(mockLoanStack);
             } else {
-                const targetDate = (activeTab === "pay" && payDate) ? payDate : simulationDate;
+                const targetDate = targetDateOverride || ((activeTab === "pay" && /^\d{4}-\d{2}-\d{2}$/.test(payDate)) ? payDate : simulationDate);
                 const data = await getLoanStackApi(item.item_type || "gold", item.id, targetDate);
                 setLoanStack(data);
             }
@@ -82,13 +87,29 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
             console.error("Failed to load loan stack:", err);
             setError(err.response?.data?.detail || "Failed to load loan stack details.");
         } finally {
-            setLoading(false);
+            if (!silent) {
+                setLoading(false);
+            }
         }
     }, [isDummyMode, item, simulationDate, activeTab, payDate]);
 
+    // Initial load & when switching items/simulationDate
     useEffect(() => {
-        fetchLoanStack();
-    }, [fetchLoanStack]);
+        fetchLoanStack({ silent: false });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDummyMode, item?.id, item?.item_type, simulationDate]);
+
+    // Silently recalculate interest when Payment Date is edited (only after complete 4-digit year YYYY-MM-DD, debounced so typing doesn't lose focus or flicker)
+    useEffect(() => {
+        if (activeTab !== "pay") return;
+        if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(payDate)) return;
+
+        const timer = setTimeout(() => {
+            fetchLoanStack({ silent: true, targetDateOverride: payDate });
+        }, 350);
+
+        return () => clearTimeout(timer);
+    }, [activeTab, payDate, fetchLoanStack]);
 
     // Make sure dates update if simulationDate changes
     useEffect(() => {
@@ -100,6 +121,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
 
     const handleAddKist = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setActionError(null);
         setActionSuccess(null);
 
@@ -108,6 +130,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
             return;
         }
 
+        submitLockRef.current = true;
+        setSubmitting(true);
         try {
             if (isDummyMode) {
                 const newChild = {
@@ -147,11 +171,15 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         } catch (err) {
             console.error("Failed to add child loan:", err);
             setActionError(err.response?.data?.detail || "Failed to add child loan.");
+        } finally {
+            submitLockRef.current = false;
+            setSubmitting(false);
         }
     };
 
     const handlePayment = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setActionError(null);
         setActionSuccess(null);
 
@@ -166,6 +194,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
             return;
         }
 
+        submitLockRef.current = true;
+        setSubmitting(true);
         try {
             if (isDummyMode) {
                 setActionSuccess(`Simulated payment of ₹${parseFloat(payAmount).toLocaleString("en-IN")} processed successfully!`);
@@ -201,6 +231,9 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         } catch (err) {
             console.error("Repayment failed:", err);
             setActionError(err.response?.data?.detail || "Repayment failed.");
+        } finally {
+            submitLockRef.current = false;
+            setSubmitting(false);
         }
     };
 
@@ -216,6 +249,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
 
     const handleUpdateLoan = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setActionError(null);
         setActionSuccess(null);
 
@@ -228,6 +262,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
             return;
         }
 
+        submitLockRef.current = true;
+        setSubmitting(true);
         try {
             if (isDummyMode) {
                 setActionSuccess(t("loanModal.messages.updated", "Loan account updated successfully!"));
@@ -266,10 +302,14 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         } catch (err) {
             console.error("Failed to update loan account:", err);
             setActionError(err.response?.data?.detail || "Failed to update loan account.");
+        } finally {
+            submitLockRef.current = false;
+            setSubmitting(false);
         }
     };
 
     const handleDeleteChildLoan = async (loan) => {
+        if (submitLockRef.current) return;
         const confirmMsg = t(
             "loanModal.messages.confirmDeleteChild",
             {
@@ -281,6 +321,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         if (!window.confirm(confirmMsg)) {
             return;
         }
+        submitLockRef.current = true;
+        setDeletingLoanId(loan.id);
         setActionError(null);
         setActionSuccess(null);
         try {
@@ -299,6 +341,9 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
         } catch (err) {
             console.error("Failed to soft-delete child loan:", err);
             setActionError(err.response?.data?.detail || "Failed to delete child loan.");
+        } finally {
+            submitLockRef.current = false;
+            setDeletingLoanId(null);
         }
     };
 
@@ -461,7 +506,7 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                 </div>
             )}
 
-            {loading ? (
+            {loading && !loanStack ? (
                 <div style={{ display: "flex", justifyContent: "center", padding: "50px" }}>
                     <span style={{ fontSize: "0.95rem", color: "#c5a059" }}>{t("loanModal.loading", "Loading loan portfolio data...")}</span>
                 </div>
@@ -605,10 +650,11 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleDeleteChildLoan(loan)}
+                                                                    disabled={deletingLoanId === loan.id || submitting}
                                                                     className="btn-table-delete"
                                                                     title={t("loanModal.table.deleteChildTitle", "Soft delete child loan (moves to History)")}
                                                                 >
-                                                                    {t("loanModal.table.delete", "Delete")}
+                                                                    {deletingLoanId === loan.id ? "..." : t("loanModal.table.delete", "Delete")}
                                                                 </button>
                                                             ) : (
                                                                 onDeleteItem && (
@@ -707,9 +753,9 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 <button
                                     type="submit"
                                     className="btn-primary-kist"
-                                    disabled={loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0}
+                                    disabled={submitting || loanStack.total_outstanding <= 0 || loanStack.available_amount <= 0}
                                 >
-                                    {t("loanModal.addForm.submit", "Confirm Kist Loan")}
+                                    {submitting ? t("common.loading", "Saving...") : t("loanModal.addForm.submit", "Confirm Kist Loan")}
                                 </button>
                             </div>
                         </form>
@@ -779,9 +825,9 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 <button
                                     type="submit"
                                     className="btn-primary-repay"
-                                    disabled={loanStack.total_payable <= 0}
+                                    disabled={submitting || loanStack.total_payable <= 0}
                                 >
-                                    {t("loanModal.payForm.submit", "Confirm Repayment")}
+                                    {submitting ? t("common.loading", "Processing...") : t("loanModal.payForm.submit", "Confirm Repayment")}
                                 </button>
                             </div>
                         </form>
@@ -991,8 +1037,8 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                 </div>
 
                                 <div className="edit-loan-actions">
-                                    <button type="submit" className="btn-submit-gold edit-submit-btn">
-                                        {t("loanModal.editForm.submit", "Update Loan Account")}
+                                    <button type="submit" disabled={submitting} className="btn-submit-gold edit-submit-btn">
+                                        {submitting ? t("common.loading", "Updating...") : t("loanModal.editForm.submit", "Update Loan Account")}
                                     </button>
                                     <button
                                         type="button"

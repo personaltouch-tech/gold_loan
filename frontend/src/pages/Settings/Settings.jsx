@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -261,6 +261,7 @@ export default function Settings() {
     const [isMasterPinModalOpen, setIsMasterPinModalOpen] = useState(false);
     const [masterPin, setMasterPin] = useState("");
     const [masterPinLoading, setMasterPinLoading] = useState(false);
+    const actionLockRef = useRef(false);
 
     // Danger Zone state
     const [isDangerZoneOpen, setIsDangerZoneOpen] = useState(false);
@@ -384,7 +385,8 @@ export default function Settings() {
     };
 
     const handleHardDelete = async () => {
-        if (!confirmDelete) return;
+        if (!confirmDelete || actionLockRef.current) return;
+        actionLockRef.current = true;
         setDeleteLoading(true);
         try {
             await hardDeleteCustomerApi(confirmDelete.id);
@@ -394,6 +396,7 @@ export default function Settings() {
         } catch (err) {
             showToast(err?.response?.data?.detail || "Delete failed.", "error");
         } finally {
+            actionLockRef.current = false;
             setDeleteLoading(false);
         }
     };
@@ -473,6 +476,7 @@ export default function Settings() {
     };
 
     const handleSavePassword = async (option) => {
+        if (actionLockRef.current) return;
         const action = option.action;
         const password = passwords[action] || "";
 
@@ -481,6 +485,7 @@ export default function Settings() {
             return;
         }
 
+        actionLockRef.current = true;
         try {
             setSaving((prev) => ({ ...prev, [action]: true }));
 
@@ -495,6 +500,7 @@ export default function Settings() {
         } catch (err) {
             showToast(err.response?.data?.detail || "Failed to save PIN.", "error");
         } finally {
+            actionLockRef.current = false;
             setSaving((prev) => ({ ...prev, [action]: false }));
         }
     };
@@ -502,6 +508,7 @@ export default function Settings() {
     // Apply Master PIN in 1 click
     const handleApplyMasterPin = async (e) => {
         e.preventDefault();
+        if (actionLockRef.current) return;
         if (!masterPin.trim()) {
             showToast("Please enter a valid PIN.", "error");
             return;
@@ -509,6 +516,7 @@ export default function Settings() {
 
         const allActions = SETTINGS_SECTIONS.flatMap((s) => s.items);
 
+        actionLockRef.current = true;
         try {
             setMasterPinLoading(true);
             for (const item of allActions) {
@@ -526,6 +534,7 @@ export default function Settings() {
         } catch {
             showToast("Failed to apply master PIN.", "error");
         } finally {
+            actionLockRef.current = false;
             setMasterPinLoading(false);
         }
     };

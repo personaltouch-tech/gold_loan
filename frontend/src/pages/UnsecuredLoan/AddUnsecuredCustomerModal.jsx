@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { createUnsecuredLoanApi } from "../../service/unsecuredLoanService";
@@ -31,6 +31,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [fieldErrors, setFieldErrors] = useState({});
+    const submitLockRef = useRef(false);
 
     const handleNameChange = (e) => {
         const clean = sanitizeCustomerName(e.target.value);
@@ -54,6 +55,7 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setError("");
         const errs = {};
 
@@ -81,7 +83,9 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
             return;
         }
 
+        let didSucceed = false;
         try {
+            submitLockRef.current = true;
             setLoading(true);
             const payload = {
                 customer_name: formData.customer_name.trim(),
@@ -94,14 +98,18 @@ export default function AddUnsecuredCustomerModal({ onClose, onSuccess }) {
             };
 
             await createUnsecuredLoanApi(payload);
-            setLoading(false);
+            didSucceed = true;
             if (onSuccess) onSuccess();
         } catch (err) {
-            setLoading(false);
             console.error("Failed to add unsecured loan:", err);
             setError(
                 err.response?.data?.detail || t("unsecuredModals.addCustomer.errFailed", "Failed to create unsecured loan. Please check inputs.")
             );
+        } finally {
+            if (!didSucceed) {
+                submitLockRef.current = false;
+                setLoading(false);
+            }
         }
     };
 

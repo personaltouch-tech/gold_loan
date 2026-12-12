@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { verifySettingsAccessApi } from "../../service/securityApi";
 import { useAuth } from "../../context/AuthContext";
@@ -16,6 +16,7 @@ export default function SettingsAccessPopup({
     const [showRate, setShowRate] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const verifyLockRef = useRef(false);
 
     useEffect(() => {
         if (isOpen) {
@@ -30,12 +31,14 @@ export default function SettingsAccessPopup({
     }
 
     const handleVerify = async () => {
+        if (verifyLockRef.current) return;
         const numericRate = parseFloat(goldRate);
         if (!goldRate.trim() || isNaN(numericRate)) {
             setError(t("modals.settingsAccess.errEmpty", "Please enter the password."));
             return;
         }
 
+        verifyLockRef.current = true;
         try {
             setLoading(true);
             setError("");
@@ -61,6 +64,7 @@ export default function SettingsAccessPopup({
                 t("modals.settingsAccess.errInvalid", "Incorrect Password.")
             );
         } finally {
+            verifyLockRef.current = false;
             setLoading(false);
         }
     };

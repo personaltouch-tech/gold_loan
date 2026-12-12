@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { createLockerApi } from "../../service/customerService";
 import { sanitizeLockerName, validateLockerName } from "../../utils/validation";
@@ -8,9 +8,11 @@ export default function CreateLockerModal({ onClose, onSuccess }) {
   const [lockerName, setLockerName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submitLockRef = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current) return;
     setError("");
 
     const lockErr = validateLockerName(lockerName);
@@ -19,19 +21,25 @@ export default function CreateLockerModal({ onClose, onSuccess }) {
       return;
     }
 
+    submitLockRef.current = true;
     setLoading(true);
+    let didSucceed = false;
     try {
       await createLockerApi({
         name: lockerName.trim(),
         status: "active",
         is_activate: true
       });
-      setLoading(false);
+      didSucceed = true;
       if (onSuccess) onSuccess();
       if (onClose) onClose();
     } catch (err) {
-      setLoading(false);
       setError(err.response?.data?.detail || t("modals.createLocker.errFailed", "Failed to create locker"));
+    } finally {
+      if (!didSucceed) {
+        submitLockRef.current = false;
+        setLoading(false);
+      }
     }
   };
 

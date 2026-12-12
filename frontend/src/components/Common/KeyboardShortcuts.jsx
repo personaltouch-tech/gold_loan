@@ -23,21 +23,24 @@ export default function KeyboardShortcuts() {
         const isModalOpen = () => {
             return (
                 document.querySelectorAll(
-                    '.modal-backdrop, .rates-modal-backdrop, .ch-modal-overlay, .dz-modal-backdrop, [role="dialog"], .security-popup-container'
+                    '.modal-backdrop, .rates-modal-backdrop, .ch-modal-overlay, .dz-modal-backdrop, [role="dialog"], .security-popup-container, .manage-loans-container, .pay-kisht-modal, .add-unsecured-modal, .pb-overlay, .risk-detail-overlay, .recover-modal-overlay'
                 ).length > 0
             );
         };
 
         const isEditable = (el) => {
-            if (!el) return false;
+            if (!el || el === document || el === window) return false;
             const tag = el.tagName ? el.tagName.toLowerCase() : "";
-            return (
+            if (
                 tag === "input" ||
                 tag === "textarea" ||
                 tag === "select" ||
                 el.isContentEditable ||
-                el.getAttribute("role") === "textbox"
-            );
+                el.getAttribute?.("role") === "textbox"
+            ) {
+                return true;
+            }
+            return Boolean(el.closest?.('input, textarea, select, [contenteditable="true"]'));
         };
 
         const handleKeyDown = (e) => {
@@ -193,7 +196,7 @@ export default function KeyboardShortcuts() {
             if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
                 const activeEl = document.activeElement;
 
-                if (!isEditable(activeEl) && !isModalOpen()) {
+                if (!isEditable(e.target) && !isEditable(activeEl) && !isModalOpen()) {
                     if (e.key === "1" || e.code === "Digit1" || e.code === "Numpad1") {
                         e.preventDefault();
                         navigate("/dashboard");

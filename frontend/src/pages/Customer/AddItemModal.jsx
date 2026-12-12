@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { addItemToCustomerApi, getLockersApi } from "../../service/customerService";
@@ -78,6 +78,8 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
 
     const [errors, setErrors] = useState({});
     const [submitted, setSubmitted] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const submitLockRef = useRef(false);
 
     useEffect(() => {
         const fetchLockers = async () => {
@@ -178,6 +180,7 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setSubmitted(true);
 
         const currentErrors = runValidation(item);
@@ -188,6 +191,8 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
             return;
         }
 
+        submitLockRef.current = true;
+        setSubmitting(true);
         try {
             const grossWeight = parseFloat(item.gross_weight) || 0.0;
             const stoneWeight = parseFloat(item.stone_weight) || 0.0;
@@ -237,10 +242,21 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                     is_privet: isSecureFolder ? true : Boolean(item.is_privet)
                 };
 
-            await addItemToCustomerApi(customerId, payload);
+            let didSucceed = false;
+            try {
+                await addItemToCustomerApi(customerId, payload);
 
-            onSuccess();
+                didSucceed = true;
+                onSuccess();
+            } finally {
+                if (!didSucceed) {
+                    submitLockRef.current = false;
+                    setSubmitting(false);
+                }
+            }
         } catch (err) {
+            submitLockRef.current = false;
+            setSubmitting(false);
             let errorMsg = "Error adding item. Check server logs.";
             const detail = err.response?.data?.detail;
             if (typeof detail === "string") {
@@ -743,8 +759,10 @@ export default function AddItemModal({ customerId, onClose, onSuccess, isSecureF
                 </div>
 
                 <div className="flex space-x-2 pt-4" style={{ display: "flex", gap: "0.5rem" }}>
-                    <button type="submit" className="btn-submit-gold" style={{ flex: 1, marginTop: 0 }}>{t("collateralForm.saveItem", "Save Item")}</button>
-                    <button type="button" onClick={onClose} className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold" style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}>{t("common.cancel", "Cancel")}</button>
+                    <button type="submit" disabled={submitting} className="btn-submit-gold" style={{ flex: 1, marginTop: 0 }}>
+                        {submitting ? t("common.loading", "Saving...") : t("collateralForm.saveItem", "Save Item")}
+                    </button>
+                    <button type="button" disabled={submitting} onClick={onClose} className="bg-gray-300 text-gray-800 px-4 py-2 rounded font-bold" style={{ height: "48px", marginTop: "0px", borderRadius: "4px" }}>{t("common.cancel", "Cancel")}</button>
                 </div>
             </form>
         </div>

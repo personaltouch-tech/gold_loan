@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { createCustomerApi, getLockersApi } from "../../service/customerService";
@@ -94,6 +94,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
 
     const [errors, setErrors] = useState({});
     const [submitted, setSubmitted] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const submitLockRef = useRef(false);
 
     useEffect(() => {
         const fetchLockers = async () => {
@@ -202,6 +204,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setSubmitted(true);
 
         const currentErrors = runValidation(form);
@@ -212,6 +215,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
             return;
         }
 
+        submitLockRef.current = true;
+        setSubmitting(true);
         try {
             const grossWeight = parseFloat(form.gross_weight) || 0.0;
             const stoneWeight = parseFloat(form.stone_weight) || 0.0;
@@ -261,15 +266,26 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     is_privet: isSecureFolder ? true : Boolean(form.is_privet)
                 };
 
-            await createCustomerApi({
-                name: form.name.trim(),
-                mobile: form.mobile.trim(),
-                address: form.address.trim(),
-                gold_item: itemPayload
-            });
+            let didSucceed = false;
+            try {
+                await createCustomerApi({
+                    name: form.name.trim(),
+                    mobile: form.mobile.trim(),
+                    address: form.address.trim(),
+                    gold_item: itemPayload
+                });
 
-            if (onComplete) onComplete();
+                didSucceed = true;
+                if (onComplete) onComplete();
+            } finally {
+                if (!didSucceed) {
+                    submitLockRef.current = false;
+                    setSubmitting(false);
+                }
+            }
         } catch (err) {
+            submitLockRef.current = false;
+            setSubmitting(false);
             let errorMsg = "Failed to save customer. Please check inputs.";
             const detail = err.response?.data?.detail;
 
@@ -871,8 +887,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     </label>
                 </div>
 
-                <button type="submit" className="btn-submit-gold">
-                    {t("collateralForm.saveCustomerItem", "Save Customer & Item")}
+                <button type="submit" disabled={submitting} className="btn-submit-gold">
+                    {submitting ? t("common.loading", "Saving...") : t("collateralForm.saveCustomerItem", "Save Customer & Item")}
                 </button>
             </form>
         </div>

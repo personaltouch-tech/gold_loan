@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from app.config.database import engine, Base
+from app.middleware.idempotency import IdempotencyMiddleware
 
 from app.modules.user.models import User
 from app.modules.auth.models import GoldRate
@@ -102,6 +103,9 @@ def auto_sync_columns():
 auto_sync_columns()
 
 app = FastAPI(title="Gold Loan Risk Management API", redirect_slashes=False)
+
+# Deduplicate concurrent or rapid duplicate mutating requests
+app.add_middleware(IdempotencyMiddleware)
 
 # Enable GZip compression (reduces 30MB JSON payload down to ~1.5MB over the wire)
 app.add_middleware(GZipMiddleware, minimum_size=1000)

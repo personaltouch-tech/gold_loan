@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { updateUnsecuredLoanApi } from "../../service/unsecuredLoanService";
@@ -20,6 +20,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const submitLockRef = useRef(false);
 
     const handleDecimalChange = (field) => (e) => {
         const clean = sanitizeDecimal(e.target.value, 2);
@@ -28,6 +29,7 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setError("");
 
         const loanAmount = parseFloat(formData.loan_amount);
@@ -42,7 +44,9 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
             return;
         }
 
+        let didSucceed = false;
         try {
+            submitLockRef.current = true;
             setLoading(true);
             const payload = {
                 customer_id: parseInt(formData.customer_id, 10),
@@ -54,14 +58,18 @@ export default function EditUnsecuredLoanModal({ loan, customerId, onClose, onSu
             };
 
             const res = await updateUnsecuredLoanApi(payload);
-            setLoading(false);
+            didSucceed = true;
             if (onSuccess) onSuccess(payload, res);
         } catch (err) {
-            setLoading(false);
             console.error("Failed to update unsecured loan:", err);
             setError(
                 err.response?.data?.detail || t("unsecuredModals.editLoan.errFailed", "Failed to update unsecured loan. Please check inputs.")
             );
+        } finally {
+            if (!didSucceed) {
+                submitLockRef.current = false;
+                setLoading(false);
+            }
         }
     };
 

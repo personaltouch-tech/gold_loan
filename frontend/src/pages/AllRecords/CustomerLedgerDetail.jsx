@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   getCustomerHistoryApi,
@@ -43,6 +43,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
   const [recoveringKey, setRecoveringKey] = useState(null);
   const [recoverMessage, setRecoverMessage] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const recoverLockRef = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -93,8 +94,10 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
   const isDeletedRecord = (item) => item?.label === "deleted" || item?.is_active === false;
 
   const handleRecoverRecord = async (record) => {
+    if (recoverLockRef.current) return;
     const isChild = record.item_type === "child_loan";
     const key = isChild ? `child-${record.loan_id}` : `${record.item_type || "gold"}-${record.id}`;
+    recoverLockRef.current = true;
     setRecoveringKey(key);
     setRecoverMessage(null);
     try {
@@ -115,6 +118,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
       const detail = err?.response?.data?.detail || err?.message || "Failed to recover record.";
       setRecoverMessage({ type: "error", text: detail });
     } finally {
+      recoverLockRef.current = false;
       setRecoveringKey(null);
     }
   };

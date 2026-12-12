@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
@@ -67,6 +67,7 @@ export default function Lockers() {
 
   const [showCreateLockerModal, setShowCreateLockerModal] = useState(false);
   const [securityTarget, setSecurityTarget] = useState(null);
+  const deleteLockRef = useRef(false);
 
   const fetchInventory = useCallback(async (forceRefresh = false) => {
     const key = `lockers_inventory_${simulationDate || "default"}_pub`;
@@ -196,6 +197,8 @@ export default function Lockers() {
     }
 
     if (securityTarget.action === "LOCKER_OPEN" && securityTarget.mode === "delete") {
+      if (deleteLockRef.current) return;
+      deleteLockRef.current = true;
       const targetLocker = securityTarget.locker;
       setSecurityTarget(null);
       try {
@@ -203,6 +206,8 @@ export default function Lockers() {
         fetchInventory(true);
       } catch (err) {
         alert(err.response?.data?.detail || "Failed to delete locker.");
+      } finally {
+        deleteLockRef.current = false;
       }
     }
   };

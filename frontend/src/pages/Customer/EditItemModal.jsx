@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { updateGoldItemApi, getLockersApi } from "../../service/customerService";
@@ -108,6 +108,8 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
 
     const [errors, setErrors] = useState({});
     const [submitted, setSubmitted] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const submitLockRef = useRef(false);
 
     useEffect(() => {
         const fetchLockers = async () => {
@@ -209,6 +211,7 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setSubmitted(true);
 
         const currentErrors = runValidation(form);
@@ -219,6 +222,8 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
             return;
         }
 
+        submitLockRef.current = true;
+        setSubmitting(true);
         try {
             const grossWeight = parseFloat(form.gross_weight) || 0.0;
             const stoneWeight = parseFloat(form.stone_weight) || 0.0;
@@ -270,10 +275,21 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
                     is_privet: isSecureFolder ? true : Boolean(form.is_privet)
                 };
 
-            await updateGoldItemApi(item.id, payload);
+            let didSucceed = false;
+            try {
+                await updateGoldItemApi(item.id, payload);
 
-            onSuccess();
+                didSucceed = true;
+                onSuccess();
+            } finally {
+                if (!didSucceed) {
+                    submitLockRef.current = false;
+                    setSubmitting(false);
+                }
+            }
         } catch (err) {
+            submitLockRef.current = false;
+            setSubmitting(false);
             let errorMsg = "Error updating loan details. Please verify inputs.";
             const detail = err.response?.data?.detail;
             if (typeof detail === "string") {
@@ -859,11 +875,12 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
                 </div>
 
                 <div className="edit-loan-actions">
-                    <button type="submit" className="btn-submit-gold edit-submit-btn">
-                        {t("collateralForm.updateLoan", "Update Loan Details")}
+                    <button type="submit" disabled={submitting} className="btn-submit-gold edit-submit-btn">
+                        {submitting ? t("common.loading", "Updating...") : t("collateralForm.updateLoan", "Update Loan Details")}
                     </button>
                     <button
                         type="button"
+                        disabled={submitting}
                         onClick={onClose}
                         className="btn-cancel-edit"
                     >

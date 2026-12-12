@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { verifySecurityApi, getSecuritySettingsApi } from "../../service/securityApi";
 import { dataCache } from "../../service/dataCache";
@@ -31,6 +31,7 @@ export default function SecurityPopup({
     return getCachedActionStatus(action) === null;
   });
   const [error, setError] = useState("");
+  const verifyLockRef = useRef(false);
 
   const checkProtection = useCallback(async () => {
     const cachedEnabled = getCachedActionStatus(action);
@@ -98,6 +99,7 @@ export default function SecurityPopup({
   }, [isOpen, action, checkProtection]);
 
   const handleVerify = async () => {
+    if (verifyLockRef.current) return;
 
     if (!password.trim()) {
       setError(
@@ -107,6 +109,7 @@ export default function SecurityPopup({
     }
 
     try {
+      verifyLockRef.current = true;
       setLoading(true);
       setError("");
 
@@ -129,6 +132,7 @@ export default function SecurityPopup({
       );
 
     } finally {
+      verifyLockRef.current = false;
       setLoading(false);
     }
   };

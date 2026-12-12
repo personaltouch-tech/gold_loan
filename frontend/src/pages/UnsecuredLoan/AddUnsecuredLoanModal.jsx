@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { addUnsecuredLoanToCustomerApi } from "../../service/unsecuredLoanService";
 import { useAuth } from "../../context/AuthContext";
@@ -18,6 +18,7 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const submitLockRef = useRef(false);
 
     const handleDecimalChange = (field) => (e) => {
         const clean = sanitizeDecimal(e.target.value, 2);
@@ -26,6 +27,7 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setError("");
 
         const loan = parseFloat(formData.loan_amount);
@@ -40,7 +42,9 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
             return;
         }
 
+        let didSucceed = false;
         try {
+            submitLockRef.current = true;
             setLoading(true);
             const payload = {
                 customer_id: customer.id,
@@ -51,14 +55,18 @@ export default function AddUnsecuredLoanModal({ customer, onClose, onSuccess }) 
             };
 
             const res = await addUnsecuredLoanToCustomerApi(payload);
-            setLoading(false);
+            didSucceed = true;
             if (onSuccess) onSuccess(res, payload);
         } catch (err) {
-            setLoading(false);
             console.error("Failed to add unsecured loan to customer:", err);
             setError(
                 err.response?.data?.detail || t("unsecuredModals.addLoan.errFailed", "Failed to add loan. Please check inputs.")
             );
+        } finally {
+            if (!didSucceed) {
+                submitLockRef.current = false;
+                setLoading(false);
+            }
         }
     };
 

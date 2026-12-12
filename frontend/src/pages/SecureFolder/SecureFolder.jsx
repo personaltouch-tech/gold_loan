@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -46,6 +46,7 @@ export default function SecureFolder() {
   const [silverPriceInput, setSilverPriceInput] = useState("");
   const [verifyError, setVerifyError] = useState("");
   const [verifying, setVerifying] = useState(false);
+  const actionLockRef = useRef(false);
 
   // Dashboard Data State
   const [data, setData] = useState(() => {
@@ -105,6 +106,7 @@ export default function SecureFolder() {
 
   const handleVerifyOldCustomer = async (e) => {
     e.preventDefault();
+    if (actionLockRef.current) return;
     setVerifyError("");
     const inputPassword = silverPriceInput.trim();
     if (!inputPassword) {
@@ -112,6 +114,7 @@ export default function SecureFolder() {
       return;
     }
 
+    actionLockRef.current = true;
     try {
       setVerifying(true);
       setIsDummyMode(false);
@@ -123,6 +126,7 @@ export default function SecureFolder() {
         err.response?.data?.detail || "Incorrect password. Access denied."
       );
     } finally {
+      actionLockRef.current = false;
       setVerifying(false);
     }
   };
@@ -153,10 +157,16 @@ export default function SecureFolder() {
       }
 
       if (securityTarget.action === "DELETE_ITEM") {
+        if (actionLockRef.current) return;
+        actionLockRef.current = true;
         const item = securityTarget.item;
         setSecurityTarget(null);
-        await deleteGoldItemApi(item.id, item.item_type || "gold");
-        await fetchPrivetDashboardData(true);
+        try {
+          await deleteGoldItemApi(item.id, item.item_type || "gold");
+          await fetchPrivetDashboardData(true);
+        } finally {
+          actionLockRef.current = false;
+        }
         return;
       }
 

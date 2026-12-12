@@ -7,6 +7,12 @@ export const handleFormEnterNavigation = (e) => {
     return;
   }
 
+  // Prevent holding down Enter from rapid-firing field navigation or repeated form submits.
+  if (e.repeat) {
+    e.preventDefault();
+    return;
+  }
+
   const isBackward = Boolean(e.ctrlKey && !e.altKey && !e.metaKey);
   const isForward = Boolean(!e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey);
 

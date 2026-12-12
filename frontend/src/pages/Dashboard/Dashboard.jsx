@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -80,6 +80,7 @@ export default function Dashboard() {
             return [];
         }
     });
+    const actionLockRef = useRef(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedAssetFilter, setSelectedAssetFilter] = useState("all");
     const [selectedLockerFilter, setSelectedLockerFilter] = useState("all");
@@ -199,10 +200,16 @@ export default function Dashboard() {
             // DELETE ITEM (SOFT DELETE -> HISTORY)
             // =========================
             if (securityTarget.action === "DELETE_ITEM") {
+                if (actionLockRef.current) return;
+                actionLockRef.current = true;
                 const item = securityTarget.item;
                 setSecurityTarget(null);
-                await deleteGoldItemApi(item.id, item.item_type || "gold");
-                await fetchDashboardData(true);
+                try {
+                    await deleteGoldItemApi(item.id, item.item_type || "gold");
+                    await fetchDashboardData(true);
+                } finally {
+                    actionLockRef.current = false;
+                }
                 return;
             }
 

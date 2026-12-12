@@ -114,6 +114,7 @@ export default function AllRecords() {
   const [recoverModalCustomer, setRecoverModalCustomer] = useState(null);
   const [recoveringKey, setRecoveringKey] = useState(null);
   const [recoverFeedback, setRecoverFeedback] = useState(null);
+  const recoverLockRef = useRef(false);
 
   const getDeletedRecordsForCustomer = useCallback((cust) => {
     if (!cust) return [];
@@ -343,8 +344,10 @@ export default function AllRecords() {
   );
 
   const handleModalRecoverRecord = async (custId, record) => {
+    if (recoverLockRef.current) return;
     const isChild = record.item_type === "child_loan";
     const key = isChild ? `child-${record.loan_id}` : `${record.item_type || "gold"}-${record.id}`;
+    recoverLockRef.current = true;
     setRecoveringKey(key);
     setRecoverFeedback(null);
     try {
@@ -361,6 +364,7 @@ export default function AllRecords() {
       const detail = err?.response?.data?.detail || err?.message || "Failed to recover record.";
       setRecoverFeedback({ type: "error", text: detail });
     } finally {
+      recoverLockRef.current = false;
       setRecoveringKey(null);
     }
   };

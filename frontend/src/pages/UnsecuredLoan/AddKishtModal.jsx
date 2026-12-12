@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { addKishtApi } from "../../service/unsecuredLoanService";
 import { useAuth } from "../../context/AuthContext";
@@ -19,6 +19,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
     const [amount, setAmount] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const submitLockRef = useRef(false);
 
     useEffect(() => {
         const handleEsc = (e) => {
@@ -33,6 +34,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         setError("");
 
         const numAmount = parseFloat(amount);
@@ -54,7 +56,9 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             return;
         }
 
+        let didSucceed = false;
         try {
+            submitLockRef.current = true;
             setLoading(true);
             const res = await addKishtApi(loan.id, {
                 customer_id: customer.id,
@@ -64,6 +68,7 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
                 pendding_amount: currentPending - numAmount,
                 payment_type: paymentType
             });
+            didSucceed = true;
             if (onSuccess) {
                 onSuccess(res, {
                     loanId: loan.id,
@@ -77,7 +82,10 @@ export default function AddKishtModal({ loan, customer, initialPaymentType = "in
             console.error("Failed to process payment:", err);
             setError(err.response?.data?.detail || t("unsecuredModals.payKisht.errFailed", "Failed to process payment."));
         } finally {
-            setLoading(false);
+            if (!didSucceed) {
+                submitLockRef.current = false;
+                setLoading(false);
+            }
         }
     };
 

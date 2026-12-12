@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { dataCache } from "../../service/dataCache";
@@ -16,6 +16,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
   const [silverRateVal, setSilverRateVal] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submitLockRef = useRef(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -27,6 +28,8 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
       setGoldRateVal(initialGold);
       setSilverRateVal(initialSilver);
       setError("");
+      submitLockRef.current = false;
+      setLoading(false);
     }
   }, [isOpen, simulationDate, todayGoldRate, todaySilverRate]);
 
@@ -34,6 +37,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current) return;
     setError("");
 
     const parsedGold = parseFloat(goldRateVal);
@@ -52,7 +56,9 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
       return;
     }
 
+    let didSucceed = false;
     try {
+      submitLockRef.current = true;
       setLoading(true);
       const payload = {
         simulation_date: dateVal,
@@ -74,6 +80,7 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
         });
       }
 
+      didSucceed = true;
       if (onSuccess) {
         onSuccess(t("modals.updateRates.success", "Date, Gold & Silver prices updated successfully in database!"));
       }
@@ -87,7 +94,10 @@ export default function UpdateRatesModal({ isOpen, onClose, onSuccess }) {
         t("modals.updateRates.errSave", "Failed to update rates and date in database. Please check your backend connection.")
       );
     } finally {
-      setLoading(false);
+      if (!didSucceed) {
+        submitLockRef.current = false;
+        setLoading(false);
+      }
     }
   };
 

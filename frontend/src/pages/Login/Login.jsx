@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import API, { loginApi } from "../../service/api";
 import { getSecuritySettingsApi } from "../../service/securityApi";
@@ -26,6 +26,7 @@ export default function Login() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false); // Added loading state
+  const submitLockRef = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
   const { login } = useAuth();
   const { setTheme } = useTheme();
@@ -53,6 +54,8 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
     setError("");
     setLoading(true); // Start loading state
 
@@ -81,6 +84,7 @@ export default function Login() {
         "Login failed. Server is starting up, please try again in a few seconds."
       );
     } finally {
+      submitLockRef.current = false;
       setLoading(false); // Stop loading state
     }
   };

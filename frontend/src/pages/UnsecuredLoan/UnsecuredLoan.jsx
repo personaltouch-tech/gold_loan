@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar/Navbar";
@@ -62,6 +62,7 @@ const TrashIcon = () => (
 export default function UnsecuredLoan() {
   const { simulationDate } = useAuth();
   const { t } = useTranslation();
+  const deleteLockRef = useRef(false);
   const [isUnlocked, setIsUnlocked] = useState(() => {
     const cachedSettings = dataCache.get("security_settings");
     if (!Array.isArray(cachedSettings)) return false;
@@ -206,6 +207,8 @@ export default function UnsecuredLoan() {
       }
 
       if (securityTarget.action === "DELETE_UNSECURED_LOAN") {
+        if (deleteLockRef.current) return;
+        deleteLockRef.current = true;
         const targetLoanId = securityTarget.loan.id;
         // Instant in-memory optimistic deletion (0ms latency, zero screen flicker)
         setCustomers(prev => prev.map(cust => ({
@@ -213,18 +216,28 @@ export default function UnsecuredLoan() {
           loans: (cust.loans || []).filter(l => l.id !== targetLoanId)
         })));
         setSecurityTarget(null);
-        await deleteUnsecuredLoanApi(targetLoanId);
-        fetchUnsecuredLoans(true, true);
+        try {
+          await deleteUnsecuredLoanApi(targetLoanId);
+          fetchUnsecuredLoans(true, true);
+        } finally {
+          deleteLockRef.current = false;
+        }
         return;
       }
 
       if (securityTarget.action === "DELETE_UNSECURED_CUSTOMER") {
+        if (deleteLockRef.current) return;
+        deleteLockRef.current = true;
         const targetCustId = securityTarget.customer.id;
         // Instant in-memory optimistic deletion (0ms latency, zero screen flicker)
         setCustomers(prev => prev.filter(c => c.id !== targetCustId));
         setSecurityTarget(null);
-        await deleteUnsecuredCustomerApi(targetCustId);
-        fetchUnsecuredLoans(true, true);
+        try {
+          await deleteUnsecuredCustomerApi(targetCustId);
+          fetchUnsecuredLoans(true, true);
+        } finally {
+          deleteLockRef.current = false;
+        }
         return;
       }
     } catch (err) {
