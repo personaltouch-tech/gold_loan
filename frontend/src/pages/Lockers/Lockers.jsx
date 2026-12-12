@@ -133,6 +133,7 @@ export default function Lockers() {
           }
           if (assetFilter === "gold" && item.item_type !== "gold") return false;
           if (assetFilter === "silver" && item.item_type !== "silver") return false;
+          if (assetFilter === "gold_silver" && item.item_type !== "gold_silver") return false;
 
           if (q && !lockerNameMatch) {
             const matchItem = item.item_name?.toLowerCase().includes(q);
@@ -149,7 +150,7 @@ export default function Lockers() {
           return { ...locker, visibleItems: [] };
         }
 
-        if (assetFilter === "gold" || assetFilter === "silver") {
+        if (assetFilter === "gold" || assetFilter === "silver" || assetFilter === "gold_silver") {
           if (visibleItems.length === 0) return null;
         }
 
@@ -338,6 +339,7 @@ export default function Lockers() {
               { id: "all", label: "All Lockers" },
               { id: "gold", label: "Gold Available" },
               { id: "silver", label: "Silver Available" },
+              { id: "gold_silver", label: "Gold & Silver" },
               { id: "empty", label: "Empty Lockers" }
             ].map((tab) => (
               <button
@@ -433,6 +435,13 @@ export default function Lockers() {
                       </span>
                     </span>
 
+                    {(locker.gold_silver_count || 0) > 0 && (
+                      <span className="locker-metal-chip" style={{ borderColor: "rgba(56, 189, 248, 0.45)", color: "#38bdf8" }}>
+                        <Layers size={14} />
+                        <span>Gold &amp; Silver: {locker.gold_silver_count}</span>
+                      </span>
+                    )}
+
                     <span className="locker-metal-chip loan">
                       Loan: ₹{formatINR(locker.total_loan_amount)}
                     </span>
@@ -510,7 +519,11 @@ export default function Lockers() {
                                   <span
                                     className={`locker-asset-tag ${item.item_type}`}
                                   >
-                                    {item.item_type === "gold" ? "Gold" : "Silver"}
+                                    {item.item_type === "gold_silver"
+                                      ? "Gold & Silver"
+                                      : item.item_type === "gold"
+                                        ? "Gold"
+                                        : "Silver"}
                                   </span>
                                 </td>
                                 <td style={{ fontWeight: 600 }}>
@@ -530,22 +543,36 @@ export default function Lockers() {
                                   </div>
                                 </td>
                                 <td style={{ fontWeight: 600 }}>
-                                  {formatWeight(item.net_weight)} g
+                                  {item.item_type === "gold_silver"
+                                    ? `${formatWeight(item.gold_net_weight)}g + ${formatWeight(item.silver_net_weight)}g`
+                                    : `${formatWeight(item.net_weight)} g`}
                                 </td>
                                 <td style={{ color: "var(--text-muted)", fontSize: "0.84rem" }}>
-                                  {formatWeight(item.gross_weight)} g /{" "}
-                                  {formatWeight(item.stone_weight)} g
+                                  {item.item_type === "gold_silver"
+                                    ? `Au ${formatWeight(item.gold_gross_weight)}g • Ag ${formatWeight(item.silver_gross_weight)}g`
+                                    : `${formatWeight(item.gross_weight)} g / ${formatWeight(item.stone_weight)} g`}
                                 </td>
                                 <td>
-                                  <div>{item.purity_percentage}%</div>
-                                  <div
-                                    style={{
-                                      fontSize: "0.74rem",
-                                      color: "var(--text-muted)"
-                                    }}
-                                  >
-                                    Pure: {formatWeight(item.pure_weight)} g
-                                  </div>
+                                  {item.item_type === "gold_silver" ? (
+                                    <div style={{ fontSize: "0.78rem" }}>
+                                      <div>Au {item.gold_purity_percentage}% • Ag {item.silver_purity_percentage}%</div>
+                                      <div style={{ fontSize: "0.73rem", color: "var(--text-muted)" }}>
+                                        Pure: {formatWeight(item.gold_pure_weight)}g + {formatWeight(item.silver_pure_weight)}g
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      <div>{item.purity_percentage}%</div>
+                                      <div
+                                        style={{
+                                          fontSize: "0.74rem",
+                                          color: "var(--text-muted)"
+                                        }}
+                                      >
+                                        Pure: {formatWeight(item.pure_weight)} g
+                                      </div>
+                                    </>
+                                  )}
                                 </td>
                                 <td>{item.pledge_date || "N/A"}</td>
                                 <td style={{ fontWeight: 600 }}>

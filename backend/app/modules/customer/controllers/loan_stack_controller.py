@@ -7,15 +7,92 @@ from app.modules.customer import schema, models
 from app.modules.auth.models import GoldRate
 from app.calculations.gold_calc import calculate_gold_loan
 from app.calculations.silver_calc import calculate_silver_loan
+from app.calculations.gold_silver_calc import calculate_gold_silver_loan
 from app.calculations.loan_calc import calculate_loan_interest
+
+
+VALID_ITEM_TYPES = ("gold", "silver", "gold_silver")
+
+
+def _find_collateral_item(db: Session, item_id: int, item_type: str):
+    if item_type == "gold":
+        return db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
+    if item_type == "silver":
+        return db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
+    if item_type == "gold_silver":
+        return db.query(models.GoldSilverItem).filter(models.GoldSilverItem.id == item_id).first()
+    return None
+
+
+def _compute_item_collateral_calc(db: Session, item, item_type: str, target_date: date):
+    today_rate_record = db.query(GoldRate).filter(GoldRate.date == target_date).first()
+    if not today_rate_record:
+        today_rate_record = db.query(GoldRate).order_by(GoldRate.date.desc()).first()
+
+    today_rate_24k = (
+        today_rate_record.rate_24k
+        if (today_rate_record and today_rate_record.rate_24k is not None)
+        else 145000.0
+    )
+    today_silver_rate = (
+        today_rate_record.rate_silver
+        if (today_rate_record and today_rate_record.rate_silver is not None)
+        else 233000.0
+    )
+
+    if item_type == "gold":
+        return calculate_gold_loan(
+            today_rate_24k=today_rate_24k,
+            buy_gold_rate=item.buy_gold_rate,
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage,
+            monthly_interest_rate=item.monthly_interest_rate,
+            pledge_date=item.pledge_date,
+            actual_loan_amount=item.actual_loan_amount,
+            today_date=target_date,
+            pledge_value=getattr(item, "pledge_value", None),
+        )
+    if item_type == "silver":
+        return calculate_silver_loan(
+            today_silver_rate=today_silver_rate,
+            buy_silver_rate=item.buy_silver_rate,
+            gross_weight=item.gross_weight,
+            stone_weight=item.stone_weight,
+            purity_percentage=item.purity_percentage,
+            security_percentage=item.security_percentage,
+            monthly_interest_rate=item.monthly_interest_rate,
+            pledge_date=item.pledge_date,
+            actual_loan_amount=item.actual_loan_amount,
+            today_date=target_date,
+            pledge_value=getattr(item, "pledge_value", None),
+        )
+    return calculate_gold_silver_loan(
+        today_rate_24k=today_rate_24k,
+        today_silver_rate=today_silver_rate,
+        buy_gold_rate=item.buy_gold_rate,
+        buy_silver_rate=item.buy_silver_rate,
+        gold_gross_weight=item.gold_gross_weight,
+        gold_stone_weight=item.gold_stone_weight,
+        gold_purity_percentage=item.gold_purity_percentage,
+        silver_gross_weight=item.silver_gross_weight,
+        silver_stone_weight=item.silver_stone_weight,
+        silver_purity_percentage=item.silver_purity_percentage,
+        security_percentage=item.security_percentage,
+        monthly_interest_rate=item.monthly_interest_rate,
+        pledge_date=item.pledge_date,
+        actual_loan_amount=item.actual_loan_amount,
+        today_date=target_date,
+        pledge_value=getattr(item, "pledge_value", None),
+        gold_pledge_value=getattr(item, "gold_pledge_value", None),
+        silver_pledge_value=getattr(item, "silver_pledge_value", None),
+    )
 
 
 def ensure_parent_loan_initialized(db: Session, item_id: int, item_type: str, item=None):
     if not item:
-        if item_type == "gold":
-            item = db.query(models.GoldItem).filter(models.GoldItem.id == item_id).first()
-        else:
-            item = db.query(models.SilverItem).filter(models.SilverItem.id == item_id).first()
+        item = _find_collateral_item(db, item_id, item_type)
     if not item:
         return None
 
@@ -121,7 +198,12 @@ def override_item_calculations_with_loan_stack(
                 parent_is_initial_period = is_initial_period
                 parent_prepaid_days = max(0, (loan.start_date - today_date).days) if (loan.start_date and today_date and loan.start_date > today_date) else 0
 
-    current_asset_value = calc.get("current_gold_value") if item_type == "gold" else calc.get("current_silver_value")
+    if item_type == "gold":
+        current_asset_value = calc.get("current_gold_value")
+    elif item_type == "silver":
+        current_asset_value = calc.get("current_silver_value")
+    else:
+        current_asset_value = calc.get("current_combined_value")
     if current_asset_value is None:
         current_asset_value = 0.0
     difference = round(current_asset_value - total_recoverable, 2)
@@ -169,23 +251,16 @@ def add_child_loan(
             detail="Loan amount must be greater than 0"
         )
 
-    if item_type not in ["gold", "silver"]:
+    if item_type not in VALID_ITEM_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Item type must be gold or silver"
+            detail="Item type must be gold, silver, or gold_silver"
         )
 
     loan_date = start_date or date.today()
 
     # 1. FIND EXISTING ITEM
-    if item_type == "gold":
-        item = db.query(models.GoldItem).filter(
-            models.GoldItem.id == item_id
-        ).first()
-    else:
-        item = db.query(models.SilverItem).filter(
-            models.SilverItem.id == item_id
-        ).first()
+    item = _find_collateral_item(db, item_id, item_type)
 
     if not item:
         raise HTTPException(
@@ -203,58 +278,7 @@ def add_child_loan(
         )
 
     # 3. GET TODAY'S RATE AND CALCULATE LIMITS
-    today_rate_record = db.query(GoldRate).filter(
-        GoldRate.date == loan_date
-    ).first()
-
-    if not today_rate_record:
-        today_rate_record = db.query(GoldRate).order_by(
-            GoldRate.date.desc()
-        ).first()
-
-    if item_type == "gold":
-        today_rate_24k = (
-            today_rate_record.rate_24k
-            if today_rate_record
-            else 145000.0
-        )
-
-        calc = calculate_gold_loan(
-            today_rate_24k=today_rate_24k,
-            buy_gold_rate=item.buy_gold_rate,
-            gross_weight=item.gross_weight,
-            stone_weight=item.stone_weight,
-            purity_percentage=item.purity_percentage,
-            security_percentage=item.security_percentage,
-            monthly_interest_rate=item.monthly_interest_rate,
-            pledge_date=item.pledge_date,
-            actual_loan_amount=item.actual_loan_amount,
-            today_date=loan_date,
-            pledge_value=getattr(item, "pledge_value", None)
-        )
-    else:
-        today_silver_rate = (
-            today_rate_record.rate_silver
-            if (
-                today_rate_record
-                and today_rate_record.rate_silver is not None
-            )
-            else 233000.0
-        )
-
-        calc = calculate_silver_loan(
-            today_silver_rate=today_silver_rate,
-            buy_silver_rate=item.buy_silver_rate,
-            gross_weight=item.gross_weight,
-            stone_weight=item.stone_weight,
-            purity_percentage=item.purity_percentage,
-            security_percentage=item.security_percentage,
-            monthly_interest_rate=item.monthly_interest_rate,
-            pledge_date=item.pledge_date,
-            actual_loan_amount=item.actual_loan_amount,
-            today_date=loan_date,
-            pledge_value=getattr(item, "pledge_value", None)
-        )
+    calc = _compute_item_collateral_calc(db, item, item_type, loan_date)
 
     max_eligible_loan = float(calc.get("max_loan_amount", 0))
 
@@ -346,24 +370,17 @@ def get_loan_stack(
     item_type: str,
     today_date: date = None
 ):
-    if item_type not in ["gold", "silver"]:
+    if item_type not in VALID_ITEM_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Item type must be gold or silver"
+            detail="Item type must be gold, silver, or gold_silver"
         )
 
     if today_date is None:
         today_date = date.today()
 
     # 1. FIND ITEM
-    if item_type == "gold":
-        item = db.query(models.GoldItem).filter(
-            models.GoldItem.id == item_id
-        ).first()
-    else:
-        item = db.query(models.SilverItem).filter(
-            models.SilverItem.id == item_id
-        ).first()
+    item = _find_collateral_item(db, item_id, item_type)
 
     if not item:
         raise HTTPException(
@@ -443,49 +460,7 @@ def get_loan_stack(
         })
 
     # Fetch rates to get max_eligible_loan and available_amount
-    today_rate_record = db.query(GoldRate).filter(
-        GoldRate.date == today_date
-    ).first()
-
-    if not today_rate_record:
-        today_rate_record = db.query(GoldRate).order_by(
-            GoldRate.date.desc()
-        ).first()
-
-    if item_type == "gold":
-        today_rate_24k = today_rate_record.rate_24k if today_rate_record else 145000.0
-        calc = calculate_gold_loan(
-            today_rate_24k=today_rate_24k,
-            buy_gold_rate=item.buy_gold_rate,
-            gross_weight=item.gross_weight,
-            stone_weight=item.stone_weight,
-            purity_percentage=item.purity_percentage,
-            security_percentage=item.security_percentage,
-            monthly_interest_rate=item.monthly_interest_rate,
-            pledge_date=item.pledge_date,
-            actual_loan_amount=item.actual_loan_amount,
-            today_date=today_date,
-            pledge_value=getattr(item, "pledge_value", None)
-        )
-    else:
-        today_silver_rate = (
-            today_rate_record.rate_silver
-            if (today_rate_record and today_rate_record.rate_silver is not None)
-            else 233000.0
-        )
-        calc = calculate_silver_loan(
-            today_silver_rate=today_silver_rate,
-            buy_silver_rate=item.buy_silver_rate,
-            gross_weight=item.gross_weight,
-            stone_weight=item.stone_weight,
-            purity_percentage=item.purity_percentage,
-            security_percentage=item.security_percentage,
-            monthly_interest_rate=item.monthly_interest_rate,
-            pledge_date=item.pledge_date,
-            actual_loan_amount=item.actual_loan_amount,
-            today_date=today_date,
-            pledge_value=getattr(item, "pledge_value", None)
-        )
+    calc = _compute_item_collateral_calc(db, item, item_type, today_date)
 
     max_eligible_loan = float(calc.get("max_loan_amount", 0))
     available_amount = max(0.0, max_eligible_loan - total_outstanding)
@@ -732,12 +707,9 @@ def update_loan_account(db: Session, loan_id: int, payload: schema.LoanUpdate):
     loan.start_date = payload.start_date
     loan.status = payload.status
 
-    # If this is the main PARENT loan, sync the edits back to the associated GoldItem/SilverItem
+    # If this is the main PARENT loan, sync the edits back to the associated collateral item
     if loan.loan_type == "PARENT" and loan.parent_loan_id is None:
-        if loan.item_type == "gold":
-            item = db.query(models.GoldItem).filter(models.GoldItem.id == loan.item_id).first()
-        else:
-            item = db.query(models.SilverItem).filter(models.SilverItem.id == loan.item_id).first()
+        item = _find_collateral_item(db, loan.item_id, loan.item_type)
         if item:
             item.actual_loan_amount = payload.principal_amount
             item.monthly_interest_rate = payload.interest_rate
@@ -781,10 +753,7 @@ def recover_child_loan(db: Session, loan_id: int):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only child loans can be recovered here.")
 
     # Ensure parent item is active (or warn clearly if parent item itself is deleted)
-    if loan.item_type == "gold":
-        parent_item = db.query(models.GoldItem).filter(models.GoldItem.id == loan.item_id).first()
-    else:
-        parent_item = db.query(models.SilverItem).filter(models.SilverItem.id == loan.item_id).first()
+    parent_item = _find_collateral_item(db, loan.item_id, loan.item_type)
 
     if not parent_item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original collateral item not found")
@@ -819,9 +788,13 @@ def get_customer_history(db: Session, customer_id: int):
     silver_items = db.query(models.SilverItem).filter(
         models.SilverItem.customer_id == customer_id
     ).all()
+    gold_silver_items = db.query(models.GoldSilverItem).filter(
+        models.GoldSilverItem.customer_id == customer_id
+    ).all()
 
     item_ids_gold = [g.id for g in gold_items]
     item_ids_silver = [s.id for s in silver_items]
+    item_ids_gs = [gs.id for gs in gold_silver_items]
 
     all_customer_loans = []
     if item_ids_gold:
@@ -833,6 +806,11 @@ def get_customer_history(db: Session, customer_id: int):
         all_customer_loans.extend(db.query(models.LoanAccount).filter(
             models.LoanAccount.item_id.in_(item_ids_silver),
             models.LoanAccount.item_type == 'silver'
+        ).order_by(models.LoanAccount.sequence_no).all())
+    if item_ids_gs:
+        all_customer_loans.extend(db.query(models.LoanAccount).filter(
+            models.LoanAccount.item_id.in_(item_ids_gs),
+            models.LoanAccount.item_type == 'gold_silver'
         ).order_by(models.LoanAccount.sequence_no).all())
 
     loans_by_item = defaultdict(list)
@@ -874,14 +852,27 @@ def get_customer_history(db: Session, customer_id: int):
                     for p in payments
                 ]
             })
+        if item_type == "gold_silver":
+            gold_net = round(max(0.0, (item.gold_gross_weight or 0.0) - (item.gold_stone_weight or 0.0)), 3)
+            silver_net = round(max(0.0, (item.silver_gross_weight or 0.0) - (item.silver_stone_weight or 0.0)), 3)
+            gross_val = round((item.gold_gross_weight or 0.0) + (item.silver_gross_weight or 0.0), 3)
+            stone_val = round((item.gold_stone_weight or 0.0) + (item.silver_stone_weight or 0.0), 3)
+            net_val = round(gold_net + silver_net, 3)
+            purity_val = item.gold_purity_percentage
+        else:
+            gross_val = item.gross_weight
+            stone_val = item.stone_weight
+            net_val = round(max(0.0, (item.gross_weight or 0.0) - (item.stone_weight or 0.0)), 3)
+            purity_val = item.purity_percentage
+
         return {
             "item_id": item.id,
             "item_type": item_type,
             "item_name": item.item_name,
-            "gross_weight": item.gross_weight,
-            "stone_weight": item.stone_weight,
-            "net_weight": round(max(0.0, (item.gross_weight or 0.0) - (item.stone_weight or 0.0)), 3),
-            "purity_percentage": item.purity_percentage,
+            "gross_weight": gross_val,
+            "stone_weight": stone_val,
+            "net_weight": net_val,
+            "purity_percentage": purity_val,
             "pledge_date": str(item.pledge_date) if item.pledge_date else None,
             "actual_loan_amount": item.actual_loan_amount,
             "pledge_value": getattr(item, "pledge_value", None),
@@ -892,7 +883,8 @@ def get_customer_history(db: Session, customer_id: int):
 
     result_items = (
         [_serialize_item(g, "gold") for g in gold_items] +
-        [_serialize_item(s, "silver") for s in silver_items]
+        [_serialize_item(s, "silver") for s in silver_items] +
+        [_serialize_item(gs, "gold_silver") for gs in gold_silver_items]
     )
 
     # --- Build Payment Transactions (Payment-wise history) ---
@@ -901,6 +893,8 @@ def get_customer_history(db: Session, customer_id: int):
         item_map[(g.id, 'gold')] = {'name': g.item_name, 'type': 'gold'}
     for s in silver_items:
         item_map[(s.id, 'silver')] = {'name': s.item_name, 'type': 'silver'}
+    for gs in gold_silver_items:
+        item_map[(gs.id, 'gold_silver')] = {'name': gs.item_name, 'type': 'gold_silver'}
 
     loan_to_item = {l.id: item_map.get((l.item_id, l.item_type), {'name': 'Item', 'type': l.item_type}) for l in all_customer_loans}
     loan_to_obj = {l.id: l for l in all_customer_loans}

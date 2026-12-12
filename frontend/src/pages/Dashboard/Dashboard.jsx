@@ -252,7 +252,11 @@ export default function Dashboard() {
                     c.mobile.includes(searchQuery);
                 if (!matchesSearch) return false;
 
-                let allCustomerItems = [...(c.items || c.gold_items || []), ...(c.silver_items || [])];
+                let allCustomerItems = [
+                    ...(c.items || c.gold_items || []),
+                    ...(c.silver_items || []),
+                    ...(c.gold_silver_items || [])
+                ];
 
                 // Locker Filter
                 if (selectedLockerFilter !== "all") {
@@ -264,6 +268,8 @@ export default function Dashboard() {
                     return allCustomerItems.some(i => (i.item_type || 'gold') === 'gold');
                 } else if (selectedAssetFilter === "silver") {
                     return allCustomerItems.some(i => i.item_type === 'silver');
+                } else if (selectedAssetFilter === "gold_silver") {
+                    return allCustomerItems.some(i => i.item_type === 'gold_silver');
                 }
 
                 return allCustomerItems.length > 0 || (selectedAssetFilter === "all" && selectedLockerFilter === "all");
@@ -358,6 +364,7 @@ export default function Dashboard() {
                     <option value="all">{t("dashboard.allAssets")}</option>
                     <option value="gold">{t("dashboard.goldOnly")}</option>
                     <option value="silver">{t("dashboard.silverOnly")}</option>
+                    <option value="gold_silver">Gold &amp; Silver Only</option>
                 </select>
                 <select
                     className="asset-filter-select"
@@ -377,9 +384,17 @@ export default function Dashboard() {
             <div className="customer-list-wrapper">
                 {paginatedCustomers.map((cust) => {
                     const isRisk = cust.totals?.final_difference < 0;
-                    const custFilter = customerItemFilters[cust.id] || (selectedAssetFilter === "gold" || selectedAssetFilter === "silver" ? selectedAssetFilter : "all");
+                    const custFilter = customerItemFilters[cust.id] || (
+                        selectedAssetFilter === "gold" || selectedAssetFilter === "silver" || selectedAssetFilter === "gold_silver"
+                            ? selectedAssetFilter
+                            : "all"
+                    );
 
-                    let allItems = [...(cust.items || []), ...(cust.silver_items || [])];
+                    let allItems = [
+                        ...(cust.items || []),
+                        ...(cust.silver_items || []),
+                        ...(cust.gold_silver_items || [])
+                    ];
                     if (selectedLockerFilter !== "all") {
                         allItems = allItems.filter(item => item.locker === selectedLockerFilter);
                     }
@@ -387,6 +402,8 @@ export default function Dashboard() {
                         allItems = allItems.filter(item => item.item_type === "gold" || !item.item_type);
                     } else if (custFilter === "silver") {
                         allItems = allItems.filter(item => item.item_type === "silver");
+                    } else if (custFilter === "gold_silver") {
+                        allItems = allItems.filter(item => item.item_type === "gold_silver");
                     }
 
                     // Sort so OPEN active loans appear on top, and CLOSED entries are placed UNDER them
@@ -463,6 +480,13 @@ export default function Dashboard() {
                                                 >
                                                     {t("dashboard.silverBtn")}
                                                 </button>
+                                                <button
+                                                    type="button"
+                                                    className={`filter-btn ${custFilter === "gold_silver" ? "active" : ""}`}
+                                                    onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold_silver" }))}
+                                                >
+                                                    Gold &amp; Silver
+                                                </button>
                                             </div>
                                             <button
                                                 onClick={() =>
@@ -502,18 +526,24 @@ export default function Dashboard() {
                                             </thead>
                                             <tbody>
                                                 {allItems.map((item) => {
+                                                    const isGoldSilver = item.item_type === "gold_silver";
                                                     const isSilver = item.item_type === "silver";
                                                     const isClosed = item.calculations?.status === "CLOSED" || item.calculations?.loan_amount === 0;
                                                     const buyRate = isSilver ? (item.buy_silver_rate || item.calculations?.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations?.buy_price_per_gram * 10);
                                                     const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
                                                     const pledgeValue = (item.pledge_value !== undefined && item.pledge_value !== null)
                                                         ? item.pledge_value
-                                                        : ((isSilver ? item.calculations?.pledge_silver_value : item.calculations?.pledge_gold_value) || 0);
-                                                    const currentValue = isSilver ? item.calculations?.current_silver_value : item.calculations?.current_gold_value;
+                                                        : (isGoldSilver
+                                                            ? item.calculations?.pledge_combined_value
+                                                            : (isSilver ? item.calculations?.pledge_silver_value : item.calculations?.pledge_gold_value) || 0);
+                                                    const currentValue = isGoldSilver
+                                                        ? (item.calculations?.current_combined_value || 0)
+                                                        : (isSilver ? item.calculations?.current_silver_value : item.calculations?.current_gold_value);
                                                     return (
                                                         <tr key={`${item.item_type || 'gold'}-${item.id}`} className={`table-row ${isClosed ? "item-closed-row" : ""}`}>
                                                             <td className="item-name-cell">
                                                                 {item.item_name}
+                                                                {isGoldSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#0284c7', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px', fontWeight: '600' }}>Gold &amp; Silver</span>}
                                                                 {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
                                                                 {isClosed ? (
                                                                     <span style={{ fontSize: '0.7rem', backgroundColor: '#059669', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px', fontWeight: '600' }}>CLOSED</span>
@@ -522,15 +552,26 @@ export default function Dashboard() {
                                                                 )}
                                                             </td>
                                                             <td className="weight-purity-cell">
-                                                                {item.gross_weight}g
-                                                                {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(3)}g)`}
-                                                                {` (${item.purity_percentage}%)`}
+                                                                {isGoldSilver ? (
+                                                                    <div style={{ fontSize: "0.78rem", lineHeight: 1.35 }}>
+                                                                        <div><strong style={{ color: "#eab308" }}>Au:</strong> {item.gold_gross_weight}g ({item.gold_purity_percentage}%)</div>
+                                                                        <div><strong style={{ color: "#94a3b8" }}>Ag:</strong> {item.silver_gross_weight}g ({item.silver_purity_percentage}%)</div>
+                                                                    </div>
+                                                                ) : (
+                                                                    <>
+                                                                        {item.gross_weight}g
+                                                                        {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(3)}g)`}
+                                                                        {` (${item.purity_percentage}%)`}
+                                                                    </>
+                                                                )}
                                                             </td>
                                                             <td className="gold-value-cell pledge-value-cell">
                                                                 <span className="pledge-amount-val">₹{formatINR(pledgeValue)}</span>
                                                                 <br />
                                                                 <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                                    (@ ₹{formatINR(buyRate)}/{isSilver ? "1kg" : "10g"})
+                                                                    {isGoldSilver
+                                                                        ? `(@ ₹${formatINR(item.buy_gold_rate)}/10g • ₹${formatINR(item.buy_silver_rate)}/1kg)`
+                                                                        : `(@ ₹${formatINR(buyRate)}/${isSilver ? "1kg" : "10g"})`}
                                                                 </span>
                                                             </td>
                                                             <td className="loan-cell">₹{formatINR(item.calculations.loan_amount)}</td>
@@ -571,7 +612,9 @@ export default function Dashboard() {
                                                                 <span className={`today-amount-val ${isSilver ? "silver" : "gold"}`}>₹{formatINR(currentValue)}</span>
                                                                 <br />
                                                                 <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-                                                                    (@ ₹{formatINR(todayRate)}/{isSilver ? "1kg" : "10g"})
+                                                                    {isGoldSilver
+                                                                        ? `(@ ₹${formatINR(todayGoldRate || summary.today_gold_rate)}/10g • ₹${formatINR(summary.today_silver_rate || 2330)}/1kg)`
+                                                                        : `(@ ₹${formatINR(todayRate)}/${isSilver ? "1kg" : "10g"})`}
                                                                 </span>
                                                             </td>
                                                             <td className="locker-cell">{item.locker}</td>

@@ -295,9 +295,10 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
     const isClosed = loanStack && (loanStack.total_outstanding <= 0 || loanStack.loans?.every(l => l.status === "CLOSED"));
     const availableAmount = loanStack?.available_amount || 0;
     const totalOutstanding = loanStack?.total_outstanding || 0;
+    const isGoldSilver = item.item_type === "gold_silver";
     const isSilver = item.item_type === "silver";
     const metalSymbol = isSilver ? silverSymbolImg : goldSymbolImg;
-    const metalLabel = isSilver ? "Silver" : "Gold";
+    const metalLabel = isGoldSilver ? "Gold & Silver" : (isSilver ? "Silver" : "Gold");
     const resolvedCustomer = customer || item.customer || {};
 
     // Live calculation preview for the Edit Loan Account form
@@ -354,11 +355,11 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                         alt="" 
                                         className="item-type-badge-icon" 
                                     />
-                                    {isSilver ? "Silver Item" : "Gold Item"}
+                                    {isGoldSilver ? "Gold & Silver Item" : (isSilver ? "Silver Item" : "Gold Item")}
                                 </span>
                             </h2>
                             <p className="manage-loans-desc">
-                                Pledge Account & Sub-Loan (Kist) Stack Ledger • {isSilver ? "Silver Collateral Loan" : "Gold Collateral Loan"}
+                                Pledge Account & Sub-Loan (Kist) Stack Ledger • {isGoldSilver ? "Combined Gold & Silver Loan" : (isSilver ? "Silver Collateral Loan" : "Gold Collateral Loan")}
                             </p>
                         </div>
                     </div>
@@ -812,13 +813,17 @@ export default function ManageLoansModal({ item, customer, onClose, onSuccess, o
                                         <span className="form-locked-hint">Locked to pledged item</span>
                                     </div>
                                     <div style={{ display: "flex", gap: "1rem", opacity: 0.85 }}>
-                                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: !isSilver ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
-                                            <input type="radio" name="editLoanAssetType" value="gold" checked={!isSilver} disabled readOnly />
+                                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: !isSilver && !isGoldSilver ? "#eab308" : "#9ca3af", fontWeight: "600" }}>
+                                            <input type="radio" name="editLoanAssetType" value="gold" checked={!isSilver && !isGoldSilver} disabled readOnly />
                                             Gold Loan
                                         </label>
                                         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: isSilver ? "#cbd5e1" : "#9ca3af", fontWeight: "600" }}>
                                             <input type="radio" name="editLoanAssetType" value="silver" checked={isSilver} disabled readOnly />
                                             Silver Loan
+                                        </label>
+                                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: isGoldSilver ? "#38bdf8" : "#9ca3af", fontWeight: "600" }}>
+                                            <input type="radio" name="editLoanAssetType" value="gold_silver" checked={isGoldSilver} disabled readOnly />
+                                            Gold &amp; Silver
                                         </label>
                                     </div>
                                 </div>

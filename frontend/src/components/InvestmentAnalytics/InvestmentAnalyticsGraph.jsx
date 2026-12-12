@@ -7,12 +7,13 @@ export default function InvestmentAnalyticsGraph({
     selectedYear = 0,
     onYearChange
 }) {
-    const [selectedMetal, setSelectedMetal] = useState("gold"); // "gold", "silver", or "combined"
+    const [selectedMetal, setSelectedMetal] = useState("gold"); // "gold", "silver", "gold_silver", or "combined"
     const [activeMonthKey, setActiveMonthKey] = useState(null);
     const [showItemDetails, setShowItemDetails] = useState(false);
 
     const isGold = selectedMetal === "gold";
     const isSilver = selectedMetal === "silver";
+    const isGoldSilver = selectedMetal === "gold_silver";
     const isCombined = selectedMetal === "combined";
 
     const formatINR = (val, decimals = 2) => {
@@ -108,6 +109,16 @@ export default function InvestmentAnalyticsGraph({
                         </button>
                         <button
                             type="button"
+                            className={`metal-toggle-btn ${isGoldSilver ? "active-gold-silver" : ""}`}
+                            onClick={() => {
+                                setSelectedMetal("gold_silver");
+                                setActiveMonthKey(null);
+                            }}
+                        >
+                            Gold &amp; Silver
+                        </button>
+                        <button
+                            type="button"
                             className={`metal-toggle-btn ${isCombined ? "active-combined" : ""}`}
                             onClick={() => {
                                 setSelectedMetal("combined");
@@ -170,13 +181,13 @@ export default function InvestmentAnalyticsGraph({
                     </div>
                     <div className="chart-legend">
                         <span className={`legend-indicator ${isGold ? "legend-gold" : isSilver ? "legend-silver" : "legend-combined"}`}></span>
-                        <span>Loan Amount Given ({isGold ? "Gold" : isSilver ? "Silver" : "Combined"})</span>
+                        <span>Loan Amount Given ({isGold ? "Gold" : isSilver ? "Silver" : isGoldSilver ? "Gold & Silver" : "Combined"})</span>
                     </div>
                 </div>
 
                 {monthlyData.length === 0 ? (
                     <div className="no-chart-data">
-                        No {isGold ? "gold" : isSilver ? "silver" : "loan"} disbursements found for {selectedYear === 0 ? "the selected period" : `year ${selectedYear}`}.
+                        No {isGold ? "gold" : isSilver ? "silver" : isGoldSilver ? "gold & silver" : "loan"} disbursements found for {selectedYear === 0 ? "the selected period" : `year ${selectedYear}`}.
                     </div>
                 ) : (
                     <div className="bars-graph-container">
@@ -351,7 +362,9 @@ export default function InvestmentAnalyticsGraph({
                             ? "TOTAL GOLD VALUE"
                             : isSilver
                                 ? "TOTAL SILVER VALUE"
-                                : "TOTAL PORTFOLIO VALUE"}
+                                : isGoldSilver
+                                    ? "TOTAL GOLD & SILVER VALUE"
+                                    : "TOTAL PORTFOLIO VALUE"}
                     </span>
                     <strong className="sketch-value text-gold">
                         <SplitNumber prefix="₹" value={Number(overallTotals.totalCollateralValue || 0).toFixed(2)} useGrouping={true} />

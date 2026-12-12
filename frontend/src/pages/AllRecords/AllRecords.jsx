@@ -84,6 +84,7 @@ export default function AllRecords() {
         total_customers: 0,
         gold_records: 0,
         silver_records: 0,
+        gold_silver_records: 0,
         unsecured_records: 0,
         archived_records: 0
       }
@@ -116,8 +117,9 @@ export default function AllRecords() {
     if (!cust) return [];
     const deletedGold = (cust.items || []).filter((i) => i.is_active === false || i.label === "deleted");
     const deletedSilver = (cust.silver_items || []).filter((i) => i.is_active === false || i.label === "deleted");
+    const deletedGoldSilver = (cust.gold_silver_items || []).filter((i) => i.is_active === false || i.label === "deleted");
     const deletedChildren = cust.deleted_child_loans || [];
-    return [...deletedGold, ...deletedSilver, ...deletedChildren];
+    return [...deletedGold, ...deletedSilver, ...deletedGoldSilver, ...deletedChildren];
   }, []);
 
   // Portal 3-Dot Dropdown state
@@ -298,6 +300,7 @@ export default function AllRecords() {
     totalCustomers: summary.total_customers || 0,
     goldRecords: summary.gold_records || 0,
     silverRecords: summary.silver_records || 0,
+    goldSilverRecords: summary.gold_silver_records || 0,
     unsecuredRecords: summary.unsecured_records || 0,
     archivedRecords: summary.archived_records || 0
   }), [summary]);
@@ -447,9 +450,11 @@ export default function AllRecords() {
                 ? "Child Loan"
                 : item.item_type === "unsecured"
                   ? "Unsecured"
-                  : item.item_type === "silver"
-                    ? "Silver"
-                    : "Gold";
+                  : item.item_type === "gold_silver"
+                    ? "Gold & Silver"
+                    : item.item_type === "silver"
+                      ? "Silver"
+                      : "Gold";
             const calc = item.calculations || {};
             const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
 
@@ -729,6 +734,14 @@ export default function AllRecords() {
 
           <div className="stat-summary-card">
             <div className="stat-content-wrapper">
+              <span className="stat-card-label">Gold &amp; Silver</span>
+              <span className="stat-card-number">{loading ? "—" : archiveMetrics.goldSilverRecords.toLocaleString("en-IN")}</span>
+              <span className="stat-card-sub">Combined metal loans</span>
+            </div>
+          </div>
+
+          <div className="stat-summary-card">
+            <div className="stat-content-wrapper">
               <span className="stat-card-label">Unsecured Loans</span>
               <span className="stat-card-number">{loading ? "—" : archiveMetrics.unsecuredRecords.toLocaleString("en-IN")}</span>
               <span className="stat-card-sub">Personal / Unsecured</span>
@@ -778,9 +791,10 @@ export default function AllRecords() {
                 value={metalFilter}
                 onChange={(e) => setMetalFilter(e.target.value)}
               >
-                <option value="all">All Loans (Gold, Silver, Unsecured)</option>
+                <option value="all">All Loans (Gold, Silver, Combined, Unsecured)</option>
                 <option value="gold">Gold Loan</option>
                 <option value="silver">Silver Loan</option>
+                <option value="gold_silver">Gold &amp; Silver Loan</option>
                 <option value="unsecured">Unsecured Loan</option>
               </select>
             </div>
@@ -952,6 +966,7 @@ export default function AllRecords() {
                       <th>Mobile</th>
                       <th className="text-center">Gold Records</th>
                       <th className="text-center">Silver Records</th>
+                      <th className="text-center">Gold &amp; Silver</th>
                       <th className="text-center">Unsecured Loans</th>
                       <th className="text-right">Total Loan Amount</th>
                       <th className="text-right">Recoverable Amount</th>
@@ -989,6 +1004,10 @@ export default function AllRecords() {
 
                           <td className="text-center font-mono">
                             {cust.displaySilverCount}
+                          </td>
+
+                          <td className="text-center font-mono">
+                            {cust.displayGoldSilverCount ?? 0}
                           </td>
 
                           <td className="text-center font-mono">
@@ -1265,7 +1284,7 @@ export default function AllRecords() {
                       <div className="recover-modal-row-info">
                         <div className="recover-modal-row-top">
                           <span className={`exact-category-badge ${isChild ? "badge-deleted" : rec.item_type === "silver" ? "badge-settled" : "badge-private"}`}>
-                            {isChild ? "Child Loan" : rec.item_type === "silver" ? "Silver" : "Gold"}
+                            {isChild ? "Child Loan" : rec.item_type === "gold_silver" ? "Gold & Silver" : rec.item_type === "silver" ? "Silver" : "Gold"}
                           </span>
                           <strong className="recover-modal-row-name">{rec.item_name}</strong>
                           {rec.is_privet && (

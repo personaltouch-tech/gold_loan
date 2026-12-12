@@ -15,6 +15,7 @@ class Customer(Base):
 
     gold_items = relationship("GoldItem", back_populates="customer")
     silver_items = relationship("SilverItem", back_populates="customer")
+    gold_silver_items = relationship("GoldSilverItem", back_populates="customer")
 
 
 class GoldItem(Base):
@@ -73,6 +74,48 @@ class SilverItem(Base):
     locker = relationship("locker", back_populates="silver_items")
 
 
+class GoldSilverItem(Base):
+    __tablename__ = "gold_silver_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False, index=True)
+    item_name = Column(String, nullable=False)
+
+    # Gold Collateral Details
+    gold_item_name = Column(String, nullable=False)
+    gold_gross_weight = Column(Float, nullable=False)
+    gold_stone_weight = Column(Float, default=0.0)
+    gold_purity_percentage = Column(Float, nullable=False)
+    buy_gold_rate = Column(Float, nullable=False, default=145000.0)
+    gold_pledge_value = Column(Float, default=0.0, nullable=True)
+
+    # Silver Collateral Details
+    silver_item_name = Column(String, nullable=False)
+    silver_gross_weight = Column(Float, nullable=False)
+    silver_stone_weight = Column(Float, default=0.0)
+    silver_purity_percentage = Column(Float, nullable=False)
+    buy_silver_rate = Column(Float, nullable=False, default=233000.0)
+    silver_pledge_value = Column(Float, default=0.0, nullable=True)
+
+    # Shared Loan Terms
+    security_percentage = Column(Float, default=20.0)
+    monthly_interest_rate = Column(Float, default=2.0)
+    pledge_date = Column(Date, default=date.today)
+    months = Column(Integer, nullable=False)
+    actual_loan_amount = Column(Float, nullable=False)
+    locker_id = Column(Integer, ForeignKey("locker.id"), nullable=True, index=True)
+    pledge_value = Column(Float, default=0.0, nullable=True)
+    is_privet = Column(Boolean, default=False, index=True)
+    is_active = Column(Boolean, default=True, index=True)
+
+    __table_args__ = (
+        Index("ix_gold_silver_items_privet_active", "is_privet", "is_active"),
+    )
+
+    customer = relationship("Customer", back_populates="gold_silver_items")
+    locker = relationship("locker", back_populates="gold_silver_items")
+
+
 class locker(Base):
     __tablename__ = "locker"
 
@@ -82,6 +125,7 @@ class locker(Base):
     is_activate = Column(Boolean, nullable=False, default=True)
     gold_items = relationship("GoldItem", back_populates="locker")
     silver_items = relationship("SilverItem", back_populates="locker")
+    gold_silver_items = relationship("GoldSilverItem", back_populates="locker")
 
     is_privet = Column(Boolean, default=False, index=True)    
 

@@ -80,11 +80,12 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
 
   const goldItems = useMemo(() => customer?.items || [], [customer?.items]);
   const silverItems = useMemo(() => customer?.silver_items || [], [customer?.silver_items]);
+  const goldSilverItems = useMemo(() => customer?.gold_silver_items || [], [customer?.gold_silver_items]);
   const unsecuredItems = useMemo(() => customer?.unsecured_items || [], [customer?.unsecured_items]);
   const deletedChildLoans = useMemo(() => customer?.deleted_child_loans || [], [customer?.deleted_child_loans]);
   const allItems = useMemo(
-    () => [...goldItems, ...silverItems, ...unsecuredItems, ...deletedChildLoans],
-    [goldItems, silverItems, unsecuredItems, deletedChildLoans]
+    () => [...goldItems, ...silverItems, ...goldSilverItems, ...unsecuredItems, ...deletedChildLoans],
+    [goldItems, silverItems, goldSilverItems, unsecuredItems, deletedChildLoans]
   );
 
   const isDeletedRecord = (item) => item?.label === "deleted" || item?.is_active === false;
@@ -169,6 +170,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
   const metrics = useMemo(() => {
     const totalGold = goldItems.length;
     const totalSilver = silverItems.length;
+    const totalGoldSilver = goldSilverItems.length;
     const totalLoan = customer?.totals?.total_loan || 0;
     const totalRecoverable = customer?.totals?.total_recoverable || 0;
 
@@ -203,13 +205,14 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
     return {
       totalGold,
       totalSilver,
+      totalGoldSilver,
       totalLoan,
       totalRecoverable,
       paymentsSum,
       principalPaidSum,
       interestPaidSum
     };
-  }, [goldItems, silverItems, unsecuredItems, customer, historyData]);
+  }, [goldItems, silverItems, goldSilverItems, unsecuredItems, customer, historyData]);
 
   const handlePrint = () => {
     window.print();
@@ -235,12 +238,22 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
     ];
 
     const rows = allItems.map((item) => {
+      const isGoldSilver = item.item_type === "gold_silver";
       const isGold = (item.item_type || "gold") === "gold";
       const isUnsec = item.item_type === "unsecured";
-      const typeLabel = isUnsec ? "Unsecured" : isGold ? "Gold" : "Silver";
+      const typeLabel = isUnsec
+        ? "Unsecured"
+        : isGoldSilver
+          ? "Gold & Silver"
+          : isGold
+            ? "Gold"
+            : "Silver";
       const calc = item.calculations || {};
       const netW = (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
       const isClosed = calc.status === "CLOSED" || calc.loan_amount === 0;
+      const purityStr = isGoldSilver
+        ? `Au ${item.gold_purity_percentage || 0}% / Ag ${item.silver_purity_percentage || 0}%`
+        : `${item.purity_percentage || 0}%`;
 
       return [
         customer.id,
@@ -251,7 +264,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
         Number(item.gross_weight || 0).toFixed(3),
         Number(item.stone_weight || 0).toFixed(3),
         netW.toFixed(3),
-        `${item.purity_percentage || 0}%`,
+        purityStr,
         calc.loan_amount ?? item.actual_loan_amount ?? 0,
         item.pledge_date || "",
         calc.recoverable_amount ?? 0,
@@ -350,8 +363,8 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
         </div>
       </header>
 
-      {/* 5-Metric Financial Ribbon */}
-      <section className="summary-cards-container" style={{ gridTemplateColumns: "repeat(5, 1fr)" }}>
+      {/* Metric Financial Ribbon */}
+      <section className="summary-cards-container" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
         <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
           <div className="stat-content-wrapper">
             <span className="stat-card-label">Gold Records</span>
@@ -364,6 +377,14 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
             <span className="stat-card-number">{metrics.totalSilver}</span>
           </div>
         </div>
+        {metrics.totalGoldSilver > 0 && (
+          <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
+            <div className="stat-content-wrapper">
+              <span className="stat-card-label">Gold &amp; Silver</span>
+              <span className="stat-card-number">{metrics.totalGoldSilver}</span>
+            </div>
+          </div>
+        )}
         <div className="stat-summary-card" style={{ padding: "14px 16px" }}>
           <div className="stat-content-wrapper">
             <span className="stat-card-label">Historical Loan</span>
@@ -411,6 +432,16 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
           >
             Silver History ({silverItems.length})
           </button>
+          {goldSilverItems.length > 0 && (
+            <button
+              type="button"
+              className={`page-pill-number ${activeTab === "gold_silver" ? "active" : ""}`}
+              style={{ width: "auto", padding: "6px 14px", height: "36px", fontSize: "13px" }}
+              onClick={() => setActiveTab("gold_silver")}
+            >
+              Gold &amp; Silver ({goldSilverItems.length})
+            </button>
+          )}
           {unsecuredItems.length > 0 && (
             <button
               type="button"
@@ -487,6 +518,7 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
                 <tbody>
                   {allItems.map((item, idx) => {
                     const isChild = item.item_type === "child_loan";
+                    const isGoldSilver = item.item_type === "gold_silver";
                     const isGold = (item.item_type || "gold") === "gold";
                     const calc = item.calculations || {};
                     const netW = isChild ? 0 : (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0);
@@ -494,8 +526,8 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
                     return (
                       <tr key={`ov-${idx}`}>
                         <td>
-                          <span className={`exact-category-badge ${isChild ? "badge-deleted" : isGold ? "badge-private" : "badge-settled"}`}>
-                            {isChild ? "Child Loan" : item.item_type === "unsecured" ? "Unsecured" : isGold ? "Gold" : "Silver"}
+                          <span className={`exact-category-badge ${isChild ? "badge-deleted" : (isGold || isGoldSilver) ? "badge-private" : "badge-settled"}`}>
+                            {isChild ? "Child Loan" : item.item_type === "unsecured" ? "Unsecured" : isGoldSilver ? "Gold & Silver" : isGold ? "Gold" : "Silver"}
                           </span>
                         </td>
                         <td className="font-medium">{item.item_name}</td>
@@ -596,6 +628,60 @@ export default function CustomerLedgerDetail({ customer, onBack, onRecoverSucces
                         <td className="font-medium">{item.item_name}</td>
                         <td className="text-right font-mono">{Number(item.gross_weight || 0).toFixed(3)}g</td>
                         <td className="text-right font-mono font-semibold">{netW.toFixed(3)}g</td>
+                        <td className="text-right font-mono font-medium">{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}</td>
+                        <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
+                        <td className="text-right font-mono font-bold">{formatINR(calc.recoverable_amount ?? 0)}</td>
+                        <td>{item.locker || "Locker A"}</td>
+                        <td>{renderStatusBadge(item)}</td>
+                        <td className="text-right no-print">{renderRecoverCell(item)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* TAB: GOLD & SILVER HISTORY */}
+        {!loading && activeTab === "gold_silver" && (
+          <div>
+            {goldSilverItems.length === 0 ? (
+              <p style={{ color: "#64748b", fontSize: "13px" }}>No historical gold &amp; silver items found.</p>
+            ) : (
+              <table className="exact-data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Combined Item Name</th>
+                    <th className="text-right">Gold Net Wt (Purity)</th>
+                    <th className="text-right">Silver Net Wt (Purity)</th>
+                    <th className="text-right">Disbursed Loan</th>
+                    <th>Pledge Date</th>
+                    <th className="text-right">Recoverable</th>
+                    <th>Locker</th>
+                    <th>Status</th>
+                    <th className="text-right no-print">Recover</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {goldSilverItems.map((item, idx) => {
+                    const calc = item.calculations || {};
+                    const goldNetW = (Number(item.gold_gross_weight) || 0) - (Number(item.gold_stone_weight) || 0);
+                    const silverNetW = (Number(item.silver_gross_weight) || 0) - (Number(item.silver_stone_weight) || 0);
+
+                    return (
+                      <tr key={`gs-${idx}`}>
+                        <td className="text-muted font-mono">{idx + 1}</td>
+                        <td className="font-medium">
+                          {item.gold_item_name || "Gold"} + {item.silver_item_name || "Silver"}
+                        </td>
+                        <td className="text-right font-mono">
+                          {goldNetW.toFixed(3)}g ({item.gold_purity_percentage || 0}%)
+                        </td>
+                        <td className="text-right font-mono">
+                          {silverNetW.toFixed(3)}g ({item.silver_purity_percentage || 0}%)
+                        </td>
                         <td className="text-right font-mono font-medium">{formatINR(calc.loan_amount ?? item.actual_loan_amount ?? 0)}</td>
                         <td className="font-mono text-slate-500">{formatDate(item.pledge_date)}</td>
                         <td className="text-right font-mono font-bold">{formatINR(calc.recoverable_amount ?? 0)}</td>

@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { updateGoldItemApi, getLockersApi } from "../../service/customerService";
 import SplitNumber from "../../components/Common/SplitNumber";
+import GoldSilverLoanFields, {
+    computeGoldSilverCalculations,
+    validateGoldSilverFields
+} from "../../components/Customer/GoldSilverLoanFields";
 import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 import {
     sanitizeItemName,
@@ -34,8 +38,11 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
     const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
     const [lockers, setLockers] = useState([]);
 
-    const assetType = item.item_type === "silver" ? "silver" : "gold";
+    const assetType = item.item_type === "gold_silver"
+        ? "gold_silver"
+        : (item.item_type === "silver" ? "silver" : "gold");
     const isSilver = assetType === "silver";
+    const isGoldSilver = assetType === "gold_silver";
 
     // Read-only customer identity fields (visible, never modifiable in Edit Loan)
     const resolvedCustomer = customer || item.customer || {};
@@ -78,6 +85,14 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
         gross_weight: item.gross_weight !== undefined ? item.gross_weight.toString() : "0.000",
         stone_weight: item.stone_weight !== undefined ? item.stone_weight.toString() : "0.000",
         purity_percentage: item.purity_percentage !== undefined ? item.purity_percentage.toString() : "75.0",
+        gold_item_name: item.gold_item_name || "",
+        gold_gross_weight: item.gold_gross_weight !== undefined ? item.gold_gross_weight.toString() : "0.000",
+        gold_stone_weight: item.gold_stone_weight !== undefined ? item.gold_stone_weight.toString() : "0.000",
+        gold_purity_percentage: item.gold_purity_percentage !== undefined ? item.gold_purity_percentage.toString() : "75.0",
+        silver_item_name: item.silver_item_name || "",
+        silver_gross_weight: item.silver_gross_weight !== undefined ? item.silver_gross_weight.toString() : "0.000",
+        silver_stone_weight: item.silver_stone_weight !== undefined ? item.silver_stone_weight.toString() : "0.000",
+        silver_purity_percentage: item.silver_purity_percentage !== undefined ? item.silver_purity_percentage.toString() : "75.0",
         security_percentage: item.security_percentage !== undefined ? item.security_percentage.toString() : "20.0",
         monthly_interest_rate: item.monthly_interest_rate !== undefined ? item.monthly_interest_rate.toString() : "2.0",
         pledge_date: item.pledge_date ? String(item.pledge_date).split("T")[0] : (simulationDate || getLocalTodayStr()),
@@ -106,17 +121,18 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
 
     useEffect(() => {
         setForm(prev => {
-            if (todayGoldRate && !prev.buy_gold_rate && !isSilver) {
-                return { ...prev, buy_gold_rate: todayGoldRate.toString() };
+            const next = { ...prev };
+            if (todayGoldRate && !prev.buy_gold_rate && (!isSilver || isGoldSilver)) {
+                next.buy_gold_rate = todayGoldRate.toString();
             }
-            if (todaySilverRate && isSilver) {
+            if (todaySilverRate && (isSilver || isGoldSilver)) {
                 if (!prev.buy_silver_rate || prev.buy_silver_rate === "233000" || prev.buy_silver_rate === "240000") {
-                    return { ...prev, buy_silver_rate: todaySilverRate.toString() };
+                    next.buy_silver_rate = todaySilverRate.toString();
                 }
             }
-            return prev;
+            return next;
         });
-    }, [todayGoldRate, todaySilverRate, isSilver]);
+    }, [todayGoldRate, todaySilverRate, isSilver, isGoldSilver]);
 
     const [calc, setCalc] = useState({
         assetValue: 0,
@@ -126,6 +142,10 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
     });
 
     useEffect(() => {
+        if (isGoldSilver) {
+            setCalc(computeGoldSilverCalculations(form, todayGoldRate, todaySilverRate));
+            return;
+        }
         const pricePerGram = isSilver
             ? ((parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000) / 1000.0)
             : ((parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000) / 10.0);
@@ -146,21 +166,25 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
             maxLoanTime: Number.isFinite(maxmonth) ? maxmonth.toFixed(0) : "0"
         });
         // NOTE: actual_loan_amount keeps its saved DB value on open until edited or "Apply Suggested" is clicked.
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.monthly_interest_rate, form.buy_gold_rate, form.buy_silver_rate, isSilver, todayGoldRate, todaySilverRate]);
+    }, [form, isSilver, isGoldSilver, todayGoldRate, todaySilverRate]);
 
     const runValidation = (currentForm = form) => {
         const errs = {};
-        const itemErr = validateItemName(currentForm.item_name);
-        if (itemErr) errs.item_name = itemErr;
+        if (isGoldSilver) {
+            Object.assign(errs, validateGoldSilverFields(currentForm));
+        } else {
+            const itemErr = validateItemName(currentForm.item_name);
+            if (itemErr) errs.item_name = itemErr;
 
-        const grossErr = validateGrossWeight(currentForm.gross_weight, currentForm.stone_weight);
-        if (grossErr) errs.gross_weight = grossErr;
+            const grossErr = validateGrossWeight(currentForm.gross_weight, currentForm.stone_weight);
+            if (grossErr) errs.gross_weight = grossErr;
 
-        const stoneErr = validateStoneWeight(currentForm.stone_weight, currentForm.gross_weight);
-        if (stoneErr) errs.stone_weight = stoneErr;
+            const stoneErr = validateStoneWeight(currentForm.stone_weight, currentForm.gross_weight);
+            if (stoneErr) errs.stone_weight = stoneErr;
 
-        const purityErr = validatePurity(currentForm.purity_percentage);
-        if (purityErr) errs.purity_percentage = purityErr;
+            const purityErr = validatePurity(currentForm.purity_percentage);
+            if (purityErr) errs.purity_percentage = purityErr;
+        }
 
         const secErr = validateSecurityMargin(currentForm.security_percentage);
         if (secErr) errs.security_percentage = secErr;
@@ -206,22 +230,45 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
                 ? parseFloat(form.actual_loan_amount)
                 : suggestedLoan;
 
-            await updateGoldItemApi(item.id, {
-                asset_type: assetType,
-                item_name: form.item_name.trim() || (isSilver ? "Silver Item" : "Gold Item"),
-                gross_weight: grossWeight,
-                stone_weight: stoneWeight,
-                purity_percentage: purityPct,
-                security_percentage: securityPct,
-                monthly_interest_rate: interestRate,
-                pledge_date: form.pledge_date || undefined,
-                months: monthsTenure,
-                actual_loan_amount: finalLoan,
-                locker: form.locker ? form.locker.trim() : "Locker A",
-                buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
-                buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
-                is_privet: isSecureFolder ? true : Boolean(form.is_privet)
-            });
+            const payload = isGoldSilver
+                ? {
+                    asset_type: "gold_silver",
+                    gold_item_name: form.gold_item_name.trim() || "Gold Item",
+                    gold_gross_weight: parseFloat(form.gold_gross_weight) || 0.0,
+                    gold_stone_weight: parseFloat(form.gold_stone_weight) || 0.0,
+                    gold_purity_percentage: parseFloat(form.gold_purity_percentage) || 0.0,
+                    silver_item_name: form.silver_item_name.trim() || "Silver Item",
+                    silver_gross_weight: parseFloat(form.silver_gross_weight) || 0.0,
+                    silver_stone_weight: parseFloat(form.silver_stone_weight) || 0.0,
+                    silver_purity_percentage: parseFloat(form.silver_purity_percentage) || 0.0,
+                    security_percentage: securityPct,
+                    monthly_interest_rate: interestRate,
+                    pledge_date: form.pledge_date || undefined,
+                    months: monthsTenure,
+                    actual_loan_amount: finalLoan,
+                    locker: form.locker ? form.locker.trim() : "Locker A",
+                    buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
+                    buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
+                    is_privet: isSecureFolder ? true : Boolean(form.is_privet)
+                }
+                : {
+                    asset_type: assetType,
+                    item_name: form.item_name.trim() || (isSilver ? "Silver Item" : "Gold Item"),
+                    gross_weight: grossWeight,
+                    stone_weight: stoneWeight,
+                    purity_percentage: purityPct,
+                    security_percentage: securityPct,
+                    monthly_interest_rate: interestRate,
+                    pledge_date: form.pledge_date || undefined,
+                    months: monthsTenure,
+                    actual_loan_amount: finalLoan,
+                    locker: form.locker ? form.locker.trim() : "Locker A",
+                    buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
+                    buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
+                    is_privet: isSecureFolder ? true : Boolean(form.is_privet)
+                };
+
+            await updateGoldItemApi(item.id, payload);
 
             onSuccess();
         } catch (err) {
@@ -242,7 +289,7 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
                 <div className="edit-loan-title-row">
                     <h2 className="form-title">Edit Loan Details</h2>
                     <span className="edit-mode-badge">
-                        EDIT MODE &bull; {isSilver ? "SILVER" : "GOLD"} #{item.id}
+                        EDIT MODE &bull; {isGoldSilver ? "GOLD & SILVER" : isSilver ? "SILVER" : "GOLD"} #{item.id}
                     </span>
                 </div>
                 <p className="edit-loan-subtitle">
@@ -329,12 +376,39 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
                             />
                             Silver Loan
                         </label>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "not-allowed", color: assetType === "gold_silver" ? "#38bdf8" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="editAssetType"
+                                value="gold_silver"
+                                checked={assetType === "gold_silver"}
+                                disabled
+                                readOnly
+                            />
+                            Gold &amp; Silver
+                        </label>
                     </div>
                 </div>
 
                 <h3 className="form-section-title">
-                    {isSilver ? "Silver" : "Gold"} Details & Live Calculations
+                    {isGoldSilver ? "Gold & Silver" : isSilver ? "Silver" : "Gold"} Details &amp; Live Calculations
                 </h3>
+
+                {isGoldSilver ? (
+                    <GoldSilverLoanFields
+                        form={form}
+                        setForm={setForm}
+                        errors={errors}
+                        setErrors={setErrors}
+                        submitted={submitted}
+                        goldPresets={goldPresets}
+                        silverPresets={silverPresets}
+                        purityPresets={purityPresets}
+                        calc={calc}
+                        rateEditable={true}
+                    />
+                ) : (
+                <>
 
                 {/* Weights, Item Name & Customer Buy Price */}
                 <div className="form-grid-4">
@@ -667,6 +741,8 @@ export default function EditItemModal({ item, customer, onClose, onSuccess, isSe
                         </span>
                     </div>
                 </div>
+                </>
+                )}
 
                 {/* Actual Loan Given, Locker Location & Pledge Date */}
                 <div className="form-grid-3">

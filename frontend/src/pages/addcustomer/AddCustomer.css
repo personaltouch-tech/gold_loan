@@ -603,3 +603,25 @@
 [data-theme="light"] .btn-cancel-edit:hover {
   background: #e2e8f0;
 }
+
+/* Combined Gold & Silver Sub-Cards inside Create / Edit / Add Item */
+.gs-metal-subcard {
+  background: rgba(148, 163, 184, 0.04);
+  border: 1px solid var(--cust-border-subtle);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+[data-theme="light"] .gs-metal-subcard {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.gs-metal-subcard-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 0.75rem;
+}

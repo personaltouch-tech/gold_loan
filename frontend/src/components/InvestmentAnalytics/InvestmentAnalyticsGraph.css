@@ -149,13 +149,19 @@
   color: #080f0d;
 }
 
+.metal-toggle-btn.active-gold-silver {
+  background: linear-gradient(135deg, rgba(197, 160, 40, 0.28), rgba(156, 163, 175, 0.24));
+  color: var(--risk-gold-light, #e6c666);
+  border: 1px solid var(--risk-gold-primary, #c5a028);
+}
+
 .metal-toggle-btn.active-combined {
   background: var(--risk-bg-card, #12211e);
   color: var(--risk-gold-light, #e6c666);
   border: 1px solid var(--risk-gold-primary, #c5a028);
 }
 
-.metal-toggle-btn:hover:not(.active-gold):not(.active-silver):not(.active-combined) {
+.metal-toggle-btn:hover:not(.active-gold):not(.active-silver):not(.active-gold-silver):not(.active-combined) {
   color: var(--risk-text-white, #f3f6f5);
   background: rgba(255, 255, 255, 0.04);
 }

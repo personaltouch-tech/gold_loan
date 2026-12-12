@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { createCustomerApi, getLockersApi } from "../../service/customerService";
 import SplitNumber from "../../components/Common/SplitNumber";
+import GoldSilverLoanFields, {
+    computeGoldSilverCalculations,
+    validateGoldSilverFields
+} from "../../components/Customer/GoldSilverLoanFields";
 import { handleFormEnterNavigation } from "../../utils/formKeyboardNav";
 import {
     sanitizeCustomerName,
@@ -40,7 +44,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     const [lockers, setLockers] = useState([]);
     const { todayGoldRate, todaySilverRate, simulationDate } = useAuth();
 
-    const [assetType, setAssetType] = useState("gold"); // "gold" | "silver"
+    const [assetType, setAssetType] = useState("gold"); // "gold" | "silver" | "gold_silver"
     const [goldPresets, setGoldPresets] = useState([]);
     const [silverPresets, setSilverPresets] = useState([]);
     const [purityPresets, setPurityPresets] = useState([]);
@@ -67,6 +71,14 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         gross_weight: "5.000",
         stone_weight: "0.000",
         purity_percentage: "84.0",
+        gold_item_name: "",
+        gold_gross_weight: "5.000",
+        gold_stone_weight: "0.000",
+        gold_purity_percentage: "84.0",
+        silver_item_name: "",
+        silver_gross_weight: "50.000",
+        silver_stone_weight: "0.000",
+        silver_purity_percentage: "84.0",
         security_percentage: "20.0",
         monthly_interest_rate: "3.0",
         pledge_date: simulationDate || getLocalTodayStr(),
@@ -116,6 +128,10 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
     });
 
     useEffect(() => {
+        if (assetType === "gold_silver") {
+            setCalc(computeGoldSilverCalculations(form, todayGoldRate, todaySilverRate));
+            return;
+        }
         const isSilver = assetType === "silver";
         const pricePerGram = isSilver
             ? ((parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000) / 1000.0)
@@ -133,7 +149,7 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
             suggestedMaxLoan: maxLoan.toFixed(3),
             maxLoanTime: maxmonth.toFixed(0)
         });
-    }, [form.gross_weight, form.stone_weight, form.purity_percentage, form.security_percentage, form.monthly_interest_rate, form.months, form.buy_gold_rate, form.buy_silver_rate, assetType, todayGoldRate, todaySilverRate]);
+    }, [form, assetType, todayGoldRate, todaySilverRate]);
 
     // Validation check function
     const runValidation = (currentForm = form) => {
@@ -147,17 +163,21 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
         const addrErr = validateAddress(currentForm.address);
         if (addrErr) errs.address = addrErr;
 
-        const itemErr = validateItemName(currentForm.item_name);
-        if (itemErr) errs.item_name = itemErr;
+        if (assetType === "gold_silver") {
+            Object.assign(errs, validateGoldSilverFields(currentForm));
+        } else {
+            const itemErr = validateItemName(currentForm.item_name);
+            if (itemErr) errs.item_name = itemErr;
 
-        const grossErr = validateGrossWeight(currentForm.gross_weight, currentForm.stone_weight);
-        if (grossErr) errs.gross_weight = grossErr;
+            const grossErr = validateGrossWeight(currentForm.gross_weight, currentForm.stone_weight);
+            if (grossErr) errs.gross_weight = grossErr;
 
-        const stoneErr = validateStoneWeight(currentForm.stone_weight, currentForm.gross_weight);
-        if (stoneErr) errs.stone_weight = stoneErr;
+            const stoneErr = validateStoneWeight(currentForm.stone_weight, currentForm.gross_weight);
+            if (stoneErr) errs.stone_weight = stoneErr;
 
-        const purityErr = validatePurity(currentForm.purity_percentage);
-        if (purityErr) errs.purity_percentage = purityErr;
+            const purityErr = validatePurity(currentForm.purity_percentage);
+            if (purityErr) errs.purity_percentage = purityErr;
+        }
 
         const secErr = validateSecurityMargin(currentForm.security_percentage);
         if (secErr) errs.security_percentage = secErr;
@@ -201,11 +221,28 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
             const suggestedLoan = parseFloat(calc.suggestedMaxLoan) || 0.0;
             const finalLoan = form.actual_loan_amount !== "" ? (parseFloat(form.actual_loan_amount) || suggestedLoan) : suggestedLoan;
 
-            await createCustomerApi({
-                name: form.name.trim(),
-                mobile: form.mobile.trim(),
-                address: form.address.trim(),
-                gold_item: {
+            const itemPayload = assetType === "gold_silver"
+                ? {
+                    asset_type: "gold_silver",
+                    gold_item_name: form.gold_item_name.trim() || "Gold Item",
+                    gold_gross_weight: parseFloat(form.gold_gross_weight) || 0.0,
+                    gold_stone_weight: parseFloat(form.gold_stone_weight) || 0.0,
+                    gold_purity_percentage: parseFloat(form.gold_purity_percentage) || 0.0,
+                    silver_item_name: form.silver_item_name.trim() || "Silver Item",
+                    silver_gross_weight: parseFloat(form.silver_gross_weight) || 0.0,
+                    silver_stone_weight: parseFloat(form.silver_stone_weight) || 0.0,
+                    silver_purity_percentage: parseFloat(form.silver_purity_percentage) || 0.0,
+                    security_percentage: securityPct,
+                    monthly_interest_rate: interestRate,
+                    pledge_date: form.pledge_date || undefined,
+                    months: monthsTenure,
+                    actual_loan_amount: finalLoan,
+                    locker: form.locker ? form.locker.trim() : "Locker A",
+                    buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
+                    buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
+                    is_privet: isSecureFolder ? true : Boolean(form.is_privet)
+                }
+                : {
                     asset_type: assetType,
                     item_name: form.item_name.trim() || (assetType === "silver" ? "Silver Item" : "Gold Item"),
                     gross_weight: grossWeight,
@@ -220,7 +257,13 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                     buy_gold_rate: parseFloat(form.buy_gold_rate) || parseFloat(todayGoldRate) || 145000,
                     buy_silver_rate: parseFloat(form.buy_silver_rate) || parseFloat(todaySilverRate) || 233000,
                     is_privet: isSecureFolder ? true : Boolean(form.is_privet)
-                }
+                };
+
+            await createCustomerApi({
+                name: form.name.trim(),
+                mobile: form.mobile.trim(),
+                address: form.address.trim(),
+                gold_item: itemPayload
             });
 
             if (onComplete) onComplete();
@@ -348,12 +391,38 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                             />
                             Silver Loan
                         </label>
+                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", color: assetType === "gold_silver" ? "#38bdf8" : "#9ca3af", fontWeight: "600" }}>
+                            <input
+                                type="radio"
+                                name="assetType"
+                                value="gold_silver"
+                                checked={assetType === "gold_silver"}
+                                onChange={() => setAssetType("gold_silver")}
+                            />
+                            Gold &amp; Silver
+                        </label>
                     </div>
                 </div>
 
                 <h3 className="form-section-title">
-                    {assetType === "silver" ? "Silver" : "Gold"} Details & Live Calculations
+                    {assetType === "gold_silver" ? "Gold & Silver" : assetType === "silver" ? "Silver" : "Gold"} Details &amp; Live Calculations
                 </h3>
+
+                {assetType === "gold_silver" ? (
+                    <GoldSilverLoanFields
+                        form={form}
+                        setForm={setForm}
+                        errors={errors}
+                        setErrors={setErrors}
+                        submitted={submitted}
+                        goldPresets={goldPresets}
+                        silverPresets={silverPresets}
+                        purityPresets={purityPresets}
+                        calc={calc}
+                        rateEditable={false}
+                    />
+                ) : (
+                <>
 
                 {/* Weights, Purity & Customer Buy Price */}
                 <div className="form-grid-4">
@@ -688,6 +757,8 @@ export default function AddCustomer({ onComplete, isSecureFolder = false }) {
                         </span>
                     </div>
                 </div>
+                </>
+                )}
 
                 {/* Locker, Pledge Date & Actual Loan Given */}
                 <div className="form-grid-3">

@@ -173,7 +173,11 @@ export default function SecureFolder() {
   const filteredCustomers = useMemo(() => {
     return customers
       .map(c => {
-        let allCustomerItems = [...(c.items || []), ...(c.silver_items || [])];
+        let allCustomerItems = [
+          ...(c.items || []),
+          ...(c.silver_items || []),
+          ...(c.gold_silver_items || [])
+        ];
 
         if (selectedLockerFilter !== "all") {
           allCustomerItems = allCustomerItems.filter(item => item.locker === selectedLockerFilter);
@@ -182,14 +186,17 @@ export default function SecureFolder() {
 
         const hasGold = allCustomerItems.some(i => i.item_type === "gold" || !i.item_type);
         const hasSilver = allCustomerItems.some(i => i.item_type === "silver");
+        const hasGoldSilver = allCustomerItems.some(i => i.item_type === "gold_silver");
 
         let matchesAssetFilter = true;
         if (selectedAssetFilter === "gold") {
           matchesAssetFilter = hasGold;
         } else if (selectedAssetFilter === "silver") {
           matchesAssetFilter = hasSilver;
+        } else if (selectedAssetFilter === "gold_silver") {
+          matchesAssetFilter = hasGoldSilver;
         } else if (selectedAssetFilter === "both") {
-          matchesAssetFilter = hasGold && hasSilver;
+          matchesAssetFilter = (hasGold && hasSilver) || hasGoldSilver;
         }
 
         const matchesSearch =
@@ -391,6 +398,7 @@ export default function SecureFolder() {
           <option value="all">{t("dashboard.allAssets")}</option>
           <option value="gold">{t("dashboard.goldOnly")}</option>
           <option value="silver">{t("dashboard.silverOnly")}</option>
+          <option value="gold_silver">Gold &amp; Silver Only</option>
         </select>
         <select
           className="asset-filter-select"
@@ -415,9 +423,17 @@ export default function SecureFolder() {
         ) : (
           filteredCustomers.map((cust) => {
             const isRisk = cust.totals?.final_difference < 0;
-            const custFilter = customerItemFilters[cust.id] || (selectedAssetFilter === "gold" || selectedAssetFilter === "silver" ? selectedAssetFilter : "all");
+            const custFilter = customerItemFilters[cust.id] || (
+              selectedAssetFilter === "gold" || selectedAssetFilter === "silver" || selectedAssetFilter === "gold_silver"
+                ? selectedAssetFilter
+                : "all"
+            );
 
-            let allItems = [...(cust.items || []), ...(cust.silver_items || [])];
+            let allItems = [
+              ...(cust.items || []),
+              ...(cust.silver_items || []),
+              ...(cust.gold_silver_items || [])
+            ];
             if (selectedLockerFilter !== "all") {
               allItems = allItems.filter(item => item.locker === selectedLockerFilter);
             }
@@ -425,6 +441,8 @@ export default function SecureFolder() {
               allItems = allItems.filter(item => item.item_type === "gold" || !item.item_type);
             } else if (custFilter === "silver") {
               allItems = allItems.filter(item => item.item_type === "silver");
+            } else if (custFilter === "gold_silver") {
+              allItems = allItems.filter(item => item.item_type === "gold_silver");
             }
 
             // Sort so OPEN active loans appear on top, and CLOSED entries are placed UNDER them
@@ -507,6 +525,13 @@ export default function SecureFolder() {
                           >
                             {t("dashboard.silverBtn")}
                           </button>
+                          <button
+                            type="button"
+                            className={`filter-btn ${custFilter === "gold_silver" ? "active" : ""}`}
+                            onClick={() => setCustomerItemFilters(prev => ({ ...prev, [cust.id]: "gold_silver" }))}
+                          >
+                            Gold &amp; Silver
+                          </button>
                         </div>
                         <button
                           onClick={() =>
@@ -546,18 +571,24 @@ export default function SecureFolder() {
                         </thead>
                         <tbody>
                           {allItems.map((item) => {
+                            const isGoldSilver = item.item_type === "gold_silver";
                             const isSilver = item.item_type === "silver";
                             const isClosed = item.calculations?.status === "CLOSED" || item.calculations?.loan_amount === 0;
                             const buyRate = isSilver ? (item.buy_silver_rate || item.calculations?.buy_price_per_gram * 1000) : (item.buy_gold_rate || item.calculations?.buy_price_per_gram * 10);
                             const todayRate = isSilver ? (summary.today_silver_rate || 2330) : (todayGoldRate || summary.today_gold_rate);
                             const pledgeValue = (item.pledge_value !== undefined && item.pledge_value !== null)
                                 ? item.pledge_value
-                                : ((isSilver ? item.calculations?.pledge_silver_value : item.calculations?.pledge_gold_value) || 0);
-                            const currentValue = isSilver ? item.calculations?.current_silver_value : item.calculations?.current_gold_value;
+                                : (isGoldSilver
+                                    ? item.calculations?.pledge_combined_value
+                                    : (isSilver ? item.calculations?.pledge_silver_value : item.calculations?.pledge_gold_value) || 0);
+                            const currentValue = isGoldSilver
+                                ? (item.calculations?.current_combined_value || 0)
+                                : (isSilver ? item.calculations?.current_silver_value : item.calculations?.current_gold_value);
                             return (
                               <tr key={`${item.item_type || 'gold'}-${item.id}`} className={`table-row ${isClosed ? "item-closed-row" : ""}`}>
                                 <td className="item-name-cell">
                                   {item.item_name}
+                                  {isGoldSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#0284c7', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px', fontWeight: '600' }}>Gold &amp; Silver</span>}
                                   {isSilver && <span style={{ fontSize: '0.7rem', backgroundColor: '#4b5563', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Silver</span>}
                                   <span style={{ fontSize: '0.7rem', backgroundColor: 'var(--gold-dark)', color: '#fff', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Private</span>
                                   {isClosed ? (
@@ -567,15 +598,26 @@ export default function SecureFolder() {
                                   )}
                                 </td>
                                 <td className="weight-purity-cell">
-                                  {item.gross_weight}g
-                                  {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(3)}g)`}
-                                  {` (${item.purity_percentage}%)`}
+                                  {isGoldSilver ? (
+                                    <div style={{ fontSize: "0.78rem", lineHeight: 1.35 }}>
+                                      <div><strong style={{ color: "#eab308" }}>Au:</strong> {item.gold_gross_weight}g ({item.gold_purity_percentage}%)</div>
+                                      <div><strong style={{ color: "#94a3b8" }}>Ag:</strong> {item.silver_gross_weight}g ({item.silver_purity_percentage}%)</div>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      {item.gross_weight}g
+                                      {parseFloat(item.stone_weight) > 0 && ` (Net: ${(parseFloat(item.gross_weight) - parseFloat(item.stone_weight)).toFixed(3)}g)`}
+                                      {` (${item.purity_percentage}%)`}
+                                    </>
+                                  )}
                                 </td>
                                 <td className="gold-value-cell pledge-value-cell">
                                   <span className="pledge-amount-val">₹{pledgeValue.toLocaleString("en-IN")}</span>
                                   <br />
                                   <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-                                    (@ ₹{Number(buyRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                    {isGoldSilver
+                                      ? `(@ ₹${Number(item.buy_gold_rate || 0).toLocaleString("en-IN")}/10g • ₹${Number(item.buy_silver_rate || 0).toLocaleString("en-IN")}/1kg)`
+                                      : `(@ ₹${Number(buyRate).toLocaleString("en-IN")}/${isSilver ? "1kg" : "10g"})`}
                                   </span>
                                 </td>
                                 <td className="loan-cell">₹{item.calculations.loan_amount.toLocaleString("en-IN")}</td>
@@ -616,7 +658,9 @@ export default function SecureFolder() {
                                   <span className={`today-amount-val ${isSilver ? "silver" : "gold"}`}>₹{currentValue.toLocaleString("en-IN")}</span>
                                   <br />
                                   <span className="monthly-rate-tag" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-                                    (@ ₹{Number(todayRate).toLocaleString("en-IN")}/{isSilver ? "1kg" : "10g"})
+                                    {isGoldSilver
+                                      ? `(@ ₹${Number(todayGoldRate || summary.today_gold_rate || 0).toLocaleString("en-IN")}/10g • ₹${Number(summary.today_silver_rate || 2330).toLocaleString("en-IN")}/1kg)`
+                                      : `(@ ₹${Number(todayRate).toLocaleString("en-IN")}/${isSilver ? "1kg" : "10g"})`}
                                   </span>
                                 </td>
                                 <td className="locker-cell">{item.locker}</td>

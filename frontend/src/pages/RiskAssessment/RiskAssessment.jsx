@@ -47,13 +47,14 @@ export default function RiskAssessment() {
       const cached = dataCache.get(`daily_snapshot_${simulationDate || "default"}`);
       return {
         original_risky_gold_item: cached?.original_risky_gold_item || [],
-        original_risky_silver_item: cached?.original_risky_silver_item || []
+        original_risky_silver_item: cached?.original_risky_silver_item || [],
+        original_risky_gold_silver_item: cached?.original_risky_gold_silver_item || []
       };
     } catch {
-      return { original_risky_gold_item: [], original_risky_silver_item: [] };
+      return { original_risky_gold_item: [], original_risky_silver_item: [], original_risky_gold_silver_item: [] };
     }
   });
-  const [activeAssetFilter, setActiveAssetFilter] = useState("ALL"); // "ALL" | "GOLD" | "SILVER"
+  const [activeAssetFilter, setActiveAssetFilter] = useState("ALL"); // "ALL" | "GOLD" | "SILVER" | "GOLD_SILVER"
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("RISK_DESC"); // "RISK_DESC" | "LOAN_DESC" | "NAME_ASC" | "DATE_DESC"
   const [loading, setLoading] = useState(() => {
@@ -76,7 +77,8 @@ export default function RiskAssessment() {
       if (cached) {
         setSnapshotData({
           original_risky_gold_item: cached.original_risky_gold_item || [],
-          original_risky_silver_item: cached.original_risky_silver_item || []
+          original_risky_silver_item: cached.original_risky_silver_item || [],
+          original_risky_gold_silver_item: cached.original_risky_gold_silver_item || []
         });
         setLoading(false);
         return;
@@ -88,7 +90,8 @@ export default function RiskAssessment() {
       const data = await getDailySnapshotApi(simulationDate, isManualRefresh);
       setSnapshotData({
         original_risky_gold_item: data?.original_risky_gold_item || [],
-        original_risky_silver_item: data?.original_risky_silver_item || []
+        original_risky_silver_item: data?.original_risky_silver_item || [],
+        original_risky_gold_silver_item: data?.original_risky_gold_silver_item || []
       });
     } catch (err) {
       console.error("Failed to fetch daily snapshot data:", err);
@@ -170,10 +173,16 @@ export default function RiskAssessment() {
     [processItems, snapshotData.original_risky_silver_item]
   );
 
+  const riskyGoldSilverItems = useMemo(
+    () => processItems(snapshotData.original_risky_gold_silver_item),
+    [processItems, snapshotData.original_risky_gold_silver_item]
+  );
+
   // Summary statistics calculations
   const totalGoldRisky = snapshotData.original_risky_gold_item.length;
   const totalSilverRisky = snapshotData.original_risky_silver_item.length;
-  const totalRiskyCount = totalGoldRisky + totalSilverRisky;
+  const totalGoldSilverRisky = snapshotData.original_risky_gold_silver_item.length;
+  const totalRiskyCount = totalGoldRisky + totalSilverRisky + totalGoldSilverRisky;
 
   const totalGoldLoanAtRisk = snapshotData.original_risky_gold_item.reduce(
     (sum, item) => sum + (item.actual_loan_amount || 0),
@@ -183,7 +192,11 @@ export default function RiskAssessment() {
     (sum, item) => sum + (item.actual_loan_amount || 0),
     0
   );
-  const totalLoanAtRisk = totalGoldLoanAtRisk + totalSilverLoanAtRisk;
+  const totalGoldSilverLoanAtRisk = snapshotData.original_risky_gold_silver_item.reduce(
+    (sum, item) => sum + (item.actual_loan_amount || 0),
+    0
+  );
+  const totalLoanAtRisk = totalGoldLoanAtRisk + totalSilverLoanAtRisk + totalGoldSilverLoanAtRisk;
 
   const totalShortfallDeficit =
     snapshotData.original_risky_gold_item.reduce(
@@ -193,10 +206,15 @@ export default function RiskAssessment() {
     snapshotData.original_risky_silver_item.reduce(
       (sum, i) => sum + Math.max(0, i.risk_delta || 0),
       0
+    ) +
+    snapshotData.original_risky_gold_silver_item.reduce(
+      (sum, i) => sum + Math.max(0, i.risk_delta || 0),
+      0
     );
 
   const showGoldSection = activeAssetFilter === "ALL" || activeAssetFilter === "GOLD";
   const showSilverSection = activeAssetFilter === "ALL" || activeAssetFilter === "SILVER";
+  const showGoldSilverSection = activeAssetFilter === "ALL" || activeAssetFilter === "GOLD_SILVER";
 
   if (!isUnlocked) {
     return (
@@ -306,7 +324,21 @@ export default function RiskAssessment() {
             </div>
           </div>
 
-          {/* Box 4: Total Shortfall Amount */}
+          {/* Box 4: Risky Gold & Silver Loans */}
+          <div
+            className={`risk-stat-card ${activeAssetFilter === "GOLD_SILVER" ? "active" : ""}`}
+            onClick={() => setActiveAssetFilter("GOLD_SILVER")}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="risk-stat-label">Risky Gold &amp; Silver</div>
+            <div className="risk-stat-value text-gold">{totalGoldSilverRisky}</div>
+            <div className="risk-stat-subtext">
+              Total: ₹{Math.round(totalGoldSilverLoanAtRisk).toLocaleString("en-IN")}
+            </div>
+          </div>
+
+          {/* Box 5: Total Shortfall Amount */}
           <div className="risk-stat-card">
             <div className="risk-stat-label">
               {t("riskAssessment.netValuationDeficit", "Total Shortfall Amount")}
@@ -314,7 +346,7 @@ export default function RiskAssessment() {
             <div className="risk-stat-value text-gold">
               ₹{Math.round(totalShortfallDeficit).toLocaleString("en-IN")}
             </div>
-            <div className="risk-stat-subtext">Extra dues above gold value</div>
+            <div className="risk-stat-subtext">Extra dues above collateral value</div>
           </div>
         </section>
 
@@ -353,6 +385,17 @@ export default function RiskAssessment() {
               <CircleDot size={14} />
               <span>Silver</span>
               <span className="risk-tab-badge">{totalSilverRisky}</span>
+            </button>
+
+            <button
+              role="tab"
+              aria-selected={activeAssetFilter === "GOLD_SILVER"}
+              className={`risk-tab ${activeAssetFilter === "GOLD_SILVER" ? "active" : ""}`}
+              onClick={() => setActiveAssetFilter("GOLD_SILVER")}
+            >
+              <Layers size={14} />
+              <span>Gold &amp; Silver</span>
+              <span className="risk-tab-badge">{totalGoldSilverRisky}</span>
             </button>
           </div>
 
@@ -785,6 +828,181 @@ export default function RiskAssessment() {
                 </div>
               </section>
             )}
+
+            {/* SECTION 3: GOLD & SILVER COMBINED RISKY LOANS */}
+            {showGoldSilverSection && (
+              <section className="risk-table-card">
+                <div className="risk-card-header">
+                  <div className="risk-card-title-group">
+                    <Layers size={16} className="text-gold" />
+                    <h2 className="risk-card-title">Risky Gold &amp; Silver Loans</h2>
+                    <span className="risk-card-count-badge">
+                      {riskyGoldSilverItems.length} {t("riskAssessment.itemsAtRisk", "Risky Items")}
+                    </span>
+                  </div>
+
+                  <div className="risk-card-exposure">
+                    Total Loan:{" "}
+                    <strong>
+                      ₹
+                      {Math.round(
+                        riskyGoldSilverItems.reduce(
+                          (s, i) => s + (i.actual_loan_amount || 0),
+                          0
+                        )
+                      ).toLocaleString("en-IN")}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="risk-scroll-container">
+                  {riskyGoldSilverItems.length === 0 ? (
+                    <div className="risk-empty-state">
+                      {searchQuery ? (
+                        <>
+                          <Search size={28} className="text-muted" />
+                          <p className="empty-title">
+                            {t("riskAssessment.noSearchResults", "No matching items found.")}
+                          </p>
+                          <p className="empty-subtitle">
+                            Try searching with a different name or mobile number.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck size={28} className="text-gold" />
+                          <p className="empty-title">All Gold &amp; Silver Loans are Safe</p>
+                          <p className="empty-subtitle">
+                            No combined gold &amp; silver items are at risk today. Combined market value covers total dues.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <table className="risk-data-table">
+                      <thead>
+                        <tr>
+                          <th>Item ID</th>
+                          <th>Loan Date</th>
+                          <th>Customer Name</th>
+                          <th>Items (Gold + Silver)</th>
+                          <th>Weights &amp; Purity</th>
+                          <th>Rates (Today / Buy)</th>
+                          <th className="text-right">Given Loan</th>
+                          <th className="text-center">Difference</th>
+                          <th className="text-right">Total Dues</th>
+                          <th className="text-right">Today Value</th>
+                          <th className="risk-sticky-action-col text-center">View</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {riskyGoldSilverItems.map((item) => {
+                          const isCopied = copiedMobileId === `gold_silver-${item.id}`;
+                          const isDeficit = (item.risk_delta || 0) > 0;
+                          const isExceedingCombined = (item.recoverable_amount || 0) > (item.current_value || 0);
+                          const isExceedingActual = (item.recoverable_amount || 0) > (item.actual_loan_amount || 0);
+
+                          const duesColorClass = isExceedingCombined || isExceedingActual
+                            ? "text-red-risk"
+                            : "text-orange-warning";
+
+                          return (
+                            <tr key={`gold_silver-${item.id}`}>
+                              <td>
+                                <span className="risk-id-pill">#{item.id}</span>
+                              </td>
+                              <td>
+                                <div className="risk-date-cell">
+                                  <Calendar size={11} />
+                                  <span>{item.pledge_date || "N/A"}</span>
+                                </div>
+                              </td>
+                              <td>
+                                <div className="risk-cust-name">{item.customer_name || "N/A"}</div>
+                                <div
+                                  className={`risk-cust-phone ${isCopied ? "copied" : ""}`}
+                                  onClick={(e) =>
+                                    handleCopyPhone(`gold_silver-${item.id}`, item.customer_mobile, e)
+                                  }
+                                  title="Click to copy mobile number"
+                                >
+                                  <Phone size={10} />
+                                  <span>{item.customer_mobile || "N/A"}</span>
+                                  {isCopied ? <Check size={10} /> : <Copy size={10} />}
+                                </div>
+                              </td>
+                              <td>
+                                <div className="risk-item-name">
+                                  {item.gold_item_name || "Gold"} + {item.silver_item_name || "Silver"}
+                                </div>
+                                {item.locker_id && (
+                                  <div className="risk-item-locker">Locker #{item.locker_id}</div>
+                                )}
+                              </td>
+                              <td>
+                                <div className="text-gold">
+                                  Au: {Number(item.gold_gross_weight || 0).toFixed(2)}g ({item.gold_purity_percentage}%)
+                                </div>
+                                <div className="risk-purity-tag">
+                                  Ag: {Number(item.silver_gross_weight || 0).toFixed(2)}g ({item.silver_purity_percentage}%)
+                                </div>
+                              </td>
+                              <td>
+                                <div className="text-gold">
+                                  Au: ₹{Math.round(item.today_gold_rate || 0).toLocaleString("en-IN")} / ₹{Math.round(item.buy_gold_rate || 0).toLocaleString("en-IN")}
+                                </div>
+                                <div className="text-dim">
+                                  Ag: ₹{Math.round(item.today_silver_rate || 0).toLocaleString("en-IN")} / ₹{Math.round(item.buy_silver_rate || 0).toLocaleString("en-IN")}
+                                </div>
+                              </td>
+                              <td className="text-right font-bold">
+                                ₹{Math.round(item.actual_loan_amount || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className="text-center">
+                                <span className={`risk-delta-tag ${isDeficit ? "risk-delta-red" : "risk-delta-orange"}`}>
+                                  {isDeficit ? (
+                                    <>
+                                      <TrendingDown size={11} />
+                                      <span>
+                                        -₹{Math.round(Math.abs(item.risk_delta || 0)).toLocaleString("en-IN")}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <TrendingUp size={11} />
+                                      <span>
+                                        +₹{Math.round(item.risk_delta || 0).toLocaleString("en-IN")}
+                                      </span>
+                                    </>
+                                  )}
+                                </span>
+                              </td>
+                              <td className={`text-right font-bold ${duesColorClass}`}>
+                                ₹{Math.round(item.recoverable_amount || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className="text-right text-gold">
+                                ₹{Math.round(item.current_value || 0).toLocaleString("en-IN")}
+                              </td>
+                              <td className="risk-sticky-action-col text-center">
+                                <button
+                                  type="button"
+                                  className="risk-floating-view-btn"
+                                  onClick={() => setSelectedRiskItem({ ...item, asset_type: "gold_silver" })}
+                                  title="View full loan details"
+                                >
+                                  <Eye size={13} />
+                                  <span>View</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </main>
@@ -803,8 +1021,9 @@ export default function RiskAssessment() {
               {(() => {
                 const it = selectedRiskItem;
                 const isSilver = it.asset_type === "silver";
+                const isGoldSilver = it.asset_type === "gold_silver";
                 const metalSymbol = isSilver ? silverSymbolImg : goldSymbolImg;
-                const metalLabel = isSilver ? "Silver" : "Gold";
+                const metalLabel = isGoldSilver ? "Gold & Silver" : isSilver ? "Silver" : "Gold";
                 const rateUnit = isSilver ? "1kg" : "10g";
                 const isHighRisk = (it.recoverable_amount || 0) > (it.current_value || 0);
                 const buyRate = isSilver ? it.buy_silver_rate : it.buy_gold_rate;
@@ -830,7 +1049,7 @@ export default function RiskAssessment() {
                     <div className="manage-loans-header">
                       <div className="manage-loans-title-group">
                         <div className="manage-loans-title-row">
-                          <div className={`manage-loans-metal-avatar ${isSilver ? "silver" : "gold"}`}>
+                          <div className={`manage-loans-metal-avatar ${isGoldSilver ? "gold" : isSilver ? "silver" : "gold"}`}>
                             <img
                               src={metalSymbol}
                               alt={`${metalLabel} Symbol`}
@@ -839,8 +1058,12 @@ export default function RiskAssessment() {
                           </div>
                           <div className="manage-loans-title-text-wrap">
                             <h2 className="manage-loans-title">
-                              <span>{it.item_name}</span>
-                              <span className={`item-type-badge ${isSilver ? "silver" : "gold"}`}>
+                              <span>
+                                {isGoldSilver
+                                  ? `${it.gold_item_name || "Gold"} + ${it.silver_item_name || "Silver"}`
+                                  : it.item_name}
+                              </span>
+                              <span className={`item-type-badge ${isGoldSilver ? "gold" : isSilver ? "silver" : "gold"}`}>
                                 <img src={metalSymbol} alt="" className="item-type-badge-icon" />
                                 {metalLabel}
                               </span>
@@ -920,7 +1143,9 @@ export default function RiskAssessment() {
                           <SplitNumber prefix="₹" value={marketValue.toFixed(0)} useGrouping={true} />
                         </div>
                         <span className="summary-card-sub">
-                          Today rate: ₹{Math.round(todayRate || 0).toLocaleString("en-IN")}/{rateUnit}
+                          {isGoldSilver
+                            ? `Gold: ₹${Math.round(it.today_gold_rate || 0).toLocaleString("en-IN")}/10g • Silver: ₹${Math.round(it.today_silver_rate || 0).toLocaleString("en-IN")}/1kg`
+                            : `Today rate: ₹${Math.round(todayRate || 0).toLocaleString("en-IN")}/${rateUnit}`}
                         </span>
                       </div>
 
@@ -973,30 +1198,65 @@ export default function RiskAssessment() {
 
                       <div className="risk-detail-section">
                         <h4 className="risk-detail-section-title">{metalLabel} &amp; Rate Details</h4>
-                        <div className="risk-simple-list">
-                          <div className="risk-simple-row">
-                            <span>Total / Stone / Net Weight</span>
-                            <strong>
-                              {Number(it.gross_weight || 0).toFixed(2)}g / {Number(it.stone_weight || 0).toFixed(2)}g / {netWt.toFixed(2)}g
-                            </strong>
+                        {isGoldSilver ? (
+                          <div className="risk-simple-list">
+                            <div className="risk-simple-row">
+                              <span>Gold ({it.gold_item_name || "Gold"})</span>
+                              <strong className="text-gold">
+                                {Number(it.gold_gross_weight || 0).toFixed(2)}g / {Number(it.gold_stone_weight || 0).toFixed(2)}g / {Number(it.gold_net_weight || 0).toFixed(2)}g ({it.gold_purity_percentage}% &bull; Pure {Number(it.pure_gold_weight || 0).toFixed(2)}g)
+                              </strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Gold Rate (Buy &rarr; Today)</span>
+                              <strong>
+                                ₹{Math.round(it.buy_gold_rate || 0).toLocaleString("en-IN")} &rarr; <span className="text-gold">₹{Math.round(it.today_gold_rate || 0).toLocaleString("en-IN")}</span> / 10g
+                              </strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Silver ({it.silver_item_name || "Silver"})</span>
+                              <strong className="text-silver">
+                                {Number(it.silver_gross_weight || 0).toFixed(2)}g / {Number(it.silver_stone_weight || 0).toFixed(2)}g / {Number(it.silver_net_weight || 0).toFixed(2)}g ({it.silver_purity_percentage}% &bull; Pure {Number(it.pure_silver_weight || 0).toFixed(2)}g)
+                              </strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Silver Rate (Buy &rarr; Today)</span>
+                              <strong>
+                                ₹{Math.round(it.buy_silver_rate || 0).toLocaleString("en-IN")} &rarr; <span className="text-silver">₹{Math.round(it.today_silver_rate || 0).toLocaleString("en-IN")}</span> / 1kg
+                              </strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Combined Value (Pledged &rarr; Today)</span>
+                              <strong>
+                                ₹{Math.round(it.pledge_value || 0).toLocaleString("en-IN")} &rarr; <span className="text-gold">₹{Math.round(marketValue).toLocaleString("en-IN")}</span>
+                              </strong>
+                            </div>
                           </div>
-                          <div className="risk-simple-row">
-                            <span>Purity &amp; Pure {metalLabel}</span>
-                            <strong>{it.purity_percentage}% ({Number(it.pure_weight || 0).toFixed(2)}g)</strong>
+                        ) : (
+                          <div className="risk-simple-list">
+                            <div className="risk-simple-row">
+                              <span>Total / Stone / Net Weight</span>
+                              <strong>
+                                {Number(it.gross_weight || 0).toFixed(2)}g / {Number(it.stone_weight || 0).toFixed(2)}g / {netWt.toFixed(2)}g
+                              </strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Purity &amp; Pure {metalLabel}</span>
+                              <strong>{it.purity_percentage}% ({Number(it.pure_weight || 0).toFixed(2)}g)</strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Rate at Loan Time</span>
+                              <strong>₹{Math.round(buyRate || 0).toLocaleString("en-IN")} / {rateUnit}</strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Today&apos;s Rate</span>
+                              <strong className="text-gold">₹{Math.round(todayRate || 0).toLocaleString("en-IN")} / {rateUnit}</strong>
+                            </div>
+                            <div className="risk-simple-row">
+                              <span>Value When Pledged</span>
+                              <strong>₹{Math.round(it.pledge_value || 0).toLocaleString("en-IN")}</strong>
+                            </div>
                           </div>
-                          <div className="risk-simple-row">
-                            <span>Rate at Loan Time</span>
-                            <strong>₹{Math.round(buyRate || 0).toLocaleString("en-IN")} / {rateUnit}</strong>
-                          </div>
-                          <div className="risk-simple-row">
-                            <span>Today&apos;s Rate</span>
-                            <strong className="text-gold">₹{Math.round(todayRate || 0).toLocaleString("en-IN")} / {rateUnit}</strong>
-                          </div>
-                          <div className="risk-simple-row">
-                            <span>Value When Pledged</span>
-                            <strong>₹{Math.round(it.pledge_value || 0).toLocaleString("en-IN")}</strong>
-                          </div>
-                        </div>
+                        )}
                       </div>
                     </div>
 

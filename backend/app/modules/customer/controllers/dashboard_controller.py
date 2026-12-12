@@ -10,6 +10,7 @@ from app.modules.auth.models import GoldRate
 from app.modules.unsecured_loan.model import UnsecuredLoanCustomer, UnsecuredLoans, nested_kisht
 from app.calculations.gold_calc import calculate_gold_loan
 from app.calculations.silver_calc import calculate_silver_loan
+from app.calculations.gold_silver_calc import calculate_gold_silver_loan
 from app.calculations.unsecured_gold_loan import calculate_unsecured_loan
 from app.modules.customer.controllers.loan_stack_controller import override_item_calculations_with_loan_stack
 
@@ -17,6 +18,7 @@ from app.modules.customer.controllers.loan_stack_controller import override_item
 def _prefetch_loans_by_items(db: Session, customers, is_privet_filter=None, active_only=True):
     gold_ids = []
     silver_ids = []
+    gs_ids = []
 
     for c in customers:
         for g in getattr(c, "gold_items", []):
@@ -33,36 +35,111 @@ def _prefetch_loans_by_items(db: Session, customers, is_privet_filter=None, acti
                 continue
             silver_ids.append(s.id)
 
+        for gs in getattr(c, "gold_silver_items", []):
+            if active_only and not gs.is_active:
+                continue
+            if is_privet_filter is not None and getattr(gs, "is_privet", False) != is_privet_filter:
+                continue
+            gs_ids.append(gs.id)
+
     loans_by_item = defaultdict(list)
     CHUNK_SIZE = 1000
 
-    # Query gold loans in bulk chunks
-    for i in range(0, len(gold_ids), CHUNK_SIZE):
-        chunk = gold_ids[i:i + CHUNK_SIZE]
-        if chunk:
-            loans = db.query(models.LoanAccount).options(
-                selectinload(models.LoanAccount.payments)
-            ).filter(
-                models.LoanAccount.item_type == "gold",
-                models.LoanAccount.item_id.in_(chunk)
-            ).all()
-            for loan in loans:
-                loans_by_item[(loan.item_id, loan.item_type)].append(loan)
-
-    # Query silver loans in bulk chunks
-    for i in range(0, len(silver_ids), CHUNK_SIZE):
-        chunk = silver_ids[i:i + CHUNK_SIZE]
-        if chunk:
-            loans = db.query(models.LoanAccount).options(
-                selectinload(models.LoanAccount.payments)
-            ).filter(
-                models.LoanAccount.item_type == "silver",
-                models.LoanAccount.item_id.in_(chunk)
-            ).all()
-            for loan in loans:
-                loans_by_item[(loan.item_id, loan.item_type)].append(loan)
+    for item_type, ids in (("gold", gold_ids), ("silver", silver_ids), ("gold_silver", gs_ids)):
+        for i in range(0, len(ids), CHUNK_SIZE):
+            chunk = ids[i:i + CHUNK_SIZE]
+            if chunk:
+                loans = db.query(models.LoanAccount).options(
+                    selectinload(models.LoanAccount.payments)
+                ).filter(
+                    models.LoanAccount.item_type == item_type,
+                    models.LoanAccount.item_id.in_(chunk)
+                ).all()
+                for loan in loans:
+                    loans_by_item[(loan.item_id, loan.item_type)].append(loan)
 
     return loans_by_item
+
+
+def _serialize_gold_silver_item(
+    db: Session,
+    gs,
+    rate_24k: float,
+    today_silver_rate: float,
+    today_date: date,
+    loans_by_item: dict,
+    include_status_label: bool = False,
+):
+    buy_gold = getattr(gs, "buy_gold_rate", rate_24k)
+    buy_silver = getattr(gs, "buy_silver_rate", today_silver_rate)
+    calc = calculate_gold_silver_loan(
+        today_rate_24k=rate_24k,
+        today_silver_rate=today_silver_rate,
+        buy_gold_rate=buy_gold,
+        buy_silver_rate=buy_silver,
+        gold_gross_weight=gs.gold_gross_weight,
+        gold_stone_weight=gs.gold_stone_weight or 0.0,
+        gold_purity_percentage=gs.gold_purity_percentage,
+        silver_gross_weight=gs.silver_gross_weight,
+        silver_stone_weight=gs.silver_stone_weight or 0.0,
+        silver_purity_percentage=gs.silver_purity_percentage,
+        security_percentage=gs.security_percentage,
+        monthly_interest_rate=gs.monthly_interest_rate,
+        pledge_date=gs.pledge_date,
+        actual_loan_amount=gs.actual_loan_amount,
+        today_date=today_date,
+        pledge_value=getattr(gs, "pledge_value", None),
+        gold_pledge_value=getattr(gs, "gold_pledge_value", None),
+        silver_pledge_value=getattr(gs, "silver_pledge_value", None),
+    )
+    calc = override_item_calculations_with_loan_stack(
+        db,
+        gs.id,
+        "gold_silver",
+        calc,
+        today_date,
+        preloaded_loans=loans_by_item.get((gs.id, "gold_silver"), []),
+    )
+    formatted_pledge_date = gs.pledge_date.strftime("%Y-%m-%d") if gs.pledge_date else date.today().strftime("%Y-%m-%d")
+    gold_stone = gs.gold_stone_weight or 0.0
+    silver_stone = gs.silver_stone_weight or 0.0
+    total_gross = round((gs.gold_gross_weight or 0.0) + (gs.silver_gross_weight or 0.0), 3)
+    total_stone = round(gold_stone + silver_stone, 3)
+
+    payload = {
+        "id": gs.id,
+        "item_type": "gold_silver",
+        "item_name": gs.item_name,
+        "gold_item_name": gs.gold_item_name,
+        "gold_gross_weight": gs.gold_gross_weight,
+        "gold_stone_weight": gold_stone,
+        "gold_purity_percentage": gs.gold_purity_percentage,
+        "buy_gold_rate": buy_gold,
+        "gold_pledge_value": getattr(gs, "gold_pledge_value", None) or calc["pledge_gold_value"],
+        "silver_item_name": gs.silver_item_name,
+        "silver_gross_weight": gs.silver_gross_weight,
+        "silver_stone_weight": silver_stone,
+        "silver_purity_percentage": gs.silver_purity_percentage,
+        "buy_silver_rate": buy_silver,
+        "silver_pledge_value": getattr(gs, "silver_pledge_value", None) or calc["pledge_silver_value"],
+        "gross_weight": total_gross,
+        "stone_weight": total_stone,
+        "purity_percentage": gs.gold_purity_percentage,
+        "security_percentage": gs.security_percentage,
+        "monthly_interest_rate": gs.monthly_interest_rate,
+        "pledge_date": formatted_pledge_date,
+        "months": gs.months,
+        "actual_loan_amount": gs.actual_loan_amount,
+        "locker": gs.locker.name if gs.locker else None,
+        "pledge_value": getattr(gs, "pledge_value", None) or calc["pledge_combined_value"],
+        "is_privet": getattr(gs, "is_privet", False),
+        "calculations": calc,
+    }
+    if include_status_label:
+        label = "deleted" if not gs.is_active else ("old customer" if getattr(gs, "is_privet", False) else None)
+        payload["is_active"] = gs.is_active
+        payload["label"] = label
+    return payload, calc
 
 
 def fetch_dashboard_summary(db: Session, today_date: date = None):
@@ -82,11 +159,13 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
     )
     customers = db.query(models.Customer).options(
         selectinload(models.Customer.gold_items).joinedload(models.GoldItem.locker),
-        selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker)
+        selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker),
+        selectinload(models.Customer.gold_silver_items).joinedload(models.GoldSilverItem.locker),
     ).filter(
         or_(
             models.Customer.gold_items.any(and_(models.GoldItem.is_privet == False, models.GoldItem.is_active == True)),
-            models.Customer.silver_items.any(and_(models.SilverItem.is_privet == False, models.SilverItem.is_active == True))
+            models.Customer.silver_items.any(and_(models.SilverItem.is_privet == False, models.SilverItem.is_active == True)),
+            models.Customer.gold_silver_items.any(and_(models.GoldSilverItem.is_privet == False, models.GoldSilverItem.is_active == True)),
         )
     ).all()
 
@@ -104,6 +183,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
     for c in customers:
         items_data = []
         silver_items_data = []
+        gs_items_data = []
         cust_total_loan = 0.0
         cust_total_gold_value = 0.0
         cust_total_pledge_gold_value = 0.0
@@ -229,7 +309,30 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
                 "calculations": calc
             })
 
-        if not items_data and not silver_items_data:
+        for gs in getattr(c, "gold_silver_items", []):
+            if getattr(gs, "is_privet", False) or not gs.is_active:
+                continue
+            gs_payload, calc = _serialize_gold_silver_item(
+                db, gs, rate_24k, today_silver_rate, today_date, loans_by_item
+            )
+            if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
+                total_active_loans += 1
+            total_loan_amount += calc["loan_amount"]
+            total_current_gold_value += calc["current_gold_value"]
+            total_pledge_gold_value += calc["pledge_gold_value"]
+            total_current_silver_value += calc["current_silver_value"]
+            total_pledge_silver_value += calc["pledge_silver_value"]
+            total_recoverable_amount += calc["recoverable_amount"]
+
+            cust_total_loan += calc["loan_amount"]
+            cust_total_gold_value += calc["current_gold_value"]
+            cust_total_pledge_gold_value += calc["pledge_gold_value"]
+            cust_total_silver_value += calc["current_silver_value"]
+            cust_total_pledge_silver_value += calc["pledge_silver_value"]
+            cust_total_recoverable += calc["recoverable_amount"]
+            gs_items_data.append(gs_payload)
+
+        if not items_data and not silver_items_data and not gs_items_data:
             continue
 
         total_asset_value = cust_total_gold_value + cust_total_silver_value
@@ -241,6 +344,7 @@ def fetch_dashboard_summary(db: Session, today_date: date = None):
             "address": c.address,
             "items": items_data,
             "silver_items": silver_items_data,
+            "gold_silver_items": gs_items_data,
             "totals": {
                 "total_loan": round(cust_total_loan, 2),
                 "total_gold_value": round(cust_total_gold_value, 2),
@@ -284,11 +388,13 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
     )
     customers = db.query(models.Customer).options(
         selectinload(models.Customer.gold_items).joinedload(models.GoldItem.locker),
-        selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker)
+        selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker),
+        selectinload(models.Customer.gold_silver_items).joinedload(models.GoldSilverItem.locker),
     ).filter(
         or_(
             models.Customer.gold_items.any(and_(models.GoldItem.is_privet == True, models.GoldItem.is_active == True)),
-            models.Customer.silver_items.any(and_(models.SilverItem.is_privet == True, models.SilverItem.is_active == True))
+            models.Customer.silver_items.any(and_(models.SilverItem.is_privet == True, models.SilverItem.is_active == True)),
+            models.Customer.gold_silver_items.any(and_(models.GoldSilverItem.is_privet == True, models.GoldSilverItem.is_active == True)),
         )
     ).all()
     loans_by_item = _prefetch_loans_by_items(db, customers, is_privet_filter=True, active_only=True)
@@ -305,6 +411,7 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
     for c in customers:
         items_data = []
         silver_items_data = []
+        gs_items_data = []
         cust_total_loan = 0.0
         cust_total_gold_value = 0.0
         cust_total_pledge_gold_value = 0.0
@@ -434,7 +541,30 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
                 "calculations": calc
             })
 
-        if not items_data and not silver_items_data:
+        for gs in getattr(c, "gold_silver_items", []):
+            if not getattr(gs, "is_privet", False) or not gs.is_active:
+                continue
+            gs_payload, calc = _serialize_gold_silver_item(
+                db, gs, rate_24k, today_silver_rate, today_date, loans_by_item
+            )
+            if calc.get("status") != "CLOSED" and calc.get("loan_amount", 0) > 0:
+                total_active_loans += 1
+            total_loan_amount += calc["loan_amount"]
+            total_current_gold_value += calc["current_gold_value"]
+            total_pledge_gold_value += calc["pledge_gold_value"]
+            total_current_silver_value += calc["current_silver_value"]
+            total_pledge_silver_value += calc["pledge_silver_value"]
+            total_recoverable_amount += calc["recoverable_amount"]
+
+            cust_total_loan += calc["loan_amount"]
+            cust_total_gold_value += calc["current_gold_value"]
+            cust_total_pledge_gold_value += calc["pledge_gold_value"]
+            cust_total_silver_value += calc["current_silver_value"]
+            cust_total_pledge_silver_value += calc["pledge_silver_value"]
+            cust_total_recoverable += calc["recoverable_amount"]
+            gs_items_data.append(gs_payload)
+
+        if not items_data and not silver_items_data and not gs_items_data:
             continue
 
         total_asset_value = cust_total_gold_value + cust_total_silver_value
@@ -446,6 +576,7 @@ def fetch_privet_dashboard_summary(db: Session, today_date: date = None):
             "address": c.address,
             "items": items_data,
             "silver_items": silver_items_data,
+            "gold_silver_items": gs_items_data,
             "totals": {
                 "total_loan": round(cust_total_loan, 2),
                 "total_gold_value": round(cust_total_gold_value, 2),
@@ -490,11 +621,13 @@ def fetch_all_records(db: Session, today_date: date = None):
 
     customers = db.query(models.Customer).options(
         selectinload(models.Customer.gold_items).joinedload(models.GoldItem.locker),
-        selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker)
+        selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker),
+        selectinload(models.Customer.gold_silver_items).joinedload(models.GoldSilverItem.locker),
     ).filter(
         or_(
             models.Customer.gold_items.any(),
-            models.Customer.silver_items.any()
+            models.Customer.silver_items.any(),
+            models.Customer.gold_silver_items.any(),
         )
     ).all()
     loans_by_item = _prefetch_loans_by_items(db, customers, is_privet_filter=None, active_only=False)
@@ -511,6 +644,7 @@ def fetch_all_records(db: Session, today_date: date = None):
     for c in customers:
         items_data = []
         silver_items_data = []
+        gs_items_data = []
         cust_total_loan = 0.0
         cust_total_gold_value = 0.0
         cust_total_pledge_gold_value = 0.0
@@ -645,7 +779,28 @@ def fetch_all_records(db: Session, today_date: date = None):
                 "calculations": calc
             })
 
-        if not items_data and not silver_items_data:
+        for gs in getattr(c, "gold_silver_items", []):
+            gs_payload, calc = _serialize_gold_silver_item(
+                db, gs, rate_24k, today_silver_rate, today_date, loans_by_item, include_status_label=True
+            )
+            if calc.get("status") == "OPEN" and calc.get("loan_amount", 0) > 0 and gs.is_active:
+                total_active_loans += 1
+            total_loan_amount += calc["loan_amount"]
+            total_current_gold_value += calc["current_gold_value"]
+            total_pledge_gold_value += calc["pledge_gold_value"]
+            total_current_silver_value += calc["current_silver_value"]
+            total_pledge_silver_value += calc["pledge_silver_value"]
+            total_recoverable_amount += calc["recoverable_amount"]
+
+            cust_total_loan += calc["loan_amount"]
+            cust_total_gold_value += calc["current_gold_value"]
+            cust_total_pledge_gold_value += calc["pledge_gold_value"]
+            cust_total_silver_value += calc["current_silver_value"]
+            cust_total_pledge_silver_value += calc["pledge_silver_value"]
+            cust_total_recoverable += calc["recoverable_amount"]
+            gs_items_data.append(gs_payload)
+
+        if not items_data and not silver_items_data and not gs_items_data:
             continue
 
         total_asset_value = cust_total_gold_value + cust_total_silver_value
@@ -657,6 +812,7 @@ def fetch_all_records(db: Session, today_date: date = None):
             "address": c.address,
             "items": items_data,
             "silver_items": silver_items_data,
+            "gold_silver_items": gs_items_data,
             "totals": {
                 "total_loan": round(cust_total_loan, 2),
                 "total_gold_value": round(cust_total_gold_value, 2),
@@ -766,6 +922,8 @@ def _filter_history_item(item: dict, metal: str, category: str, loan_status: str
         return False
     if metal == "silver" and effective_metal != "silver":
         return False
+    if metal == "gold_silver" and effective_metal != "gold_silver":
+        return False
     if metal == "unsecured" and item_type != "unsecured":
         return False
 
@@ -828,6 +986,7 @@ def fetch_all_records_paginated(
     # 1. Global summary counts via lightweight SQL COUNT(*)
     gold_records = db.query(func.count(models.GoldItem.id)).scalar() or 0
     silver_records = db.query(func.count(models.SilverItem.id)).scalar() or 0
+    gold_silver_records = db.query(func.count(models.GoldSilverItem.id)).scalar() or 0
     unsecured_records = (
         db.query(func.count(UnsecuredLoans.id))
         .filter(UnsecuredLoans.is_active == True)
@@ -846,6 +1005,12 @@ def fetch_all_records_paginated(
         .scalar()
         or 0
     )
+    archived_gs = (
+        db.query(func.count(models.GoldSilverItem.id))
+        .filter(or_(models.GoldSilverItem.is_active == False, models.GoldSilverItem.is_privet == True))
+        .scalar()
+        or 0
+    )
     archived_unsec = (
         db.query(func.count(UnsecuredLoans.id))
         .filter(UnsecuredLoans.is_active == True, UnsecuredLoans.is_privet == True)
@@ -858,7 +1023,7 @@ def fetch_all_records_paginated(
         .scalar()
         or 0
     )
-    archived_records = archived_gold + archived_silver + archived_unsec + archived_child_loans
+    archived_records = archived_gold + archived_silver + archived_gs + archived_unsec + archived_child_loans
 
     # 2. Lightweight merged customer index (only id, name, mobile, address)
     sec_cust_rows = (
@@ -872,6 +1037,7 @@ def fetch_all_records_paginated(
             or_(
                 models.Customer.gold_items.any(),
                 models.Customer.silver_items.any(),
+                models.Customer.gold_silver_items.any(),
             )
         )
         .order_by(models.Customer.id.asc())
@@ -945,7 +1111,7 @@ def fetch_all_records_paginated(
     else:
         # Precompute open/closed status per (item_id, item_type) only if loan_status != "all"
         loan_open_map = {}
-        if loan_status != "all" and metal in ("all", "gold", "silver"):
+        if loan_status != "all" and metal in ("all", "gold", "silver", "gold_silver"):
             loan_rows = db.query(
                 models.LoanAccount.item_id,
                 models.LoanAccount.item_type,
@@ -1033,8 +1199,25 @@ def fetch_all_records_paginated(
             for row in s_rows:
                 _check_sec_item(*row, "silver")
 
+        if metal in ("all", "gold_silver"):
+            gs_rows = (
+                db.query(
+                    models.GoldSilverItem.customer_id,
+                    models.GoldSilverItem.id,
+                    models.GoldSilverItem.item_name,
+                    models.locker.name,
+                    models.GoldSilverItem.is_active,
+                    models.GoldSilverItem.is_privet,
+                    models.GoldSilverItem.actual_loan_amount,
+                )
+                .outerjoin(models.locker, models.GoldSilverItem.locker_id == models.locker.id)
+                .all()
+            )
+            for row in gs_rows:
+                _check_sec_item(*row, "gold_silver")
+
         # Include soft-deleted CHILD loans so customers with deleted child entries match "deleted" & "all" filters
-        if metal in ("all", "gold", "silver") and category in ("all", "deleted", "old_customer"):
+        if metal in ("all", "gold", "silver", "gold_silver") and category in ("all", "deleted", "old_customer"):
             del_children = (
                 db.query(
                     models.LoanAccount.id,
@@ -1053,6 +1236,7 @@ def fetch_all_records_paginated(
             if del_children:
                 g_ids_del = [dc[1] for dc in del_children if dc[2] == "gold"]
                 s_ids_del = [dc[1] for dc in del_children if dc[2] == "silver"]
+                gs_ids_del = [dc[1] for dc in del_children if dc[2] == "gold_silver"]
                 parent_lookup = {}
                 if g_ids_del:
                     for gid, gcid, gname, glock, gpriv in (
@@ -1082,11 +1266,27 @@ def fetch_all_records_paginated(
                         .all()
                     ):
                         parent_lookup[(sid, "silver")] = (scid, sname, slock, spriv)
+                if gs_ids_del:
+                    for gsid, gscid, gsname, gslock, gspriv in (
+                        db.query(
+                            models.GoldSilverItem.id,
+                            models.GoldSilverItem.customer_id,
+                            models.GoldSilverItem.item_name,
+                            models.locker.name,
+                            models.GoldSilverItem.is_privet,
+                        )
+                        .outerjoin(models.locker, models.GoldSilverItem.locker_id == models.locker.id)
+                        .filter(models.GoldSilverItem.id.in_(gs_ids_del))
+                        .all()
+                    ):
+                        parent_lookup[(gsid, "gold_silver")] = (gscid, gsname, gslock, gspriv)
 
                 for ln_id, p_id, p_type, seq_no, ln_status, out_princ in del_children:
                     if metal == "gold" and p_type != "gold":
                         continue
                     if metal == "silver" and p_type != "silver":
+                        continue
+                    if metal == "gold_silver" and p_type != "gold_silver":
                         continue
                     p_info = parent_lookup.get((p_id, p_type))
                     if not p_info:
@@ -1178,6 +1378,7 @@ def fetch_all_records_paginated(
             .options(
                 selectinload(models.Customer.gold_items).joinedload(models.GoldItem.locker),
                 selectinload(models.Customer.silver_items).joinedload(models.SilverItem.locker),
+                selectinload(models.Customer.gold_silver_items).joinedload(models.GoldSilverItem.locker),
             )
             .filter(models.Customer.id.in_(sec_ids_page))
             .all()
@@ -1220,6 +1421,7 @@ def fetch_all_records_paginated(
     for entry in page_entries:
         items_data = []
         silver_items_data = []
+        gs_items_data = []
         unsecured_items_data = []
         deleted_child_loans = []
 
@@ -1388,6 +1590,44 @@ def fetch_all_records_paginated(
                             },
                         })
 
+            for gs in getattr(sec_c, "gold_silver_items", []):
+                gs_payload, calc = _serialize_gold_silver_item(
+                    db, gs, rate_24k, today_silver_rate, today_date, loans_by_item, include_status_label=True
+                )
+                cust_total_loan += calc["loan_amount"]
+                cust_total_gold_value += calc["current_gold_value"]
+                cust_total_pledge_gold_value += calc["pledge_gold_value"]
+                cust_total_silver_value += calc["current_silver_value"]
+                cust_total_pledge_silver_value += calc["pledge_silver_value"]
+                cust_total_recoverable += calc["recoverable_amount"]
+                gs_items_data.append(gs_payload)
+
+                formatted_pledge_date = gs_payload["pledge_date"]
+                for ln in loans_by_item.get((gs.id, "gold_silver"), []):
+                    if ln.loan_type == "CHILD" and getattr(ln, "is_active", True) is False:
+                        deleted_child_loans.append({
+                            "id": f"child_{ln.id}",
+                            "loan_id": ln.id,
+                            "parent_item_id": gs.id,
+                            "parent_item_type": "gold_silver",
+                            "parent_item_name": gs.item_name,
+                            "parent_item_is_active": bool(gs.is_active),
+                            "sequence_no": ln.sequence_no,
+                            "item_type": "child_loan",
+                            "item_name": f"Child Loan #{ln.sequence_no} ({gs.item_name})",
+                            "pledge_date": str(ln.start_date) if ln.start_date else formatted_pledge_date,
+                            "actual_loan_amount": float(ln.principal_amount or 0.0),
+                            "locker": gs.locker.name if gs.locker else None,
+                            "is_privet": bool(getattr(gs, "is_privet", False)),
+                            "is_active": False,
+                            "label": "deleted",
+                            "calculations": {
+                                "loan_amount": float(ln.outstanding_principal or 0.0),
+                                "recoverable_amount": float(ln.outstanding_principal or 0.0),
+                                "status": ln.status,
+                            },
+                        })
+
         for uid in entry["unsec_ids"]:
             for ul in unsec_loans_by_cust.get(uid, []):
                 u_item = _compute_unsecured_loan_entry(ul, kisht_by_loan.get(ul.id, []), today_date)
@@ -1395,7 +1635,7 @@ def fetch_all_records_paginated(
                 cust_total_loan += u_item["calculations"]["loan_amount"]
                 cust_total_recoverable += u_item["calculations"]["recoverable_amount"]
 
-        all_items = items_data + silver_items_data + unsecured_items_data + deleted_child_loans
+        all_items = items_data + silver_items_data + gs_items_data + unsecured_items_data + deleted_child_loans
         display_items = [
             it for it in all_items if _filter_history_item(it, metal, category, loan_status)
         ]
@@ -1431,11 +1671,13 @@ def fetch_all_records_paginated(
             "address": entry["address"],
             "items": items_data,
             "silver_items": silver_items_data,
+            "gold_silver_items": gs_items_data,
             "unsecured_items": unsecured_items_data,
             "deleted_child_loans": deleted_child_loans,
             "displayItems": display_items,
             "displayGoldCount": sum(1 for i in display_items if (i.get("item_type") or "gold") == "gold"),
             "displaySilverCount": sum(1 for i in display_items if i.get("item_type") == "silver"),
+            "displayGoldSilverCount": sum(1 for i in display_items if i.get("item_type") == "gold_silver"),
             "displayUnsecuredCount": sum(1 for i in display_items if i.get("item_type") == "unsecured"),
             "filteredTotalLoan": round(
                 sum((i.get("calculations") or {}).get("loan_amount", 0) for i in display_items), 2
@@ -1464,6 +1706,7 @@ def fetch_all_records_paginated(
             "total_customers": total_customers,
             "gold_records": gold_records,
             "silver_records": silver_records,
+            "gold_silver_records": gold_silver_records,
             "unsecured_records": unsecured_records,
             "archived_records": archived_records,
         },
